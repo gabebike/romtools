@@ -1,0 +1,2 @@
+el script se ha cargado
+carpeta de datos: K:\Documents\Mesen2/LuaScriptData/Example

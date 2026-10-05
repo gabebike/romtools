@@ -1,0 +1,22 @@
+ESTADO EN EL FRAME 400
+
+ppu.bgMode                       = 1
+ppu.forcedBlank                  = false
+ppu.mode7.centerX                = 128
+ppu.mode7.centerY                = 56
+ppu.mode7.hscroll                = 128
+ppu.mode7.vscroll                = 128
+ppu.mode7.largeMap               = false
+ppu.mode7.fillWithTile0          = false
+ppu.mode7.horizontalMirroring    = false
+ppu.mode7.verticalMirroring      = false
+ppu.mode7.valueLatch             = 0
+ppu.layers[0].hscroll            = 128
+ppu.layers[0].vscroll            = 128
+ppu.layers[1].hscroll            = 128
+ppu.layers[1].vscroll            = 144
+ppu.layers[2].hscroll            = 0
+ppu.layers[2].vscroll            = 0
+ppu.layers[3].hscroll            = 0
+ppu.layers[3].vscroll            = 0
+ppu.mode7.matrix                  = nil

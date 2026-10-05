@@ -1,0 +1,9 @@
+VOLCADO EN EL FRAME 400
+
+  ppu        OK
+  m7         OK
+  cgram      OK
+  vramtxt    OK
+  vram       8 de 8 trozos
+
+  claves del estado: 602
