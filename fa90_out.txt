@@ -1,0 +1,192 @@
+﻿
+================================================================================
+RUTINA A  (escribe $1D90/$1D92)  desde $02F4CB
+================================================================================
+  02F4CB  a0 5a 00  LDY #$005A
+  02F4CE  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F4D1  ad 24 01  LDA $0124   << WORK $0124
+  02F4D4  d0 14     BNE $02F4EA
+  02F4D6  a0 54 00  LDY #$0054
+  02F4D9  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F4DC  ad 10 01  LDA $0110   << WORK $0110
+  02F4DF  8d 90 1d  STA $1D90   <<< SLOT $1D90
+  02F4E2  ad 14 01  LDA $0114   << WORK $0114
+  02F4E5  8d 92 1d  STA $1D92   <<< SLOT $1D92
+  02F4E8  80 12     BRA $02F4FC
+  02F4EA  a0 56 00  LDY #$0056
+  02F4ED  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F4F0  ad 12 01  LDA $0112   << WORK $0112
+  02F4F3  8d 90 1d  STA $1D90   <<< SLOT $1D90
+  02F4F6  ad 16 01  LDA $0116   << WORK $0116
+  02F4F9  8d 92 1d  STA $1D92   <<< SLOT $1D92
+  02F4FC  e6 10     INC $10
+  02F4FE  a5 10     LDA $10
+  02F500  c9 80 00  CMP #$0080
+  02F503  d0 11     BNE $02F516
+  02F505  a9 1f 00  LDA #$001F
+  02F508  8d 6c 03  STA $036C
+  02F50B  20 81 fa  JSR $FA81   ^ ptr? $FA81
+  02F50E  ae 7c 01  LDX $017C   << $017C
+  02F511  e8        INX
+  02F512  e8        INX
+  02F513  8e 7c 01  STX $017C   << $017C
+  02F516  60        RTS
+  --- RET ---
+
+================================================================================
+RUTINA B  (escribe $1D94/$1D96)  desde $02F590
+================================================================================
+  02F590  fa        PLX
+  02F591  ad 24 01  LDA $0124   << WORK $0124
+  02F594  d0 14     BNE $02F5AA
+  02F596  a0 70 00  LDY #$0070
+  02F599  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F59C  ad 10 01  LDA $0110   << WORK $0110
+  02F59F  8d 94 1d  STA $1D94   <<< SLOT $1D94
+  02F5A2  ad 14 01  LDA $0114   << WORK $0114
+  02F5A5  8d 96 1d  STA $1D96   <<< SLOT $1D96
+  02F5A8  80 12     BRA $02F5BC
+  02F5AA  a0 72 00  LDY #$0072
+  02F5AD  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F5B0  ad 12 01  LDA $0112   << WORK $0112
+  02F5B3  8d 94 1d  STA $1D94   <<< SLOT $1D94
+  02F5B6  ad 16 01  LDA $0116   << WORK $0116
+  02F5B9  8d 96 1d  STA $1D96   <<< SLOT $1D96
+  02F5BC  e6 10     INC $10
+  02F5BE  a5 10     LDA $10
+  02F5C0  c9 80 00  CMP #$0080
+  02F5C3  d0 11     BNE $02F5D6
+  02F5C5  a9 1f 00  LDA #$001F
+  02F5C8  8d 6e 03  STA $036E
+  02F5CB  20 81 fa  JSR $FA81   ^ ptr? $FA81
+  02F5CE  ae 7c 01  LDX $017C   << $017C
+  02F5D1  e8        INX
+  02F5D2  e8        INX
+  02F5D3  8e 7c 01  STX $017C   << $017C
+  02F5D6  60        RTS
+  --- RET ---
+
+================================================================================
+RUTINA C  (escribe $1D98/$1D9A)  desde $02F650
+================================================================================
+  02F650  fa        PLX
+  02F651  ad 24 01  LDA $0124   << WORK $0124
+  02F654  d0 14     BNE $02F66A
+  02F656  a0 74 00  LDY #$0074
+  02F659  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F65C  ad 10 01  LDA $0110   << WORK $0110
+  02F65F  8d 98 1d  STA $1D98   <<< SLOT $1D98
+  02F662  ad 14 01  LDA $0114   << WORK $0114
+  02F665  8d 9a 1d  STA $1D9A   <<< SLOT $1D9A
+  02F668  80 12     BRA $02F67C
+  02F66A  a0 76 00  LDY #$0076
+  02F66D  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F670  ad 12 01  LDA $0112   << WORK $0112
+  02F673  8d 98 1d  STA $1D98   <<< SLOT $1D98
+  02F676  ad 16 01  LDA $0116   << WORK $0116
+  02F679  8d 9a 1d  STA $1D9A   <<< SLOT $1D9A
+  02F67C  e6 10     INC $10
+  02F67E  a5 10     LDA $10
+  02F680  c9 80 00  CMP #$0080
+  02F683  d0 0b     BNE $02F690
+  02F685  20 81 fa  JSR $FA81   ^ ptr? $FA81
+  02F688  ae 7c 01  LDX $017C   << $017C
+  02F68B  e8        INX
+  02F68C  e8        INX
+  02F68D  8e 7c 01  STX $017C   << $017C
+  02F690  60        RTS
+  --- RET ---
+
+================================================================================
+RUTINA D  (lee $1D90-$1DA0 -> slots de trabajo)  desde $02F72C
+================================================================================
+  02F72C  e6 10     INC $10
+  02F72E  a0 8e 00  LDY #$008E
+  02F731  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F734  a0 90 00  LDY #$0090
+  02F737  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F73A  a5 10     LDA $10
+  02F73C  c9 ff 01  CMP #$01FF
+  02F73F  b0 07     BCS $02F748
+  02F741  a5 68     LDA $68
+  02F743  89 c0 d0  BIT #$D0C0
+  02F746  f0 55     BEQ $02F79D
+  02F748  a9 00 00  LDA #$0000
+  02F74B  8d 8e 03  STA $038E
+  02F74E  8d 90 03  STA $0390
+  02F751  64 bc     ADC $BC
+  02F753  a9 00 01  LDA #$0100
+  02F756  85 be     STA $BE
+  02F758  ad 94 1d  LDA $1D94   <<< SLOT $1D94
+  02F75B  8d 10 01  STA $0110   << WORK $0110
+  02F75E  ad 98 1d  LDA $1D98   <<< SLOT $1D98
+  02F761  8d 12 01  STA $0112   << WORK $0112
+  02F764  ad 06 01  LDA $0106   << WORK $0106
+  02F767  f0 12     BEQ $02F77B
+  02F769  ad 96 1d  LDA $1D96   <<< SLOT $1D96
+  02F76C  8d 14 01  STA $0114   << WORK $0114
+  02F76F  ad 9a 1d  LDA $1D9A   <<< SLOT $1D9A
+  02F772  8d 16 01  STA $0116   << WORK $0116
+  02F775  a9 ff ff  LDA #$FFFF
+  02F778  8d 0c 01  STA $010C   << WORK $010C
+  02F77B  a9 ff ff  LDA #$FFFF
+  02F77E  8d 08 01  STA $0108   << WORK $0108
+  02F781  20 a5 fa  JSR $FAA5   ^ ptr? $FAA5
+  02F784  ae 7c 01  LDX $017C   << $017C
+  02F787  e8        INX
+  02F788  e8        INX
+  02F789  8e 7c 01  STX $017C   << $017C
+  02F78C  a5 68     LDA $68
+  02F78E  89 00 10  BIT #$1000
+  02F791  f0 03     BEQ $02F796
+  02F793  4c db fb  JMP $FBDB   ^ ptr? $FBDB
+  02F796  a9 a6 00  LDA #$00A6
+  02F799  22 56 89 80 JSL $808956   >>> JSR/JMP largo $808956
+  02F79D  60        RTS
+  --- RET ---
+
+================================================================================
+RUTINA E  (lee $1D9C/$1D9E)  desde $02F7A0
+================================================================================
+  02F7A0  00 20     BRK $20
+  02F7A2  90 fa     BCC $02F79E
+  02F7A4  ad 24 01  LDA $0124   << WORK $0124
+  02F7A7  d0 14     BNE $02F7BD
+  02F7A9  a0 8e 00  LDY #$008E
+  02F7AC  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F7AF  ad 10 01  LDA $0110   << WORK $0110
+  02F7B2  8d 9c 1d  STA $1D9C   <<< SLOT $1D9C
+  02F7B5  ad 14 01  LDA $0114   << WORK $0114
+  02F7B8  8d 9e 1d  STA $1D9E   <<< SLOT $1D9E
+  02F7BB  80 12     BRA $02F7CF
+  02F7BD  a0 90 00  LDY #$0090
+  02F7C0  20 90 fa  JSR $FA90   ^ ptr? $FA90
+  02F7C3  ad 12 01  LDA $0112   << WORK $0112
+  02F7C6  8d 9c 1d  STA $1D9C   <<< SLOT $1D9C
+  02F7C9  ad 16 01  LDA $0116   << WORK $0116
+  02F7CC  8d 9e 1d  STA $1D9E   <<< SLOT $1D9E
+  02F7CF  e6 10     INC $10
+  02F7D1  a5 10     LDA $10
+  02F7D3  c9 80 00  CMP #$0080
+  02F7D6  d0 0b     BNE $02F7E3
+  02F7D8  20 81 fa  JSR $FA81   ^ ptr? $FA81
+  02F7DB  ae 7c 01  LDX $017C   << $017C
+  02F7DE  e8        INX
+  02F7DF  e8        INX
+  02F7E0  8e 7c 01  STX $017C   << $017C
+  02F7E3  60        RTS
+  --- RET ---
+
+================================================================================
+DISPATCHER   (la llave)  desde $02FA90
+================================================================================
+  02FA90  a5 10     LDA $10
+  02FA92  29 10 00  AND #$0010
+  02FA95  f0 03     BEQ $02FA9A
+  02FA97  a9 1f 00  LDA #$001F
+  02FA9A  99 00 03  STA $0300,Y
+  02FA9D  64 bc     ADC $BC
+  02FA9F  a9 00 01  LDA #$0100
+  02FAA2  85 be     STA $BE
+  02FAA4  60        RTS
+  --- RET ---

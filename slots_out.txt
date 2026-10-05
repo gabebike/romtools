@@ -1,0 +1,116 @@
+﻿==========================================================================================
+MAPA DEL BLOQUE $0100-$012F  (slots de la pelota)
+==========================================================================================
+dir        n  idx            escritos  operaciones
+  $0100    1  -:1            0         ORAx1
+  $0101    6  -:6            0         TRBx2 ASLx2 LSRx1 TSBx1
+  $0102    1  -:1            0         LDAx1
+  $0104    8  -:8            0         LDAx6 LDXx2
+  $0105    1  -:1            0         ROLx1
+  $0106   74  -:74           4         LDAx38 LDXx22 LDYx5 STZx3
+  $0108   13  -:13           9         STAx9 LDAx3 TSBx1
+  $010A    4  -:4            4         STAx3 STZx1
+  $010C   17  -:17           10        STAx9 TSBx4 LDAx2 STZx1
+  $010E    5  -:5            4         STAx3 STZx1 ORAx1
+  $010F    1  -:1            0         TSBx1
+  $0110   33  -:33           14        LDAx19 STAx14
+  $0111    2  -:2            0         ASLx1 TRBx1
+  $0112   23  -:23           14        STAx14 LDAx9
+  $0113    2  -:2            0         ORAx2
+  $0114   22  -:22           10        STAx10 LDAx9 CMPx1 ADCx1
+  $0116   15  -:15           8         STAx8 LDAx6 ADCx1
+  $0118    3  -:3            3         STAx3
+  $011A    3  -:3            3         STAx3
+  $011C    3  -:3            3         STAx3
+  $011E    3  -:3            3         STAx3
+  $0120   19  -:19           6         LDAx8 STAx4 ADCx2 STXx1
+  $0122    4  -:4            1         LDAx2 STAx1 ROLx1
+  $0124   21  -:21           1         LDAx12 LDXx4 LDYx4 STXx1
+  $0126   11  -:11           8         STAx6 STZx2 LDAx2 SBCx1
+  $0128   10  -:10           6         LDAx3 STZx2 STAx2 STYx1
+  $012A   12  -:12           4         LDAx7 STZx2 STAx2 SBCx1
+  $012C    5  -:5            2         STAx2 CMPx2 LDAx1
+  $012E   23  -:23           5         LDXx9 LDAx7 STAx3 STZx2
+
+==========================================================================================
+LOS 10 MAS USADOS, CON SUS RUTINAS (bloques de 0x40)
+==========================================================================================
+
+  $0106  (74 accesos)
+     banco 01  $03C1C0-$03C200   4
+     banco 02  $05AFC0-$05B000   2
+     banco 02  $05BA80-$05BAC0   2
+     banco 02  $05D6C0-$05D700   2
+
+  $0110  (33 accesos)
+     banco 02  $05AEC0-$05AF00   2
+     banco 02  $05D4C0-$05D500   2
+     banco 02  $05E1C0-$05E200   2
+     banco 02  $05F0C0-$05F100   2
+
+  $012E  (23 accesos)
+     banco 02  $05C140-$05C180   2
+     banco 02  $05CAC0-$05CB00   2
+     banco 02  $05CD00-$05CD40   2
+     banco 02  $05CD40-$05CD80   2
+
+  $0112  (23 accesos)
+     banco 02  $05E1C0-$05E200   2
+     banco 02  $05F380-$05F3C0   2
+     banco 02  $05F480-$05F4C0   2
+     banco 02  $05F540-$05F580   2
+
+  $0114  (22 accesos)
+     banco 02  $05F100-$05F140   2
+     banco 02  $05AE80-$05AEC0   1
+     banco 02  $05AEC0-$05AF00   1
+     banco 02  $05E1C0-$05E200   1
+
+  $0124  (21 accesos)
+     banco 02  $05D700-$05D740   2
+     banco 02  $05DB40-$05DB80   2
+     banco 02  $05F400-$05F440   2
+     banco 01  $03A780-$03A7C0   1
+
+  $0120  (19 accesos)
+     banco 02  $05DF40-$05DF80   3
+     banco 02  $05E040-$05E080   2
+     banco 01  $0381C0-$038200   1
+     banco 01  $038540-$038580   1
+
+  $010C  (17 accesos)
+     banco 02  $05AF00-$05AF40   2
+     banco 02  $0582C0-$058300   1
+     banco 02  $05AE80-$05AEC0   1
+     banco 02  $05B000-$05B040   1
+
+  $0116  (15 accesos)
+     banco 02  $05E200-$05E240   1
+     banco 02  $05E680-$05E6C0   1
+     banco 02  $05EEC0-$05EF00   1
+     banco 02  $05F380-$05F3C0   1
+
+  $0108  (13 accesos)
+     banco 02  $0582C0-$058300   1
+     banco 02  $05AF00-$05AF40   1
+     banco 02  $05B000-$05B040   1
+     banco 02  $05BA80-$05BAC0   1
+
+==========================================================================================
+CANDIDATOS A VELOCIDAD: escrituras precedidas de CLC/MUL
+==========================================================================================
+  banco 01  $0193CC  8d 26 01  STA $0126   ctx: LSR LSR LSR LSR
+  banco 01  $019859  8d 26 01  STA $0126   ctx: LSR CMP BCS LDA
+  banco 02  $02AE62  8d 06 01  STA $0106   ctx: SBC SBC LDA AND
+  banco 02  $02AE6D  8d 10 01  STA $0110   ctx: LDA LSR STA AND
+  banco 02  $02AE82  8d 14 01  STA $0114   ctx: AND SEC SBC BMI
+  banco 02  $02AED2  8d 10 01  STA $0110   ctx: SBC AND CMP BCS
+  banco 02  $02B000  8d 08 01  STA $0108   ctx: ASL ASL TAX LDA
+  banco 02  $02BAAA  8d 08 01  STA $0108   ctx: ASL ASL TAX LDA
+  banco 02  $02BE42  8d 2e 01  STA $012E   ctx: JSL LDA AND ASL
+  banco 02  $02BEE7  8d 2c 01  STA $012C   ctx: JSL LDX LDA AND
+  banco 02  $02DF65  8d 20 01  STA $0120   ctx: AND LDX BNE AND
+  banco 02  $02E04B  8d 20 01  STA $0120   ctx: AND LDX BNE AND
+  banco 02  $02F155  8d 2e 01  STA $012E   ctx: STA LDX LDA AND
+  banco 02  $02F15B  8d 2c 01  STA $012C   ctx: LDA AND STA LDA
+  banco 02  $02FB62  8d 20 01  STA $0120   ctx: AND LDY BNE AND

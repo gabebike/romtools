@@ -1,0 +1,255 @@
+﻿
+==============================================================================
+BLOQUE 1  $02BC68  ($1DA0 + $1DA2)   [02BC60]
+==============================================================================
+  02BC60  01 a9      ORA ($A9,X)
+  02BC62  02 00      COP $00
+  02BC64  22 e6 89 80  JSL $8089E6
+  02BC68  9c a2 1d   STZ $1DA2   << PELOTA $1DA2
+  02BC6B  8b         PHB
+  02BC6C  a2 20 1d   LDX #$1D20
+  02BC6F  a0 80 03   LDY #$0380
+  02BC72  a9 7f 00   LDA #$007F
+  02BC75  54 00 00   MVL $00
+  02BC78  ab         PLB
+  02BC79  64 bc      ADC $BC
+  02BC7B  a9 00 01   LDA #$0100
+  02BC7E  85 be      STA $BE
+  02BC80  e6 12      INC $12
+  02BC82  e6 12      INC $12
+  02BC84  e6 2e      INC $2E
+  02BC86  e6 2e      INC $2E
+  02BC88  c6 2c      DEC $2C
+  02BC8A  d0 41      BNE $02BCCD
+  02BC8C  a9 c0 00   LDA #$00C0
+  02BC8F  85 10      STA $10
+  02BC91  a6 02      LDX $02
+  02BC93  e8         INX
+  02BC94  e8         INX
+  02BC95  86 02      STX $02
+  02BC97  a6 02      LDX $02
+  02BC99  e8         INX
+  02BC9A  e8         INX
+  02BC9B  86 02      STX $02
+  02BC9D  60         RTS
+  02BC9E  9c a2 1d   STZ $1DA2   << PELOTA $1DA2
+  02BCA1  8b         PHB
+  02BCA2  a2 20 1d   LDX #$1D20
+  02BCA5  a0 80 03   LDY #$0380
+  02BCA8  a9 7f 00   LDA #$007F
+  02BCAB  54 00 00   MVL $00
+  02BCAE  ab         PLB
+  02BCAF  64 bc      ADC $BC
+  02BCB1  a9 00 01   LDA #$0100
+  02BCB4  85 be      STA $BE
+  02BCB6  e6 2c      INC $2C
+  02BCB8  c6 2e      DEC $2E
+  02BCBA  c6 2e      DEC $2E
+  02BCBC  c6 12      DEC $12
+  02BCBE  c6 12      DEC $12
+  02BCC0  10 0b      BPL $02BCCD
+  02BCC2  a9 c0 03   LDA #$03C0
+  02BCC5  85 10      STA $10
+  02BCC7  a6 02      LDX $02
+  02BCC9  e8         INX
+  02BCCA  e8         INX
+  02BCCB  86 02      STX $02
+  02BCCD  60         RTS
+  02BCCE  d6 bc      DEC $BC,X
+  02BCD0  5c bd 19 bd  JML $BD19BD
+
+==============================================================================
+BLOQUE 2  $02BD34  ($1DA0)   [02BD30]
+==============================================================================
+  02BD30  01 85      ORA ($85,X)
+  02BD32  be 60 ac   LDX $AC60,Y
+  02BD35  a0 1d be   LDY #$BE1D
+  02BD38  4a         LSR
+  02BD39  bd f4 95   LDA $95F4,X
+  02BD3C  95 ab      STA $AB,X
+  02BD3E  ab         PLB
+  02BD3F  a0 a0 00   LDY #$00A0
+  02BD42  a9 10 00   LDA #$0010
+  02BD45  22 b0 8d 80  JSL $808DB0
+  02BD49  60         RTS
+  02BD4A  00 00      BRK $00
+  02BD4C  00 00      BRK $00
+  02BD4E  00 00      BRK $00
+  02BD50  c0 97 e0   CPY #$E097
+  02BD53  97 00      STA [$00],Y
+  02BD55  98         TYA
+  02BD56  e0 97 e0   CPX #$E097
+  02BD59  97 c0      STA [$C0],Y
+  02BD5B  97 a5      STA [$A5],Y
+  02BD5D  0a         ASL
+  02BD5E  29 04 00   AND #$0004
+  02BD61  d0 14      BNE $02BD77
+  02BD63  a2 60 1d   LDX #$1D60
+  02BD66  a0 c0 03   LDY #$03C0
+  02BD69  a9 1f 00   LDA #$001F
+  02BD6C  54 00 00   MVL $00
+  02BD6F  64 bc      ADC $BC
+  02BD71  a9 00 01   LDA #$0100
+  02BD74  85 be      STA $BE
+  02BD76  60         RTS
+  02BD77  ac a0 1d   LDY $1DA0   << PELOTA $1DA0
+  02BD7A  be 8d bd   LDX $BD8D,Y
+  02BD7D  f4 95 95   PEA $9595
+  02BD80  ab         PLB
+  02BD81  ab         PLB
+  02BD82  a0 c0 00   LDY #$00C0
+  02BD85  a9 10 00   LDA #$0010
+  02BD88  22 b0 8d 80  JSL $808DB0
+  02BD8C  60         RTS
+  02BD8D  20 98 40   JSR $4098
+  02BD90  98         TYA
+  02BD91  20 98 60   JSR $6098
+  02BD94  98         TYA
+  02BD95  60         RTS
+
+==============================================================================
+BLOQUE 3  $02C00A  ($1DA2)   [02C000]
+==============================================================================
+  02C000  50 90      BVC $02BF92
+  02C002  0a         ASL
+  02C003  b5 14      LDA $14,X
+  02C005  29 fe 00   AND #$00FE
+  02C008  95 14      STA $14,X
+  02C00A  9c a2 1d   STZ $1DA2   << PELOTA $1DA2
+  02C00D  46 50      LSR $50
+  02C00F  90 12      BCC $02C023
+  02C011  b5 14      LDA $14,X
+  02C013  69 01 00   ADC #$0001
+  02C016  c9 14 00   CMP #$0014
+  02C019  90 03      BCC $02C01E
+  02C01B  e9 14 00   SBC #$0014
+  02C01E  95 14      STA $14,X
+  02C020  9c a2 1d   STZ $1DA2   << PELOTA $1DA2
+  02C023  46 50      LSR $50
+  02C025  90 0f      BCC $02C036
+  02C027  b5 14      LDA $14,X
+  02C029  e9 02 00   SBC #$0002
+  02C02C  b0 03      BCS $02C031
+  02C02E  69 14 00   ADC #$0014
+  02C031  95 14      STA $14,X
+  02C033  9c a2 1d   STZ $1DA2   << PELOTA $1DA2
+  02C036  b5 14      LDA $14,X
+  02C038  c5 52      CMP $52
+  02C03A  f0 07      BEQ $02C043
+  02C03C  a9 01 00   LDA #$0001
+  02C03F  22 e6 89 80  JSL $8089E6
+  02C043  a6 12      LDX $12
+  02C045  ad a2 1d   LDA $1DA2   << PELOTA $1DA2
+  02C048  29 1f 00   AND #$001F
+  02C04B  c9 18 00   CMP #$0018
+  02C04E  b0 24      BCS $02C074
+  02C050  86 20      STX $20
+  02C052  b5 14      LDA $14,X
+  02C054  0a         ASL
+  02C055  aa         TAX
+  02C056  bd 79 c0   LDA $C079,X
+  02C059  29 ff 00   AND #$00FF
+  02C05C  85 40      STA $40
+  02C05E  bd 7a c0   LDA $C07A,X
+  02C061  29 ff 00   AND #$00FF
+  02C064  85 42      STA $42
+  02C066  64 44      ADC $44
+  02C068  a6 20      LDX $20
+
+==============================================================================
+BLOQUE 4  $02EF02  ($1DA2)   [02EEF0]
+==============================================================================
+  02EEF0  01 0a      ORA ($0A,X)
+  02EEF2  0a         ASL
+  02EEF3  0a         ASL
+  02EEF4  85 1e      STA $1E
+  02EEF6  ad 06 01   LDA $0106   << WRAM $0106
+  02EEF9  1a         INC
+  02EEFA  85 1c      STA $1C
+  02EEFC  64 12      ADC $12
+  02EEFE  64 14      ADC $14
+  02EF00  64 16      ADC $16
+  02EF02  9c a2 1d   STZ $1DA2   << PELOTA $1DA2
+  02EF05  a6 04      LDX $04
+  02EF07  e8         INX
+  02EF08  e8         INX
+  02EF09  86 04      STX $04
+  02EF0B  60         RTS
+  02EF0C  00 06      BRK $06
+  02EF0E  08         PHP
+  02EF0F  00 81      BRK $81
+  02EF11  e0 82 80   CPX #$8082
+  02EF14  83 00      BCC $00
+  02EF16  00 02      BRK $02
+  02EF18  00 ff      BRK $FF
+  02EF1A  ff ff ff 00  SBC $00FFFF
+  02EF1E  00 04      BRK $04
+  02EF20  00 02      BRK $02
+  02EF22  00 06      BRK $06
+  02EF24  00 00      BRK $00
+  02EF26  00 04      BRK $04
+  02EF28  00 02      BRK $02
+  02EF2A  00 06      BRK $06
+  02EF2C  00 8b      BRK $8B
+  02EF2E  a4 1e      LDY $1E
+  02EF30  be 15 ef   LDX $EF15,Y
+  02EF33  62 02 00   PER $02EF38
+  02EF36  7c ce bc ab  JMP ($BCCE,X)
+  02EF3A  a6 1e      LDX $1E
+  02EF3C  bc 15 ef   LDY $EF15,X
+  02EF3F  be 18 01   LDX $0118,Y   << WRAM $0118
+  02EF42  20 e4 bf   JSR $BFE4
+  02EF45  a5 1e      LDA $1E
+  02EF47  a6 12      LDX $12
+  02EF49  f0 10      BEQ $02EF5B
+  02EF4B  3a         DEC
+  02EF4C  3a         DEC
+
+==============================================================================
+BLOQUE 5  $02BAA1  ($1DA0)   [02BA90]
+==============================================================================
+  02BA90  e6 89      INC $89
+  02BA92  80 9c      BRA $02BA30
+  02BA94  06 01      ASL $01
+  02BA96  a5 10      LDA $10
+  02BA98  c9 03 00   CMP #$0003
+  02BA9B  90 03      BCC $02BAA0
+  02BA9D  ee 06 01   INC $0106   << WRAM $0106
+  02BAA0  0a         ASL
+  02BAA1  8d a0 1d   STA $1DA0   << PELOTA $1DA0
+  02BAA4  0a         ASL
+  02BAA5  0a         ASL
+  02BAA6  aa         TAX
+  02BAA7  bd 40 bb   LDA $BB40,X
+  02BAAA  8d 08 01   STA $0108   << WRAM $0108
+  02BAAD  bd 42 bb   LDA $BB42,X
+  02BAB0  8d 0a 01   STA $010A   << WRAM $010A
+  02BAB3  bd 44 bb   LDA $BB44,X
+  02BAB6  8d 0c 01   STA $010C   << WRAM $010C
+  02BAB9  bd 46 bb   LDA $BB46,X
+  02BABC  8d 0e 01   STA $010E   << WRAM $010E
+  02BABF  bd 88 bb   LDA $BB88,X
+  02BAC2  8d 18 01   STA $0118   << WRAM $0118
+  02BAC5  bd 8a bb   LDA $BB8A,X
+  02BAC8  8d 1a 01   STA $011A   << WRAM $011A
+  02BACB  bd 8c bb   LDA $BB8C,X
+  02BACE  8d 1c 01   STA $011C   << WRAM $011C
+  02BAD1  bd 8e bb   LDA $BB8E,X
+  02BAD4  8d 1e 01   STA $011E   << WRAM $011E
+  02BAD7  86 1e      STX $1E
+  02BAD9  86 2e      STX $2E
+  02BADB  8b         PHB
+  02BADC  a2 60 03   LDX #$0360
+  02BADF  a0 00 1d   LDY #$1D00
+  02BAE2  a9 9f 00   LDA #$009F
+  02BAE5  54 00 00   MVL $00
+  02BAE8  ab         PLB
+  02BAE9  a9 40 01   LDA #$0140
+  02BAEC  85 10      STA $10
+  02BAEE  ad 06 01   LDA $0106   << WRAM $0106
+  02BAF1  0a         ASL
+  02BAF2  69 02 00   ADC #$0002
+  02BAF5  85 1c      STA $1C
+  02BAF7  85 2c      STA $2C
+  02BAF9  64 12      ADC $12
+  02BAFB  64 14      ADC $14

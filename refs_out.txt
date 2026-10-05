@@ -1,0 +1,72 @@
+﻿====================================================================================
+1) TODAS las apariciones de punteros $8Dxx-$90xx en el ROM
+====================================================================================
+  total: 3998
+  reparto por banco: {0: 144, 1: 362, 2: 339, 3: 77, 6: 26, 7: 37, 9: 10, 10: 17, 11: 35, 12: 76, 13: 78, 14: 65, 15: 72, 16: 231, 17: 195, 18: 249, 19: 234, 20: 264, 21: 161, 22: 193, 23: 271, 24: 177, 25: 194, 26: 89, 27: 49, 28: 10, 29: 146, 30: 11, 31: 186}
+
+====================================================================================
+2) PUNTEROS EN PESO (los que realmente usa el juego)
+====================================================================================
+  $9000  x298  H-VOLLEY BACK-A
+  $8FFF  x127  H-VOLLEY BACK-A
+  $8F00  x95   VOLLEY(L) BACK-A
+  $8EE8  x73   VOLLEY(L) FORE-B
+  $8E00  x71   SENSYU BACK-A
+  $9020  x71   H-VOLLEY BACK-B
+  $8F70  x61   L-VOLLEY FORE-B
+  $9060  x59   SMASH B
+  $9004  x55   H-VOLLEY BACK-A
+  $8EFF  x55   VOLLEY(L) BACK-A
+  $9080  x53   SERVICE A
+  $9001  x51   H-VOLLEY BACK-A
+  $9090  x47   SERVICE A
+  $8FFE  x46   H-VOLLEY BACK-A
+  $8DFF  x43   SENSYU BACK-A
+  $9010  x43   H-VOLLEY BACK-A
+  $8F8F  x41   L-VOLLEY BACK-A
+  $904A  x38   SMASH A
+  $9003  x38   H-VOLLEY BACK-A
+  $906F  x37   SMASH B
+  $9030  x33   H-VOLLEY BACK-B
+  $8E03  x32   SENSYU BACK-A
+  $9005  x31   H-VOLLEY BACK-A
+  $9085  x29   SERVICE A
+  $8F04  x27   VOLLEY(L) BACK-A
+  $900C  x26   H-VOLLEY BACK-A
+  $8F20  x23   VOLLEY(L) BACK-B
+  $900F  x23   H-VOLLEY BACK-A
+  $8F0F  x23   VOLLEY(L) BACK-A
+  $8E04  x22   SENSYU BACK-A
+  $8F08  x22   VOLLEY(L) BACK-A
+  $9050  x22   SMASH A
+  $8F03  x22   VOLLEY(L) BACK-A
+  $9006  x21   H-VOLLEY BACK-A
+  $9008  x21   H-VOLLEY BACK-A
+  $8F7F  x21   L-VOLLEY BACK-A
+  $9002  x20   H-VOLLEY BACK-A
+  $9070  x20   SMASH B
+  $8F8C  x19   L-VOLLEY BACK-A
+  $8E8E  x19   KYOUTUU BACK-A
+
+====================================================================================
+3) RUTINAS EN BANK 01/02/03 QUE LEEN ESOS PUNTEROS
+====================================================================================
+
+  banco 01:
+    $018070-$018070  1 punteros
+        $9015
+    $0181F1-$0181F1  1 punteros
+        $8E15
+    $018D85-$018DB3  24 punteros
+        $8DB5, $8DD5, $8DF5, $8E15, $8E35, $8E55, $8E75, $8E95, $8EB5, $8ED5, $8EF5, $8F15, $8F35, $8F55, $8F75, $8F95, $8FB5, $8FD5, $8FF5, $9015, $9035, $9055, $9075, $9095
+
+  banco 02:
+    $02BF9B-$02BF9B  1 punteros
+        $8DF5
+    $02F174-$02F174  1 punteros
+        $8DF5
+
+====================================================================================
+4) ┬┐La copia del bank 02 se referencia desde $8E00-$8F00?
+====================================================================================
+  (se integra en el barrido de abajo)

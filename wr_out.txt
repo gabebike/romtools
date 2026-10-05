@@ -1,0 +1,99 @@
+﻿================================================================================================
+MAPA DE $1D00-$1E00: como se usa cada direccion
+================================================================================================
+dir        n  idx          par  operaciones
+  $1D00   27  X:12,-:9,Y:6 impar LDAx11 STAx9 CMPx2 TSBx2
+  $1D02    7  -:7          impar LDAx6 STAx1
+  $1D04    3  -:2,Y:1      impar LDAx2 ANDx1
+  $1D06    2  -:2          impar LDAx2
+  $1D08    3  -:3          impar LDAx3
+  $1D09    1  -:1          par  LDAx1
+  $1D0A    3  -:3          impar LDAx3
+  $1D0B    1  -:1          par  LDAx1
+  $1D0C    5  -:5          impar LDAx3 TSBx2
+  $1D0D    1  -:1          par  LDAx1
+  $1D0E    3  -:3          impar LDAx3
+  $1D0F    1  -:1          par  LDAx1
+  $1D10    2  -:2          impar LDAx2
+  $1D11    2  -:2          par  LDAx1 TSBx1
+  $1D12    4  -:2,X:2      impar LDAx2 ROLx2
+  $1D13    1  -:1          par  LDAx1
+  $1D14    4  -:2,X:2      impar LDAx2 ASLx2
+  $1D15    2  -:1,X:1      par  LDAx1 ORAx1
+  $1D16    2  -:2          impar LDAx2
+  $1D17    1  -:1          par  LDAx1
+  $1D18    2  -:2          impar LDAx2
+  $1D19    1  -:1          par  LDAx1
+  $1D1A    2  -:2          impar LDAx2
+  $1D1B    3  X:2,-:1      par  ANDx2 LDAx1
+  $1D1C    4  -:2,X:2      impar LDAx2 ASLx2
+  $1D1D    1  -:1          par  LDAx1
+  $1D1E    4  -:3,X:1      impar LDAx2 ASLx1 TRBx1
+  $1D1F    1  -:1          par  LDAx1
+  $1D20    1  -:1          impar LDAx1
+  $1D21    1  -:1          par  LDAx1
+  $1D22    1  -:1          impar LDAx1
+  $1D23    1  -:1          par  LDAx1
+  $1D24    1  -:1          impar LDAx1
+  $1D25    1  -:1          par  LDAx1
+  $1D26    1  -:1          impar LDAx1
+  $1D27    1  -:1          par  LDAx1
+  $1D28    1  -:1          impar LDAx1
+  $1D29    1  -:1          par  LDAx1
+  $1D2A    1  -:1          impar LDAx1
+  $1D2B    1  -:1          par  LDAx1
+  $1D2C    1  -:1          impar LDAx1
+  $1D2D    1  -:1          par  LDAx1
+  $1D2E    1  -:1          impar LDAx1
+  $1D2F    1  -:1          par  LDAx1
+  $1D30    1  -:1          impar LDAx1
+  $1D31    1  -:1          par  LDAx1
+  $1D32    1  -:1          impar LDAx1
+  $1D33    1  -:1          par  LDAx1
+  $1D34    1  -:1          impar LDAx1
+  $1D35    1  -:1          par  LDAx1
+  $1D36    1  -:1          impar LDAx1
+  $1D3C    2  -:1,Y:1      impar STAx1 ANDx1
+  $1D63    1  X:1          par  ORAx1
+  $1D90    4  -:4          impar STAx2 LDAx2
+  $1D92    3  -:3          impar STAx2 LDAx1
+  $1D94    3  -:3          impar STAx2 LDAx1
+  $1D96    3  -:3          impar STAx2 LDAx1
+  $1D98    3  -:3          impar STAx2 LDAx1
+  $1D9A    3  -:3          impar STAx2 LDAx1
+  $1D9C    4  -:4          impar STAx2 LDAx2
+  $1D9E    3  -:3          impar STAx2 LDAx1
+  $1DA0   11  -:11         impar LDYx5 STAx3 LDAx3
+  $1DA2   12  -:12         impar STZx10 INCx1 LDAx1
+
+================================================================================================
+HIPOTESIS: los indices Y indican ARRAYS (por jugador / por lado)
+================================================================================================
+  $1D00  6 accesos con indice Y  -> probablemente array, elemento #0 de una estructura
+
+================================================================================================
+BUSQUEDA DE LA ESTRUCTURA DE LA PELOTA: pares consecutivos
+================================================================================================
+  Buscamos pares (addr, addr+1) o (addr, addr+2) ambos con accesos,
+  que es la firma de (x,y) o (pos,vel) en variables separadas.
+
+  $1D00 + $1D02  (x16 Words adyacentes)   accesos 27 + 7 = 34
+  $1D00 + $1D04  (x32 Words adyacentes)   accesos 27 + 3 = 30
+  $1DA0 + $1DA2  (x16 Words adyacentes)   accesos 11 + 12 = 23
+  $1D9E + $1DA2  (x32 Words adyacentes)   accesos 3 + 12 = 15
+  $1D9C + $1DA0  (x32 Words adyacentes)   accesos 4 + 11 = 15
+  $1D9E + $1DA0  (x16 Words adyacentes)   accesos 3 + 11 = 14
+  $1D02 + $1D04  (x16 Words adyacentes)   accesos 7 + 3 = 10
+  $1D1C + $1D1E  (x16 Words adyacentes)   accesos 4 + 4 = 8
+  $1D12 + $1D14  (x16 Words adyacentes)   accesos 4 + 4 = 8
+  $1D0C + $1D0E  (x16 Words adyacentes)   accesos 5 + 3 = 8
+  $1D0A + $1D0C  (x16 Words adyacentes)   accesos 3 + 5 = 8
+  $1D08 + $1D0C  (x32 Words adyacentes)   accesos 3 + 5 = 8
+  $1D9C + $1D9E  (x16 Words adyacentes)   accesos 4 + 3 = 7
+  $1D9A + $1D9C  (x16 Words adyacentes)   accesos 3 + 4 = 7
+  $1D98 + $1D9C  (x32 Words adyacentes)   accesos 3 + 4 = 7
+  $1D90 + $1D94  (x32 Words adyacentes)   accesos 4 + 3 = 7
+  $1D90 + $1D92  (x16 Words adyacentes)   accesos 4 + 3 = 7
+  $1D1B + $1D1C  (bytes adyacentes)   accesos 3 + 4 = 7
+  $1D0E + $1D12  (x32 Words adyacentes)   accesos 3 + 4 = 7
+  $1D9A + $1D9E  (x32 Words adyacentes)   accesos 3 + 3 = 6

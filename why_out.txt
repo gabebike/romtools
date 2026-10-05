@@ -1,0 +1,81 @@
+﻿26 accesos a SLOT
+
+banco  offset     addr       bytes      destino
+  02   $0174DF  $02F4DF  8D 90 1D   -> $1D90
+  02   $0174E5  $02F4E5  8D 92 1D   -> $1D92
+  02   $0174F3  $02F4F3  8D 90 1D   -> $1D90
+  02   $0174F9  $02F4F9  8D 92 1D   -> $1D92
+  02   $01759F  $02F59F  8D 94 1D   -> $1D94
+  02   $0175A5  $02F5A5  8D 96 1D   -> $1D96
+  02   $0175B3  $02F5B3  8D 94 1D   -> $1D94
+  02   $0175B9  $02F5B9  8D 96 1D   -> $1D96
+  02   $01765F  $02F65F  8D 98 1D   -> $1D98
+  02   $017665  $02F665  8D 9A 1D   -> $1D9A
+  02   $017673  $02F673  8D 98 1D   -> $1D98
+  02   $017679  $02F679  8D 9A 1D   -> $1D9A
+  02   $0176CE  $02F6CE  AD 90 1D   -> $1D90
+  02   $0176E2  $02F6E2  AD 90 1D   -> $1D90
+  02   $0176E8  $02F6E8  AD 92 1D   -> $1D92
+  02   $017758  $02F758  AD 94 1D   -> $1D94
+  02   $01775E  $02F75E  AD 98 1D   -> $1D98
+  02   $017769  $02F769  AD 96 1D   -> $1D96
+  02   $01776F  $02F76F  AD 9A 1D   -> $1D9A
+  02   $0177B2  $02F7B2  8D 9C 1D   -> $1D9C
+  02   $0177B8  $02F7B8  8D 9E 1D   -> $1D9E
+  02   $0177C6  $02F7C6  8D 9C 1D   -> $1D9C
+  02   $0177CC  $02F7CC  8D 9E 1D   -> $1D9E
+  02   $017821  $02F821  AD 9C 1D   -> $1D9C
+  02   $017835  $02F835  AD 9C 1D   -> $1D9C
+  02   $01783B  $02F83B  AD 9E 1D   -> $1D9E
+
+==============================================================================
+DESENSAMBLAR DESDE CADA ACCESO (10 antes)
+==============================================================================
+
+--- acceso a $1D90 en $02F4DF (offset $0174DF) ---
+    02F4C7  56 89     LSR $89,X
+    02F4C9  80 60     BRA $02F52B
+    02F4CB  a0 5a 00  LDY #$005A
+    02F4CE  20 90 fa  JSR $FA90
+    02F4D1  ad 24 01  LDA $0124
+    02F4D4  d0 14     BNE $02F4EA
+    02F4D6  a0 54 00  LDY #$0054
+    02F4D9  20 90 fa  JSR $FA90
+    02F4DC  ad 10 01  LDA $0110
+    02F4DF  8d 90 1d  STA $1D90  <<<
+
+--- acceso a $1D92 en $02F4E5 (offset $0174E5) ---
+    02F4CD  00 20     BRK $20
+    02F4CF  90 fa     BCC $02F4CB
+    02F4D1  ad 24 01  LDA $0124
+    02F4D4  d0 14     BNE $02F4EA
+    02F4D6  a0 54 00  LDY #$0054
+    02F4D9  20 90 fa  JSR $FA90
+    02F4DC  ad 10 01  LDA $0110
+    02F4DF  8d 90 1d  STA $1D90
+    02F4E2  ad 14 01  LDA $0114
+    02F4E5  8d 92 1d  STA $1D92  <<<
+
+--- acceso a $1D90 en $02F4F3 (offset $0174F3) ---
+    02F4DB  fa        PLX
+    02F4DC  ad 10 01  LDA $0110
+    02F4DF  8d 90 1d  STA $1D90
+    02F4E2  ad 14 01  LDA $0114
+    02F4E5  8d 92 1d  STA $1D92
+    02F4E8  80 12     BRA $02F4FC
+    02F4EA  a0 56 00  LDY #$0056
+    02F4ED  20 90 fa  JSR $FA90
+    02F4F0  ad 12 01  LDA $0112
+    02F4F3  8d 90 1d  STA $1D90  <<<
+
+--- acceso a $1D92 en $02F4F9 (offset $0174F9) ---
+    02F4E1  1d ad 14  ORA $14AD,X
+    02F4E4  01 8d     ORA ($8D,X)
+    02F4E6  92 1d     STA ($1D)
+    02F4E8  80 12     BRA $02F4FC
+    02F4EA  a0 56 00  LDY #$0056
+    02F4ED  20 90 fa  JSR $FA90
+    02F4F0  ad 12 01  LDA $0112
+    02F4F3  8d 90 1d  STA $1D90
+    02F4F6  ad 16 01  LDA $0116
+    02F4F9  8d 92 1d  STA $1D92  <<<

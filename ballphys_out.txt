@@ -1,0 +1,220 @@
+﻿
+==============================================================================
+DISPATCH: setup del puntero a la cadena del golpe   [018D4A ..]
+==============================================================================
+  018D4A  f4 00 43   PEA $4300
+  018D4D  2b         PLD
+  018D4E  b9 b8 10   LDA $10B8,Y   << WRAM $10B8
+  018D51  c9 3c 00   CMP #$003C
+  018D54  90 03      BCC $018D59
+  018D56  e9 14 00   SBC #$0014
+  018D59  aa         TAX
+  018D5A  bd 85 8d   LDA $8D85,X   << TABLA DE GOLPES
+  018D5D  85 02      STA $02
+  018D5F  e2 20      SEP #$20
+  018D61  4b         PHK
+  018D62  68         PLA
+  018D63  85 04      STA $04
+  018D65  a9 18      LDA #$18
+  018D67  85 01      STA $01
+  018D69  a9 01      LDA #$01
+  018D6B  85 00      STA $00
+  018D6D  a2 20      LDX #$20
+  018D6F  00 86      BRK $86
+  018D71  05 f4      ORA $F4
+  018D73  00 00      BRK $00
+  018D75  2b         PLD
+  018D76  a9 01      LDA #$01
+  018D78  05 90      ORA $90
+  018D7A  85 90      STA $90
+  018D7C  a2 21      LDX #$21
+  018D7E  68         PLA
+  018D7F  8e f0 07   STX $07F0
+  018D82  c2 20      REP #$20
+  018D84  60         RTS
+
+==============================================================================
+ESCRITURAS a $108E-$109F (estado de jugador/golpe)
+==============================================================================
+  018BC2  STA $1094,Y         escribe $1094
+  018BC7  STA $1096,Y         escribe $1096
+  018C6A  LDA $1094,Y         escribe $1094
+  018C6D  STA $1098,Y         escribe $1098
+  018C78  STA $1094,Y         escribe $1094
+  018C7E  LDA $1098,Y         escribe $1098
+  018C81  STA $1094,Y         escribe $1094
+  018CAB  LDA $1096,Y         escribe $1096
+  018D1E  ADC $108E,Y         escribe $108E
+  018D26  LDA $1094,Y         escribe $1094
+  018D2E  LDA $108E,Y         escribe $108E
+  018D3C  LDA $108E,Y         escribe $108E
+  0190B5  LDA $1096,Y         escribe $1096
+  0190CE  STA $108E,Y         escribe $108E
+  01A07D  STA $1094,Y         escribe $1094
+  01A080  STA $1096,Y         escribe $1096
+  01A08A  STA $1094,Y         escribe $1094
+  01A08F  STA $1096,Y         escribe $1096
+  01A0C6  STA $1096,Y         escribe $1096
+  01A0C9  STA $1094,Y         escribe $1094
+  01A0CC  STA $1098,Y         escribe $1098
+  01A4AC  LDA $1096,Y         escribe $1096
+  01A4EE  LDA $1094,Y         escribe $1094
+  01A503  LDA $1094,Y         escribe $1094
+  01A516  LDA $1096,Y         escribe $1096
+  01A56D  LDA $1095,Y         escribe $1095
+  01A580  LDA $1096,Y         escribe $1096
+  01A588  LDA $1096,Y         escribe $1096
+  01A5BB  STA $1090,Y         escribe $1090
+  01A646  LDA $1092,Y         escribe $1092
+  01A64B  LDA $1096,Y         escribe $1096
+  01A699  LDA $1094,Y         escribe $1094
+  01A69E  LDA $1098,Y         escribe $1098
+  01A6A1  STA $1094,Y         escribe $1094
+  01A6A9  STA $1094,Y         escribe $1094
+  01A6D7  LDA $1094,Y         escribe $1094
+  01A6DC  LDA $1098,Y         escribe $1098
+  01A6DF  STA $1094,Y         escribe $1094
+  01A6E7  STA $1094,Y         escribe $1094
+  01A712  LDA $1098,Y         escribe $1098
+  01A715  STA $1094,Y         escribe $1094
+  01A724  STA $1094,Y         escribe $1094
+  01A727  STA $1096,Y         escribe $1096
+  01A750  LDA $1096,Y         escribe $1096
+  01A767  STA $1094,Y         escribe $1094
+  01A76A  STA $1096,Y         escribe $1096
+  01A904  STA $1094,Y         escribe $1094
+  01A907  STA $1096,Y         escribe $1096
+  01A960  STA $1094,Y         escribe $1094
+  01A963  STA $1096,Y         escribe $1096
+  01AA43  LDA $1095,Y         escribe $1095
+  01AA83  LDA $1094,Y         escribe $1094
+  01AAFB  LDA $1095,Y         escribe $1095
+  01AB73  LDA $1094,Y         escribe $1094
+  01ABAA  LDA $1095,Y         escribe $1095
+  01AC77  LDA $1096,Y         escribe $1096
+  01AC86  LDA $1096,Y         escribe $1096
+  01ACC2  ADC $108E,Y         escribe $108E
+  01ACE0  LDA $108E,Y         escribe $108E
+  01ACF7  STA $1090,Y         escribe $1090
+  01ACFE  LDA $108E,Y         escribe $108E
+  01AD29  STA $1090,Y         escribe $1090
+  01AD2D  LDA $108E,Y         escribe $108E
+  01AD58  STA $1090,Y         escribe $1090
+  01AD8C  LDA $108E,Y         escribe $108E
+  01ADB4  STA $1099,Y         escribe $1099
+  01ADB9  LDA $108E,Y         escribe $108E
+  01ADD0  STA $1090,Y         escribe $1090
+  01ADDF  LDA $1094,Y         escribe $1094
+  01ADE7  STA $1098,Y         escribe $1098
+  01ADEA  LDA $1095,Y         escribe $1095
+  01AE00  LDA $1094,Y         escribe $1094
+  01AE16  STA $1098,Y         escribe $1098
+  01AE2C  LDA $108E,Y         escribe $108E
+  01AE78  STA $1090,Y         escribe $1090
+  01AE9E  LDA $108E,Y         escribe $108E
+  01AF2A  ADC $108E,Y         escribe $108E
+  01AF88  LDA $108E,Y         escribe $108E
+  01B17E  DEC $1090,X         escribe $1090
+  01B1BA  LDA $1095,Y         escribe $1095
+  01B1EA  LDA $108E,Y         escribe $108E
+  01B3C9  LDA $1094,Y         escribe $1094
+  01B3DA  LDA $1094,Y         escribe $1094
+  01B6ED  LDA $1099,Y         escribe $1099
+  01B8DE  DEC $1092,X         escribe $1092
+  01B915  STA $1098,Y         escribe $1098
+  01B92C  ORA $1098,Y         escribe $1098
+  01B92F  STA $1098,Y         escribe $1098
+  01B97D  LDA $1096,Y         escribe $1096
+  01B989  STA $108E,Y         escribe $108E
+  01BB6F  LDX $109A,Y         escribe $109A
+  01BB84  STA $1094,Y         escribe $1094
+  01BB87  STA $1096,Y         escribe $1096
+  01BB8D  STA $109E,Y         escribe $109E
+  01BB90  LDA $109A,Y         escribe $109A
+  01BB95  STA $109A,Y         escribe $109A
+  01BB98  LDA $109E,Y         escribe $109E
+  01BB9C  STA $109E,Y         escribe $109E
+  01BBB3  STA $1094,Y         escribe $1094
+  01BBB6  STA $1096,Y         escribe $1096
+  01BBBC  STA $109E,Y         escribe $109E
+  01BBBF  LDA $109A,Y         escribe $109A
+  01BBC4  STA $109A,Y         escribe $109A
+  01BBCB  STA $1094,Y         escribe $1094
+  01BBCE  STA $1096,Y         escribe $1096
+  01BBD2  DEC $109E,X         escribe $109E
+  01BBDA  STA $1094,Y         escribe $1094
+  01BBDD  STA $1096,Y         escribe $1096
+  01BBE3  STA $109A,Y         escribe $109A
+  01BC0C  STA $109E,Y         escribe $109E
+  01BC2D  STA $1094,Y         escribe $1094
+  01BC30  STA $1096,Y         escribe $1096
+  01BC62  STA $1094,Y         escribe $1094
+  01BC65  STA $1096,Y         escribe $1096
+  01BCB3  LDX $109A,Y         escribe $109A
+  01BCCE  STA $1094,Y         escribe $1094
+  01BCD1  STA $1096,Y         escribe $1096
+  01BD79  STA $109A,Y         escribe $109A
+  01BDC3  STA $109C,Y         escribe $109C
+  01BE15  STA $109A,Y         escribe $109A
+  01BE20  STA $109A,Y         escribe $109A
+  01BF01  STA $109A,Y         escribe $109A
+  01BF07  STA $109C,Y         escribe $109C
+  01BF6B  STA $1094,Y         escribe $1094
+  01BF6E  STA $1096,Y         escribe $1096
+  01BF8B  STA $1096,Y         escribe $1096
+  01BF8E  LDX $109C,Y         escribe $109C
+  01BFA2  LDA $109C,Y         escribe $109C
+  01BFA7  STA $109C,Y         escribe $109C
+  01BFAE  STA $109A,Y         escribe $109A
+  01BFB1  STA $109C,Y         escribe $109C
+  01BFF8  LDA $109C,Y         escribe $109C
+  01BFFD  STA $109C,Y         escribe $109C
+  01C006  LDA $109C,Y         escribe $109C
+  01C00B  STA $109C,Y         escribe $109C
+  01C02A  STA $1094,Y         escribe $1094
+  01C02D  STA $1096,Y         escribe $1096
+  01C03C  LDX $109C,Y         escribe $109C
+  01C063  STA $109C,Y         escribe $109C
+  01C066  LDA $109A,Y         escribe $109A
+  01C06B  STA $109A,Y         escribe $109A
+  01C076  LDA $109C,Y         escribe $109C
+  01C07B  STA $109C,Y         escribe $109C
+  01C0A2  LDA $109C,Y         escribe $109C
+  01C0A7  STA $109C,Y         escribe $109C
+  01C0AE  STA $109C,Y         escribe $109C
+  01C0B1  LDA $109A,Y         escribe $109A
+  01C0B6  STA $109A,Y         escribe $109A
+  01C0C6  LDA $109C,Y         escribe $109C
+  01C0CB  STA $109C,Y         escribe $109C
+  01C118  LDA $109C,Y         escribe $109C
+  01C11D  STA $109C,Y         escribe $109C
+  01C142  STA $1094,Y         escribe $1094
+  01C151  STA $109C,Y         escribe $109C
+  01C154  LDA $109A,Y         escribe $109A
+  01C159  STA $109A,Y         escribe $109A
+  01C16A  LDX $109C,Y         escribe $109C
+  01C179  STA $1094,Y         escribe $1094
+  01C1C7  STA $109C,Y         escribe $109C
+  01C1CD  STA $109A,Y         escribe $109A
+  01C263  STA $1096,Y         escribe $1096
+  01C266  LDA $109C,Y         escribe $109C
+  01C26B  STA $109C,Y         escribe $109C
+  01C27E  STA $1096,Y         escribe $1096
+  01C37C  STA $1094,Y         escribe $1094
+  01C37F  LDA $109C,Y         escribe $109C
+  01C384  STA $109C,Y         escribe $109C
+  01C3B1  STA $109A,Y         escribe $109A
+  01C3B4  STA $109C,Y         escribe $109C
+  01C3BB  STA $1096,Y         escribe $1096
+  01C3BE  STA $1094,Y         escribe $1094
+  01C3C9  STA $109A,Y         escribe $109A
+  01C3D0  STA $1094,Y         escribe $1094
+  01C3D3  STA $1096,Y         escribe $1096
+  01C3F3  STA $1096,Y         escribe $1096
+  01C43F  LDA $1094,Y         escribe $1094
+  01C447  STA $1094,Y         escribe $1094
+
+==============================================================================
+3) POSIBLES NUCLEOS DE INTEGRACION (MUL/DIV/ADC sobre WRAM)
+==============================================================================
+   Buscamos: JSR/JSL a subrutinas + bloque con ADC a memoria WRAM

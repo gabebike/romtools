@@ -1,0 +1,17 @@
+# Cache del analizador de config. Son 19,6 MB y se regenera.
+# Es lo unico grande que hay, y no aporta nada al historico.
+cfg_cache.pkl
+
+# Capturas grandes del emulador. Las que SI hacen falta para el cotejo pixel a
+# pixel (orig400.png) se marcan; el resto son cajas de arena de las mediciones.
+m7probe/
+*.bmp
+
+# Salidas grandes de las simulaciones. El .txt de referencia SI se marca,
+# porque tools/verificar.gd lo lee para comparar.
+salidas/
+*.csv
+
+# El ROM y las capturas del emulador no se pueden distribuir.
+*.sfc
+*.smc

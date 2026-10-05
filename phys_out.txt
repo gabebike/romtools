@@ -1,0 +1,231 @@
+﻿
+==============================================================================
+BLOQUE A  $02F470  (accede $1D04 $1D06 $1D08 $1D0A $1D0C $1D0E $1D90 $1D92)   [02F470 .. ]
+==============================================================================
+  02F470  64 bc      ADC $BC
+  02F472  a9 00 01   LDA #$0100
+  02F475  85 be      STA $BE
+  02F477  ad 06 01   LDA $0106
+  02F47A  d0 0e      BNE $02F48A
+  02F47C  ad 04 1d   LDA $1D04   << $1D04
+  02F47F  8d 10 01   STA $0110
+  02F482  ad 06 1d   LDA $1D06   << $1D06
+  02F485  8d 12 01   STA $0112
+  02F488  80 1e      BRA $02F4A8
+  02F48A  ad 08 1d   LDA $1D08   << $1D08
+  02F48D  8d 10 01   STA $0110
+  02F490  ad 0a 1d   LDA $1D0A   << $1D0A
+  02F493  8d 14 01   STA $0114
+  02F496  ad 0c 1d   LDA $1D0C   << $1D0C
+  02F499  8d 12 01   STA $0112
+  02F49C  ad 0e 1d   LDA $1D0E   << $1D0E
+  02F49F  8d 16 01   STA $0116
+  02F4A2  a9 ff ff   LDA #$FFFF
+  02F4A5  8d 0c 01   STA $010C
+  02F4A8  a9 ff ff   LDA #$FFFF
+  02F4AB  8d 08 01   STA $0108
+  02F4AE  20 a5 fa   JSR $FAA5
+  02F4B1  ae 7c 01   LDX $017C
+  02F4B4  e8         INX
+  02F4B5  e8         INX
+  02F4B6  8e 7c 01   STX $017C
+  02F4B9  a5 68      LDA $68
+  02F4BB  89 00 10   BIT #$1000
+  02F4BE  f0 03      BEQ $02F4C3
+  02F4C0  4c db fb   JMP $FBDB
+  02F4C3  a9 a6 00   LDA #$00A6
+  02F4C6  22 56 89 80  JSL $808956
+  02F4CA  60         RTS
+  02F4CB  a0 5a 00   LDY #$005A
+  02F4CE  20 90 fa   JSR $FA90
+  02F4D1  ad 24 01   LDA $0124
+  02F4D4  d0 14      BNE $02F4EA
+  02F4D6  a0 54 00   LDY #$0054
+  02F4D9  20 90 fa   JSR $FA90
+  02F4DC  ad 10 01   LDA $0110
+  02F4DF  8d 90 1d   STA $1D90   << $1D90
+  02F4E2  ad 14 01   LDA $0114
+  02F4E5  8d 92 1d   STA $1D92   << $1D92
+  02F4E8  80 12      BRA $02F4FC
+  02F4EA  a0 56 00   LDY #$0056
+  02F4ED  20 90 fa   JSR $FA90
+  02F4F0  ad 12 01   LDA $0112
+  02F4F3  8d 90 1d   STA $1D90   << $1D90
+  02F4F6  ad 16 01   LDA $0116
+  02F4F9  8d 92 1d   STA $1D92   << $1D92
+  02F4FC  e6 10      INC $10
+  02F4FE  a5 10      LDA $10
+  02F500  c9 80 00   CMP #$0080
+  02F503  d0 11      BNE $02F516
+  02F505  a9 1f 00   LDA #$001F
+  02F508  8d 6c 03   STA $036C
+  02F50B  20 81 fa   JSR $FA81
+  02F50E  ae 7c 01   LDX $017C
+  02F511  e8         INX
+
+==============================================================================
+BLOQUE B  $02F750  (accede $1D94 $1D96 $1D98 $1D9A $1D9C $1D9E)   [02F750 .. ]
+==============================================================================
+  02F750  03 64      ORA $64,S
+  02F752  bc a9 00   LDY $00A9,X
+  02F755  01 85      ORA ($85,X)
+  02F757  be ad 94   LDX $94AD,Y
+  02F75A  1d 8d 10   ORA $108D,X
+  02F75D  01 ad      ORA ($AD,X)
+  02F75F  98         TYA
+  02F760  1d 8d 12   ORA $128D,X
+  02F763  01 ad      ORA ($AD,X)
+  02F765  06 01      ASL $01
+  02F767  f0 12      BEQ $02F77B
+  02F769  ad 96 1d   LDA $1D96   << $1D96
+  02F76C  8d 14 01   STA $0114
+  02F76F  ad 9a 1d   LDA $1D9A   << $1D9A
+  02F772  8d 16 01   STA $0116
+  02F775  a9 ff ff   LDA #$FFFF
+  02F778  8d 0c 01   STA $010C
+  02F77B  a9 ff ff   LDA #$FFFF
+  02F77E  8d 08 01   STA $0108
+  02F781  20 a5 fa   JSR $FAA5
+  02F784  ae 7c 01   LDX $017C
+  02F787  e8         INX
+  02F788  e8         INX
+  02F789  8e 7c 01   STX $017C
+  02F78C  a5 68      LDA $68
+  02F78E  89 00 10   BIT #$1000
+  02F791  f0 03      BEQ $02F796
+  02F793  4c db fb   JMP $FBDB
+  02F796  a9 a6 00   LDA #$00A6
+  02F799  22 56 89 80  JSL $808956
+  02F79D  60         RTS
+  02F79E  a0 94 00   LDY #$0094
+  02F7A1  20 90 fa   JSR $FA90
+  02F7A4  ad 24 01   LDA $0124
+  02F7A7  d0 14      BNE $02F7BD
+  02F7A9  a0 8e 00   LDY #$008E
+  02F7AC  20 90 fa   JSR $FA90
+  02F7AF  ad 10 01   LDA $0110
+  02F7B2  8d 9c 1d   STA $1D9C   << $1D9C
+  02F7B5  ad 14 01   LDA $0114
+  02F7B8  8d 9e 1d   STA $1D9E   << $1D9E
+  02F7BB  80 12      BRA $02F7CF
+  02F7BD  a0 90 00   LDY #$0090
+  02F7C0  20 90 fa   JSR $FA90
+  02F7C3  ad 12 01   LDA $0112
+  02F7C6  8d 9c 1d   STA $1D9C   << $1D9C
+  02F7C9  ad 16 01   LDA $0116
+  02F7CC  8d 9e 1d   STA $1D9E   << $1D9E
+  02F7CF  e6 10      INC $10
+  02F7D1  a5 10      LDA $10
+  02F7D3  c9 80 00   CMP #$0080
+  02F7D6  d0 0b      BNE $02F7E3
+  02F7D8  20 81 fa   JSR $FA81
+  02F7DB  ae 7c 01   LDX $017C
+  02F7DE  e8         INX
+  02F7DF  e8         INX
+  02F7E0  8e 7c 01   STX $017C
+  02F7E3  60         RTS
+  02F7E4  e6 10      INC $10
+  02F7E6  a0 96 00   LDY #$0096
+
+==============================================================================
+BLOQUE C  $02F800  (accede $1D9C $1D9E $1DA0)   [02F800 .. ]
+==============================================================================
+  02F800  a9 00 00   LDA #$0000
+  02F803  8d 96 03   STA $0396
+  02F806  8d 98 03   STA $0398
+  02F809  64 bc      ADC $BC
+  02F80B  a9 00 01   LDA #$0100
+  02F80E  85 be      STA $BE
+  02F810  ad 00 1d   LDA $1D00   << $1D00
+  02F813  8d 10 01   STA $0110
+  02F816  a9 01 00   LDA #$0001
+  02F819  8d 08 01   STA $0108
+  02F81C  ad 06 01   LDA $0106
+  02F81F  d0 08      BNE $02F829
+  02F821  ad 9c 1d   LDA $1D9C   << $1D9C
+  02F824  8d 12 01   STA $0112
+  02F827  80 18      BRA $02F841
+  02F829  ad 02 1d   LDA $1D02   << $1D02
+  02F82C  8d 14 01   STA $0114
+  02F82F  ad a0 1d   LDA $1DA0   << $1DA0
+  02F832  8d 0c 01   STA $010C
+  02F835  ad 9c 1d   LDA $1D9C   << $1D9C
+  02F838  8d 12 01   STA $0112
+  02F83B  ad 9e 1d   LDA $1D9E   << $1D9E
+  02F83E  8d 16 01   STA $0116
+  02F841  a9 a6 00   LDA #$00A6
+  02F844  22 56 89 80  JSL $808956
+  02F848  ae 7c 01   LDX $017C
+  02F84B  e8         INX
+  02F84C  e8         INX
+  02F84D  8e 7c 01   STX $017C
+  02F850  60         RTS
+  02F851  a0 9a 00   LDY #$009A
+  02F854  20 90 fa   JSR $FA90
+  02F857  ad 24 01   LDA $0124
+  02F85A  d0 08      BNE $02F864
+  02F85C  a0 96 00   LDY #$0096
+  02F85F  20 90 fa   JSR $FA90
+  02F862  80 06      BRA $02F86A
+  02F864  a0 98 00   LDY #$0098
+  02F867  20 90 fa   JSR $FA90
+  02F86A  e6 10      INC $10
+  02F86C  a5 10      LDA $10
+  02F86E  c9 80 00   CMP #$0080
+  02F871  d0 15      BNE $02F888
+  02F873  a9 a6 00   LDA #$00A6
+  02F876  22 56 89 80  JSL $808956
+  02F87A  64 02      ADC $02
+  02F87C  64 04      ADC $04
+  02F87E  64 06      ADC $06
+  02F880  ae 7c 01   LDX $017C
+  02F883  e8         INX
+  02F884  e8         INX
+  02F885  8e 7c 01   STX $017C
+  02F888  60         RTS
+  02F889  a9 01 00   LDA #$0001
+  02F88C  22 8c 8f 80  JSL $808F8C
+
+==============================================================================
+BLOQUE D  $028500  COURT CHECK (26 accesos a $1D0D..$1D35)   [028500 .. ]
+==============================================================================
+  028500  a0 54 06   LDY #$0654
+  028503  20 31 8c   JSR $8C31
+  028506  ad 34 1d   LDA $1D34   << $1D34
+  028509  a0 32 06   LDY #$0632
+  02850C  20 31 8c   JSR $8C31
+  02850F  ad 35 1d   LDA $1D35   << $1D35
+  028512  a0 72 06   LDY #$0672
+  028515  20 31 8c   JSR $8C31
+  028518  ad 33 1d   LDA $1D33   << $1D33
+  02851B  a0 94 06   LDY #$0694
+  02851E  20 31 8c   JSR $8C31
+  028521  a5 10      LDA $10
+  028523  1a         INC
+  028524  a0 78 01   LDY #$0178
+  028527  20 21 8c   JSR $8C21
+  02852A  ad 0d 1d   LDA $1D0D   << $1D0D
+  02852D  a0 da 02   LDY #$02DA
+  028530  20 31 8c   JSR $8C31
+  028533  ad 0e 1d   LDA $1D0E   << $1D0E
+  028536  a0 e0 02   LDY #$02E0
+  028539  20 31 8c   JSR $8C31
+  02853C  ad 0f 1d   LDA $1D0F   << $1D0F
+  02853F  a0 5a 03   LDY #$035A
+  028542  20 31 8c   JSR $8C31
+  028545  ad 10 1d   LDA $1D10   << $1D10
+  028548  a0 60 03   LDY #$0360
+  02854B  20 31 8c   JSR $8C31
+  02854E  ad 11 1d   LDA $1D11   << $1D11
+  028551  a0 66 03   LDY #$0366
+  028554  20 31 8c   JSR $8C31
+  028557  ad 12 1d   LDA $1D12   << $1D12
+  02855A  a0 6c 03   LDY #$036C
+  02855D  20 31 8c   JSR $8C31
+  028560  ad 13 1d   LDA $1D13   << $1D13
+  028563  a0 9a 03   LDY #$039A
+  028566  20 31 8c   JSR $8C31
+  028569  ad 14 1d   LDA $1D14   << $1D14
+  02856C  a0 a0 03   LDY #$03A0
+  02856F  20 31 8c   JSR $8C31
+  028572  ad 15 1d   LDA $1D15   << $1D15

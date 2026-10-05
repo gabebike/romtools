@@ -1,0 +1,168 @@
+﻿##############################################################################
+# 1) TABLA DEL ARBITRO - bank 00, base $00F9B5, ranura de 16 glifos
+##############################################################################
+
+  inicio 00F9B5  bytes crudos: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+
+   0  00F9B5  <fin de tabla: FF FF...>
+
+##############################################################################
+# 2) NOMBRES DE GOLPE - bank 01, base $008DB5, 16 glifos/entrada
+##############################################################################
+
+==============================================================================
+SHOT TABLE (bank 01, original)
+==============================================================================
+   0  008DB5  |SENSYU    FORE-A|
+   1  008DD5  |SENSYU    FORE-B|
+   2  008DF5  |SENSYU    BACK-A|
+   3  008E15  |SENSYU    BACK-B|
+   4  008E35  |KYOUTUU   FORE-A|
+   5  008E55  |KYOUTUU   FORE-B|
+   6  008E75  |KYOUTUU   BACK-A|
+   7  008E95  |KYOUTUU   BACK-B|
+   8  008EB5  |VOLLEY(L) FORE-A|
+   9  008ED5  |VOLLEY(L) FORE-B|
+  10  008EF5  |VOLLEY(L) BACK-A|
+  11  008F15  |VOLLEY(L) BACK-B|
+  12  008F35  |L-VOLLEY  FORE-A|
+  13  008F55  |L-VOLLEY  FORE-B|
+  14  008F75  |L-VOLLEY  BACK-A|
+  15  008F95  |L-VOLLEY  BACK-B|
+  16  008FB5  |H-VOLLEY  FORE-A|
+  17  008FD5  |H-VOLLEY  FORE-B|
+  18  008FF5  |H-VOLLEY  BACK-A|
+  19  009015  |H-VOLLEY  BACK-B|
+  20  009035  |SMASH     A     |
+  21  009055  |SMASH     B     |
+  22  009075  |SERVICE   A     |
+  23  009095  |SERVICE   B     |
+  24  0090B5  <no es texto: b9 96 10 a2 00 00 89 80>
+  25  0090D5  <no es texto: 6e 10 29 01 00 0a 65 50>
+
+
+==============================================================================
+SHOT TABLE (bank 02, copia de runtime -> WRAM $8E00)
+==============================================================================
+   0  008DB5  |SENSYU    FORE-A|
+   1  008DD5  |SENSYU    FORE-B|
+   2  008DF5  |SENSYU    BACK-A|
+   3  008E15  |SENSYU    BACK-B|
+   4  008E35  |KYOUTUU   FORE-A|
+   5  008E55  |KYOUTUU   FORE-B|
+   6  008E75  |KYOUTUU   BACK-A|
+   7  008E95  |KYOUTUU   BACK-B|
+   8  008EB5  |VOLLEY(L) FORE-A|
+   9  008ED5  |VOLLEY(L) FORE-B|
+  10  008EF5  |VOLLEY(L) BACK-A|
+  11  008F15  |VOLLEY(L) BACK-B|
+  12  008F35  |L-VOLLEY  FORE-A|
+  13  008F55  |L-VOLLEY  FORE-B|
+  14  008F75  |L-VOLLEY  BACK-A|
+  15  008F95  |L-VOLLEY  BACK-B|
+  16  008FB5  |H-VOLLEY  FORE-A|
+  17  008FD5  |H-VOLLEY  FORE-B|
+  18  008FF5  |H-VOLLEY  BACK-A|
+  19  009015  |H-VOLLEY  BACK-B|
+  20  009035  |SMASH     A     |
+  21  009055  |SMASH     B     |
+  22  009075  |SERVICE   A     |
+  23  009095  |SERVICE   B     |
+  24  0090B5  <no es texto: b9 96 10 a2 00 00 89 80>
+  25  0090D5  <no es texto: 6e 10 29 01 00 0a 65 50>
+
+##############################################################################
+# 3) PLAYER DATA EDITOR v0.96 - bank 02, base $008D52
+##############################################################################
+
+##############################################################################
+# 4) DEBUG MODE - bank 03, base $0088A3
+##############################################################################
+
+##############################################################################
+# 5) ETIQUETAS DE CAMPO - bank 02, base $008616
+##############################################################################
+
+##############################################################################
+# 6) BUSQUEDA DE NOMBRES: runs de glifos cortos (3-10) no vacios
+##############################################################################
+
+  --- bank 00: 3 candidatos ---
+    00FB66  LINE
+    00FB76  LINE
+    00FB80  OUT
+
+  --- bank 01: 44 candidatos ---
+    008DB5  SENSYU
+    008DC9  FORE
+    008DD3  ASENSYU
+    008DE9  FORE
+    008DF3  BSENSYU
+    008E09  BACK
+    008E13  ASENSYU
+    008E29  BACK
+    008E33  BKYOUTUU
+    008E49  FORE
+    008E53  AKYOUTUU
+    008E69  FORE
+    008E73  BKYOUTUU
+    008E89  BACK
+    008E93  AKYOUTUU
+    008EA9  BACK
+    008EB3  BVOLLEY
+    008EC9  FORE
+    008ED3  AVOLLEY
+    008EE9  FORE
+    008EF3  BVOLLEY
+    008F09  BACK
+    008F13  AVOLLEY
+    008F29  BACK
+    008F39  VOLLEY
+    008F49  FORE
+    008F59  VOLLEY
+    008F69  FORE
+    008F79  VOLLEY
+    008F89  BACK
+    008F99  VOLLEY
+    008FA9  BACK
+    008FB9  VOLLEY
+    008FC9  FORE
+    008FD9  VOLLEY
+    008FE9  FORE
+    008FF9  VOLLEY
+    009009  BACK
+    009019  VOLLEY
+    009029  BACK
+    009033  BSMASH
+    009055  SMASH
+    009075  SERVICE
+    009095  SERVICE
+
+  --- bank 02: 12 candidatos ---
+    008DD7  PLAYER
+    008DE7  DATA
+    008DEF  EDITOR
+    008DFF  VER
+    0094D7  PLAYER
+    0094E7  DATA
+    0094EF  EDITOR
+    0094FF  VER
+    009BD7  PLAYER
+    009BE7  DATA
+    009BEF  EDITOR
+    009BFF  VER
+
+  --- bank 03: 13 candidatos ---
+    00893B  DEBUG
+    008947  MODE
+    008AEF  PLAYER
+    008AFF  PATTERN
+    008B0F  TEST
+    008B6F  BALL
+    008B7B  PARAMETER
+    008B8F  TEST
+    008BEF  TOURNAMENT
+    008C07  DISP
+    008C0F  CHECK
+    008C6F  COURT
+    008C7B  CHECK

@@ -1,0 +1,124 @@
+﻿========================================================================================
+A) LOCALIZACION DE LA TABLA DEL ARBITRO (ancla: 'LU  SERVICE ZONE')
+========================================================================================
+  LU  SERVICE ZONE     -> ['00F9B6 (file 0x0079b6, bank 00)']
+  SINGLES IN   D       -> ['00F9FA (file 0x0079fa, bank 00)']
+  DOUBLES IN   U       -> ['00FA2A (file 0x007a2a, bank 00)']
+  MIZU TAMARI          -> ['00FA57 (file 0x007a57, bank 00)']
+  HITO DAKE KABE       -> ['00FAC7 (file 0x007ac7, bank 00)']
+  FALL (PRI 2)         -> ['00FB18 (file 0x007b18, bank 00)']
+  BOUND A              -> ['00FB3C (file 0x007b3c, bank 00)']
+  LINE   I N           -> []
+  LINE   O U T         -> []
+
+========================================================================================
+B) DECODIFICACION: la region del arbitro es 1 byte/caracter
+========================================================================================
+  inicio de region: 00F9B4  (file 0x0079b4)
+  bytes crudos: 82 28 4c 55 20 20 53 45 52 56 49 43 45 20 5a 4f 4e 45 52 44 20 20 53 45 52 56 49 43 45 20 5a 4f 4e 45 52 55 20 20 53 45 52 56 49 43 45 20 5a 4f
+
+  00F9B4  .(LU  SERVICE ZONERD  SERVICE ZONERU  SERVICE ZONELD  SERVICE ZO
+  00F9F4  NE U  SINGLES IN   D  SINGLES IN   U  DOUBLES IN   D  DOUBLES IN
+  00FA34     U    OUT        D    OUT        MIZU TAMARI     MIENAKUNARU  
+  00FA74     TO LEFT   WALL  TO UP     WALL  TO RIGHT  WALL  TO DOWN   WAL
+  00FAB4  L  MIZU SHIBUKI    HITO DAKE KABE TO LEFT  (GORO) TO UP    (GORO
+  00FAF4  ) TO RIGHT (GORO) TO DOWN  (GORO)   FALL (PRI 2)    FALL (PRI 3)
+  00FB34          BOUND A         BOUND B    @ @ @ @ @ @ @ @L I N E   I N 
+  00FB74  ! L I N E   O U T ..............................................
+  ---- fin (FF) ----
+
+========================================================================================
+C) ESTRUCTURA: separadores y entradas de 32 bytes desde el inicio
+========================================================================================
+   0 00F9B4  |.(LU  SERVICE ZONERD  SERVICE ZO|
+   1 00F9D4  |NERU  SERVICE ZONELD  SERVICE ZO|
+   2 00F9F4  |NE U  SINGLES IN   D  SINGLES IN|
+   3 00FA14  |   U  DOUBLES IN   D  DOUBLES IN|
+   4 00FA34  |   U    OUT        D    OUT     |
+   5 00FA54  |   MIZU TAMARI     MIENAKUNARU  |
+   6 00FA74  |   TO LEFT   WALL  TO UP     WAL|
+   7 00FA94  |L  TO RIGHT  WALL  TO DOWN   WAL|
+   8 00FAB4  |L  MIZU SHIBUKI    HITO DAKE KAB|
+   9 00FAD4  |E TO LEFT  (GORO) TO UP    (GORO|
+  10 00FAF4  |) TO RIGHT (GORO) TO DOWN  (GORO|
+  11 00FB14  |)   FALL (PRI 2)    FALL (PRI 3)|
+  12 00FB34  |        BOUND A         BOUND B |
+  13 00FB54  |   @ @ @ @ @ @ @ @L I N E   I N |
+  14 00FB74  |! L I N E   O U T ..............|
+  15 00FB94  <fin: FF FF>
+
+========================================================================================
+D) BUSQUEDA DE NOMBRES DE PERSONAJE: texto 1-byte, mayusculas, 3-9
+========================================================================================
+  524 secuencias candidatas. Las que aparecen 1 vez y son de 3-8 letras:
+    0086C6  bank 00  START
+    0087DE  bank 00  NINTENDO
+    0087E7  bank 00  SHVC
+    0087FF  bank 00  END
+    008E61  bank 00  BJJJ
+    00F9C2  bank 00  ZONERD
+    00F9D2  bank 00  ZONERU
+    00F9E2  bank 00  ZONELD
+    00F9F2  bank 00  ZONE
+    00FA5C  bank 00  TAMARI
+    00FABC  bank 00  SHIBUKI
+    00FAC7  bank 00  HITO
+    00FACC  bank 00  DAKE
+    00FAD1  bank 00  KABE
+    00FFC0  bank 00  SMASH
+    00FFC6  bank 00  TENNIS
+    028614  bank 02  FEMALE
+    02861C  bank 02  MALE
+    02863F  bank 02  SMALL
+    02864A  bank 02  SFF
+    02864E  bank 02  SSF
+    028652  bank 02  STF
+    028656  bank 02  DFF
+    02865A  bank 02  DSF
+    02865E  bank 02  DTB
+    028662  bank 02  SFB
+    028666  bank 02  SSB
+    02866A  bank 02  STB
+    02866E  bank 02  DFB
+    028672  bank 02  DSB
+    02B762  bank 02  RJJ
+    02BFF0  bank 02  RFP
+    02C082  bank 02  HPH
+    02C086  bank 02  XPX
+    068286  bank 06  DGCC
+    09B90A  bank 09  HWP
+    0EFC5C  bank 0E  OOOGH
+    0EFCD8  bank 0E  OOOOOOOG
+    0FB34D  bank 0F  DNU
+    108775  bank 10  UZU
+    108BFE  bank 10  PDU
+    108C02  bank 10  AEAMI
+    1091A7  bank 10  TZVZCZ
+    109803  bank 10  PRQRN
+    10A25A  bank 10  EDPPTP
+    10A326  bank 10  BLB
+    10C2A5  bank 10  GJD
+    10C6F0  bank 10  GQJ
+    10CBB4  bank 10  NHN
+    10D4B5  bank 10  HRX
+    10D573  bank 10  RXD
+    10D675  bank 10  QZB
+    10D9FD  bank 10  DQW
+    10DA3E  bank 10  HQK
+    10DB92  bank 10  ALT
+    10E7DF  bank 10  WFW
+    10EA4B  bank 10  AASB
+    10ECFE  bank 10  HDV
+    10F2EF  bank 10  UWFG
+    10F308  bank 10  HQH
+    10F332  bank 10  WUP
+    10F966  bank 10  NKE
+    1181E4  bank 11  MLL
+    11BED9  bank 11  FYT
+    11DA48  bank 11  EALH
+    12BC24  bank 12  DEE
+    12C0D8  bank 12  QUU
+    12C4D1  bank 12  BGQ
+    12DC07  bank 12  QSO
+    12DC4E  bank 12  TTQ
+    12E97F  bank 12  TTZ

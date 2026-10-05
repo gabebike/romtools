@@ -1,0 +1,25 @@
+﻿detectando relleno...
+  302,348 bytes de relleno (28.8%)
+
+barrendo bancos 00-0F...
+  110 accesos a los slots de la pelota
+    SLOT: 26
+    WORK: 84
+
+==============================================================================
+AGRUPACION POR RUTINA (buscando un RET previo en el mismo banco)
+==============================================================================
+
+  === rutina @ banco 02, offset fichero $0174CB = direccion $03F4C9 (4 accesos a slots) ===
+
+  === rutina @ banco 02, offset fichero $01758B = direccion $03F589 (4 accesos a slots) ===
+
+  === rutina @ banco 02, offset fichero $01764B = direccion $03F649 (4 accesos a slots) ===
+
+  === rutina @ banco 02, offset fichero $01772C = direccion $03F72A (4 accesos a slots) ===
+
+  === rutina @ banco 02, offset fichero $01779E = direccion $03F79C (4 accesos a slots) ===
+
+  === rutina @ banco 02, offset fichero $017691 = direccion $03F68F (3 accesos a slots) ===
+
+  === rutina @ banco 02, offset fichero $0177E4 = direccion $03F7E2 (3 accesos a slots) ===

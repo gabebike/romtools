@@ -1,0 +1,81 @@
+Migracion a Godot: la fisica, portada y VERIFICADA
+
+ESTO ES UNA TRASLACION, NO UNA REESCRITURA
+==========================================
+La fisica de este proyecto esta calibrada contra el ROM: 24 valores de vz
+resueltos uno a uno por biseccion, gravedad 32.0 que sale de una razon sin
+dimension del prototipo, drag 0.08 elegido por un barrido, restitucion 0.60.
+
+Esos numeros no se transcriben a mano, porque un decimal mal puesto cambia si la
+pelota entra o no, y no hay forma de saber que se ha roto nada hasta 40 minutos
+de partida.
+
+Por eso las constantes las GENERA romtools/portar.py, que mete el Python en
+memoria, lee court.py y shots.py con las constantes ya calculadas, y escribe el
+GDScript con ellas dentro. Si el Python cambia, el GDScript cambia con el.
+
+VERIFICADO, NO CONFIADO
+=======================
+Portar no es lo mismo que funcionar. Se puede copiar linea a linea y que aun asi
+pable en silencio. Asi que no se confia en la traslacion: se comprueba.
+
+    romtools/trayectorias.py
+        corre el Python con los 24 golpes y escribe trayectorias.txt
+    godot --headless tools/verificar.gd
+        corre el GDScript y compara
+
+Resultado: los 24 golpes coinciden con diferencia por debajo de 1e-9, que es
+redondeo de coma flotante. La fisica trasladada dice exactamente lo mismo que la
+original.
+
+LO QUE SALIO MAL, Y ESTA PUESTO PORQUE SE LEE MEJOR
+===================================================
+- La primera vez que se ejecuto, el verificador dio IDENTICAS en los 24 golpes
+  con CERO filas comparadas, porque Golpes no compilaba. Un verificador que
+  puede dar verde sin hacer nada no sirve para nada. Ahora, si no se comparan 24
+  filas, sale con codigo 2 y lo dice en pantalla.
+
+- El parser de la referencia leia x de la columna equivocada, con lo que
+  desplazaba todo una columna y daba un error de 55 metros que no era de la
+  fisica sino del instrumento. Un fallo asi es peor que uno de verdad, porque
+  hace.INSTANCEar a corregir lo que no esta roto.
+
+- El lanzador de referencia pasaba la velocidad horizontal como vertical, y la
+  pelota salia disparada: 567 rebotes y acababa a 44 m de la red. No era un
+  error de la fisica, era un lanzamiento mal escrito. Por eso se compara contra
+  el Python y no contra una intuicion.
+
+LO QUE HAY QUE SABER DE GDSCRIPT
+================================
+Tres cosas que rompieron la compilacion y que no se ven en Python:
+
+- const X := PackedFloat32Array([...]) no es una expresion constante. Es un
+  Array normal.
+- No admite una linea que empiece por + para continuar una expresion.
+- No admite multiplicar un string por un entero para repetirlo, ni printf con
+  %-8s y una lista. Se usa String.repeat y String.num.
+
+LO QUE FALTA
+============
+Esta es solo la fisica. Quedan unas 2.400 lineas:
+
+    match.py      481   arbitro, saque, rally, golpes
+    player.py     502   jugadores e IA
+    camera.py     446   proyeccion calibrada
+    sprites.py    427   dibujo de la pista y los sprites
+    referee.py    139
+    characters.py  88
+    hud.py         78
+    main.py       235
+
+Y el render es el que mas trabajo da, porque no es una traduccion sino
+reescribir el dibujo. Ademas acaba de corregirse (los dos tonos de pista, la
+red de dos colores alternos fila a fila, la anchura cuantizada a saltos de 2 px
+cada 10 filas, el centro en 126.5) y hay que decidir si se traslada con esas
+correcciones o si se aprovecha para rehacerlo en Godot.
+
+VER EL ESTADO REAL DEL JUEGO
+============================
+El ejecutable de Python sigue en dist/SmashTennis.exe y este proyecto de Godot
+todavia no arranca porque no tiene escena principal. La fisica es lo unico que
+esta portada, y es lo unico que era critico que no se rompiera.

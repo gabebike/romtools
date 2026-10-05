@@ -1,0 +1,121 @@
+﻿======================================================================================
+A) RUTINA COURT CHECK completa (bank 02, $028500-$028620)
+======================================================================================
+
+======================================================================================
+B) TODAS las referencias a $1Dxx en todo el ROM (contexto de 2 bytes)
+======================================================================================
+  $1D02  x7    bancos ['02']  primera en 02F10F
+  $1D03  x1    bancos ['12']  primera en 12C62B
+  $1D04  x3    bancos ['02', '13']  primera en 02F3B5
+  $1D06  x2    bancos ['02']  primera en 02F3BB
+  $1D08  x4    bancos ['02', '15']  primera en 0283F6
+  $1D09  x1    bancos ['02']  primera en 02844D
+  $1D0A  x3    bancos ['02']  primera en 02840C
+  $1D0B  x1    bancos ['02']  primera en 028438
+  $1D0C  x3    bancos ['02']  primera en 028456
+  $1D0D  x1    bancos ['02']  primera en 02852A
+  $1D0E  x3    bancos ['02']  primera en 028533
+  $1D0F  x2    bancos ['02', '16']  primera en 02853C
+  $1D10  x2    bancos ['02']  primera en 028545
+  $1D11  x1    bancos ['02']  primera en 02854E
+  $1D12  x2    bancos ['02']  primera en 028557
+  $1D13  x1    bancos ['02']  primera en 028560
+  $1D14  x3    bancos ['02', '15']  primera en 028569
+  $1D15  x2    bancos ['02', '11']  primera en 028572
+  $1D16  x3    bancos ['02', '1F']  primera en 02857B
+  $1D17  x1    bancos ['02']  primera en 028584
+  $1D18  x2    bancos ['02']  primera en 02858D
+  $1D19  x1    bancos ['02']  primera en 028596
+  $1D1A  x2    bancos ['02']  primera en 02859F
+  $1D1B  x1    bancos ['02']  primera en 0285A8
+  $1D1C  x3    bancos ['02', '19']  primera en 0285B1
+  $1D1D  x2    bancos ['02', '16']  primera en 0285BA
+  $1D1E  x2    bancos ['02']  primera en 0285C3
+  $1D1F  x1    bancos ['02']  primera en 0285CC
+  $1D20  x1    bancos ['02']  primera en 0285D5
+  $1D21  x1    bancos ['02']  primera en 0285DE
+  $1D22  x2    bancos ['02', '1A']  primera en 0285E7
+  $1D23  x3    bancos ['02', '1D', '1F']  primera en 0285F0
+  $1D24  x1    bancos ['02']  primera en 0285F9
+  $1D25  x1    bancos ['02']  primera en 028602
+  $1D26  x1    bancos ['02']  primera en 02860B
+  $1D27  x1    bancos ['02']  primera en 02845F
+  $1D28  x1    bancos ['02']  primera en 028474
+  $1D29  x1    bancos ['02']  primera en 028489
+  $1D2A  x1    bancos ['02']  primera en 02849E
+  $1D2B  x1    bancos ['02']  primera en 0284B3
+  $1D2C  x1    bancos ['02']  primera en 0284BC
+  $1D2D  x1    bancos ['02']  primera en 0284D7
+  $1D2E  x1    bancos ['02']  primera en 0284C5
+  $1D2F  x1    bancos ['02']  primera en 0284CE
+  $1D30  x1    bancos ['02']  primera en 0284E0
+  $1D31  x1    bancos ['02']  primera en 028422
+  $1D32  x2    bancos ['02', '1C']  primera en 0284F4
+  $1D33  x1    bancos ['02']  primera en 028518
+  $1D34  x5    bancos ['02', '15', '1A', '1D', '1E']  primera en 028506
+  $1D35  x3    bancos ['02', '1C']  primera en 02850F
+  $1D36  x3    bancos ['02', '1B', '1E']  primera en 0284FD
+  $1D3C  x1    bancos ['02']  primera en 02F18F
+  $1D3F  x1    bancos ['15']  primera en 15A757
+  $1D44  x1    bancos ['1B']  primera en 1B9E1B
+  $1D46  x2    bancos ['1B', '1E']  primera en 1B9F6B
+  $1D55  x1    bancos ['1C']  primera en 1CA2BE
+  $1D5D  x1    bancos ['13']  primera en 138FAC
+  $1D62  x1    bancos ['10']  primera en 10A30B
+  $1D6C  x1    bancos ['03']  primera en 039508
+  $1D71  x1    bancos ['1C']  primera en 1C99E9
+  $1D7B  x2    bancos ['17']  primera en 17817E
+  $1D90  x4    bancos ['02']  primera en 02F4DF
+  $1D92  x3    bancos ['02']  primera en 02F4E5
+  $1D94  x3    bancos ['02']  primera en 02F59F
+  $1D96  x3    bancos ['02']  primera en 02F5A5
+  $1D98  x3    bancos ['02']  primera en 02F65F
+  $1D9A  x3    bancos ['02']  primera en 02F665
+  $1D9C  x4    bancos ['02']  primera en 02F7B2
+  $1D9E  x3    bancos ['02']  primera en 02F7B8
+  $1DA0  x6    bancos ['02']  primera en 02BAA1
+  $1DA2  x1    bancos ['02']  primera en 02C045
+  $1DD5  x1    bancos ['17']  primera en 17A68B
+  $1DEA  x1    bancos ['1E']  primera en 1ED570
+  $1DEE  x1    bancos ['1F']  primera en 1FA967
+  $1DEF  x1    bancos ['1E']  primera en 1EFC09
+  $1DF4  x1    bancos ['1F']  primera en 1F9C1E
+  $1DF7  x1    bancos ['10']  primera en 10A2AA
+  $1DFF  x1    bancos ['10']  primera en 10DC0E
+
+======================================================================================
+C) BLOQUE $1D00-$1D40 leido como 16-bit signed (posibles coordenadas)
+======================================================================================
+  $1D00  57343  signed   -8193   refs=0    
+  $1D02    767  signed     767   refs=7    *******
+  $1D04  33665  signed  -31871   refs=3    ***
+  $1D06  63663  signed   -1873   refs=2    **
+  $1D08  57599  signed   -7937   refs=4    ****
+  $1D0A    767  signed     767   refs=3    ***
+  $1D0C  33666  signed  -31870   refs=3    ***
+  $1D0E  63663  signed   -1873   refs=3    ***
+  $1D10  57599  signed   -7937   refs=2    **
+  $1D12    255  signed     255   refs=2    **
+  $1D14  50047  signed  -15489   refs=3    ***
+  $1D16  63663  signed   -1873   refs=3    ***
+  $1D18  57343  signed   -8193   refs=2    **
+  $1D1A    255  signed     255   refs=2    **
+  $1D1C  50048  signed  -15488   refs=3    ***
+  $1D1E  63663  signed   -1873   refs=2    **
+  $1D20  57343  signed   -8193   refs=1    *
+  $1D22    767  signed     767   refs=2    **
+  $1D24  46465  signed  -19071   refs=1    *
+  $1D26  63663  signed   -1873   refs=1    *
+  $1D28  57599  signed   -7937   refs=1    *
+  $1D2A    767  signed     767   refs=1    *
+  $1D2C  46466  signed  -19070   refs=1    *
+  $1D2E  63663  signed   -1873   refs=1    *
+  $1D30  57599  signed   -7937   refs=1    *
+  $1D32    255  signed     255   refs=2    **
+  $1D34  37251  signed  -28285   refs=5    *****
+  $1D36  62383  signed   -3153   refs=3    ***
+  $1D38  57855  signed   -7681   refs=0    
+  $1D3A    255  signed     255   refs=0    
+  $1D3C  37244  signed  -28292   refs=1    *
+  $1D3E  63663  signed   -1873   refs=0    

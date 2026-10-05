@@ -1,0 +1,80 @@
+﻿====================================================================================
+1) LOS 27 ACCESOS A $1D00 EN CONTEXTO
+====================================================================================
+  banco 02  $02F0EF  ad 00 1d  LDA $1D00
+  banco 02  $02F0F8  8d 00 1d  STA $1D00
+  banco 02  $02F39C  ad 00 1d  LDA $1D00
+  banco 02  $02F6BD  ad 00 1d  LDA $1D00
+  banco 02  $02F810  ad 00 1d  LDA $1D00
+  banco 02  $02F892  ad 00 1d  LDA $1D00
+  banco 06  $06E512  0c 00 1d  TSB $1D00
+  banco 0A  $0AE25A  1c 00 1d  TRB $1D00
+  banco 0F  $0F9095  0c 00 1d  TSB $1D00
+
+====================================================================================
+2) RUTINA DEL STZ $1DA2 (se pone a cero 10 veces)
+====================================================================================
+  banco 02  $05BB00-$05BB20   1 STZ
+  banco 02  $05BC60-$05BC80   1 STZ
+  banco 02  $05BC80-$05BCA0   1 STZ
+  banco 02  $05BFE0-$05C000   1 STZ
+  banco 02  $05C000-$05C020   1 STZ
+  banco 02  $05C020-$05C040   2 STZ
+  banco 02  $05EF00-$05EF20   1 STZ
+  banco 02  $05EF80-$05EFA0   1 STZ
+  banco 02  $05EFC0-$05EFE0   1 STZ
+
+====================================================================================
+3) ESTRUCTURA $1D90-$1D9E: 8 words con patron (STA,LDA) = COPIA
+====================================================================================
+  limite previo en bank 02: $02F72C
+  02F72C  e6 10      INC $10
+  02F72E  a0 8e 00   LDY #$008E
+  02F731  20 90 fa   JSR $FA90
+  02F734  a0 90 00   LDY #$0090
+  02F737  20 90 fa   JSR $FA90
+  02F73A  a5 10      LDA $10
+  02F73C  c9 ff 01   CMP #$01FF
+  02F73F  b0 07      BCS $02F748
+  02F741  a5 68      LDA $68
+  02F743  89 c0 d0   BIT #$D0C0
+  02F746  f0 55      BEQ $02F79D
+  02F748  a9 00 00   LDA #$0000
+  02F74B  8d 8e 03   STA $038E
+  02F74E  8d 90 03   STA $0390
+  02F751  64 bc      ADC $BC
+  02F753  a9 00 01   LDA #$0100
+  02F756  85 be      STA $BE
+  02F758  ad 94 1d   LDA $1D94   << $1D14
+  02F75B  8d 10 01   STA $0110   << $0110
+  02F75E  ad 98 1d   LDA $1D98   << $1D18
+  02F761  8d 12 01   STA $0112   << $0112
+  02F764  ad 06 01   LDA $0106   << $0106
+  02F767  f0 12      BEQ $02F77B
+  02F769  ad 96 1d   LDA $1D96   << $1D16
+  02F76C  8d 14 01   STA $0114   << $0114
+  02F76F  ad 9a 1d   LDA $1D9A   << $1D1A
+  02F772  8d 16 01   STA $0116   << $0116
+  02F775  a9 ff ff   LDA #$FFFF
+  02F778  8d 0c 01   STA $010C   << $010C
+  02F77B  a9 ff ff   LDA #$FFFF
+  02F77E  8d 08 01   STA $0108   << $0108
+  02F781  20 a5 fa   JSR $FAA5
+  02F784  ae 7c 01   LDX $017C   << $017C
+  02F787  e8         INX
+  02F788  e8         INX
+  02F789  8e 7c 01   STX $017C   << $017C
+  02F78C  a5 68      LDA $68
+  02F78E  89 00 10   BIT #$1000
+  02F791  f0 03      BEQ $02F796
+  02F793  4c db fb   JMP $FBDB
+  02F796  a9 a6 00   LDA #$00A6
+  02F799  22 56 89 80  JSL $808956
+  02F79D  60         RTS
+  02F79E  a0 94 00   LDY #$0094
+  02F7A1  20 90 fa   JSR $FA90
+  02F7A4  ad 24 01   LDA $0124   << $0124
+  02F7A7  d0 14      BNE $02F7BD
+  02F7A9  a0 8e 00   LDY #$008E
+  02F7AC  20 90 fa   JSR $FA90
+  02F7AF  ad 10 01   LDA $0110   << $0110

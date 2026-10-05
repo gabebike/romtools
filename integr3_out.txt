@@ -1,0 +1,12 @@
+﻿================================================================================
+PATRON DE INTEGRACION:  X = ADC $dest ; $dest = ADC $orig
+  (posicion += velocidad, tipico de un integrador Euler)
+================================================================================
+  candidatos: 0
+
+
+================================================================================
+PATRON DE ACELERACION:  ADC con inmediato pequeno tras MUL, o
+  ADC #$const seguido de STA a WRAM (gravedad)
+================================================================================
+  candidatos a gravedad sobre $1Dxx: 0

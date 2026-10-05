@@ -1,0 +1,148 @@
+﻿================================================================================
+ACCESOS AL BLOQUE $1D00-$1E00 (estado de la pelota y amigos)
+================================================================================
+total accesos: 169
+
+destino       n  bancos
+  $1D00     27  ['02', '06', '0A', '0B', '0F']
+  $1DA2     12  ['02']
+  $1DA0     11  ['02']
+  $1D02      7  ['02']
+  $1D0C      5  ['02', '06', '07']
+  $1D12      4  ['02', '09', '0B']
+  $1D14      4  ['02', '0A']
+  $1D1C      4  ['02', '09', '0B']
+  $1D1E      4  ['02', '0A', '0E']
+  $1D90      4  ['02']
+  $1D9C      4  ['02']
+  $1D08      3  ['02']
+  $1D0A      3  ['02']
+  $1D0E      3  ['02']
+  $1D1B      3  ['02', '0D', '0F']
+  $1D04      3  ['02', '0E']
+  $1D92      3  ['02']
+  $1D94      3  ['02']
+  $1D96      3  ['02']
+  $1D98      3  ['02']
+  $1D9A      3  ['02']
+  $1D9E      3  ['02']
+  $1D10      2  ['02']
+  $1D11      2  ['02', '06']
+  $1D15      2  ['02', '0B']
+  $1D16      2  ['02']
+  $1D18      2  ['02']
+  $1D1A      2  ['02']
+  $1D3C      2  ['02', '07']
+  $1D06      2  ['02']
+  $1DFB      1  ['00']
+  $1D31      1  ['02']
+  $1D0B      1  ['02']
+  $1D09      1  ['02']
+  $1D27      1  ['02']
+  $1D28      1  ['02']
+  $1D29      1  ['02']
+  $1D2A      1  ['02']
+  $1D2B      1  ['02']
+  $1D2C      1  ['02']
+  $1D2E      1  ['02']
+  $1D2F      1  ['02']
+  $1D2D      1  ['02']
+  $1D30      1  ['02']
+  $1D32      1  ['02']
+  $1D36      1  ['02']
+  $1D34      1  ['02']
+  $1D35      1  ['02']
+  $1D33      1  ['02']
+  $1D0D      1  ['02']
+  $1D0F      1  ['02']
+  $1D13      1  ['02']
+  $1D17      1  ['02']
+  $1D19      1  ['02']
+  $1D1D      1  ['02']
+  $1D1F      1  ['02']
+  $1D20      1  ['02']
+  $1D21      1  ['02']
+  $1D22      1  ['02']
+  $1D23      1  ['02']
+  $1D24      1  ['02']
+  $1D25      1  ['02']
+  $1D26      1  ['02']
+  $1D63      1  ['0B']
+
+================================================================================
+SUBRUTINAS: agrupamos accesos que caen en la misma pagina de 256 bytes
+================================================================================
+  pagina $8500   27 accesos  rango $028506-$0285F9
+      targets: $1D0D $1D0E $1D0F $1D10 $1D11 $1D12 $1D13 $1D14 $1D15 $1D16 $1D17 $1D18 $1D19 $1D1A $1D1B $1D1C $1D1D $1D1E $1D1F $1D20 $1D21 $1D22 $1D23 $1D24 $1D33 $1D34 $1D35
+  pagina $F600   18 accesos  rango $00F65B-$0AF689
+      targets: $1D00 $1D02 $1D0C $1D0E $1D14 $1D18 $1D1A $1D1C $1D1E $1D90 $1D92 $1D98 $1D9A $1DA0 $1DFB
+  pagina $8400   17 accesos  rango $02840C-$0284FD
+      targets: $1D09 $1D0A $1D0B $1D0C $1D27 $1D28 $1D29 $1D2A $1D2B $1D2C $1D2D $1D2E $1D2F $1D30 $1D31 $1D32 $1D36
+  pagina $F500   11 accesos  rango $02F548-$07F5C8
+      targets: $1D08 $1D0A $1D10 $1D12 $1D14 $1D16 $1D3C $1D94 $1D96
+  pagina $F400   10 accesos  rango $02F47C-$02F4F9
+      targets: $1D04 $1D06 $1D08 $1D0A $1D0C $1D0E $1D90 $1D92
+  pagina $F000    9 accesos  rango $02F08F-$02F0F8
+      targets: $1D00
+  pagina $F800    9 accesos  rango $02F810-$02F8A4
+      targets: $1D00 $1D02 $1D9C $1D9E $1DA0
+  pagina $F700    8 accesos  rango $02F758-$02F7CC
+      targets: $1D94 $1D96 $1D98 $1D9A $1D9C $1D9E
+  pagina $F100    7 accesos  rango $02F106-$02F18F
+      targets: $1D00 $1D02 $1D3C $1DA0
+  pagina $F300    5 accesos  rango $02F39C-$02F3BB
+      targets: $1D00 $1D02 $1D04 $1D06
+  pagina $8300    4 accesos  rango $0283D7-$0283F6
+      targets: $1D00 $1D08
+  pagina $8600    4 accesos  rango $028602-$0B8685
+      targets: $1D12 $1D25 $1D26
+  pagina $BD00    4 accesos  rango $02BD34-$02BDF2
+      targets: $1DA0
+  pagina $C000    4 accesos  rango $02C00A-$02C045
+      targets: $1DA2
+  pagina $BC00    3 accesos  rango $02BC68-$02BCF1
+      targets: $1DA0 $1DA2
+  pagina $EF00    3 accesos  rango $02EF02-$02EFC7
+      targets: $1DA2
+  pagina $CB00    3 accesos  rango $09CB05-$0BCB05
+      targets: $1D14 $1D1C
+  pagina $BF00    2 accesos  rango $02BFE4-$02BFFC
+      targets: $1DA2
+  pagina $B900    2 accesos  rango $06B900-$07B900
+      targets: $1D0C
+  pagina $B200    2 accesos  rango $0DB2C5-$0FB2C5
+      targets: $1D1B
+  pagina $8C00    1 accesos  rango $028CDA-$028CDA
+      targets: $1D00
+  pagina $8D00    1 accesos  rango $028D03-$028D03
+      targets: $1D00
+  pagina $BA00    1 accesos  rango $02BAA1-$02BAA1
+      targets: $1DA0
+  pagina $BB00    1 accesos  rango $02BB03-$02BB03
+      targets: $1DA2
+  pagina $EE00    1 accesos  rango $02EEEB-$02EEEB
+      targets: $1DA0
+  pagina $F200    1 accesos  rango $02F24D-$02F24D
+      targets: $1D00
+  pagina $E400    1 accesos  rango $06E401-$06E401
+      targets: $1D11
+  pagina $E500    1 accesos  rango $06E512-$06E512
+      targets: $1D00
+  pagina $E000    1 accesos  rango $0AE046-$0AE046
+      targets: $1D1E
+  pagina $E200    1 accesos  rango $0AE25A-$0AE25A
+      targets: $1D00
+  pagina $CD00    1 accesos  rango $0BCD84-$0BCD84
+      targets: $1D15
+  pagina $CE00    1 accesos  rango $0BCE1C-$0BCE1C
+      targets: $1D00
+  pagina $CF00    1 accesos  rango $0BCFC4-$0BCFC4
+      targets: $1D63
+  pagina $EC00    1 accesos  rango $0BEC90-$0BEC90
+      targets: $1D00
+  pagina $C600    1 accesos  rango $0EC6C7-$0EC6C7
+      targets: $1D04
+  pagina $CA00    1 accesos  rango $0ECA89-$0ECA89
+      targets: $1D1E
+  pagina $9000    1 accesos  rango $0F9095-$0F9095
+      targets: $1D00

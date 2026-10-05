@@ -1,0 +1,124 @@
+﻿Limites de instruccion previos a los accesos clave:
+  acceso $02BD34  ->  limite previo $013D34   bytes: 10 49 01 00 d9 6e 10 f0
+  acceso $02C00A  ->  limite previo $013FE4   bytes: b0 10 b9 2b 10 99 ae 10
+  acceso $02EF02  ->  limite previo $016ECB   bytes: ff ff ff ff ff ff ff ff
+  acceso $02BAA1  ->  limite previo $013A5F   bytes: 10 b9 4a 10 0a 79 6e 10
+  acceso $02BC68  ->  limite previo $013C68   bytes: 4c 6a a5 18 00 e0 ff e0
+
+==============================================================================
+BLOQUE desde limite previo a $02BD34   inicio $013D34
+==============================================================================
+  01BD34  10 49      BPL $01BD7F
+  01BD36  01 00      ORA ($00,X)
+  01BD38  d9 6e 10   CMP $106E,Y   << WRAM $106E
+  01BD3B  f0 39      BEQ $01BD76
+  01BD3D  4c 12 be   JMP $BE12
+  01BD40  98         TYA
+  01BD41  49 00 02   EOR #$0200
+  01BD44  aa         TAX
+  01BD45  b9 2c 10   LDA $102C,Y   << WRAM $102C
+  01BD48  18         CLC
+  01BD49  7d 2c 10   ADC $102C,X   << WRAM $102C
+  01BD4C  4a         LSR
+  01BD4D  90 0d      BCC $01BD5C
+  01BD4F  b9 2c 10   LDA $102C,Y   << WRAM $102C
+  01BD52  18         CLC
+  01BD53  6d 63 01   ADC $0163   << WRAM $0163
+  01BD56  4a         LSR
+  01BD57  90 1d      BCC $01BD76
+  01BD59  4c 12 be   JMP $BE12
+  01BD5C  20 c3 c4   JSR $C4C3
+  01BD5F  85 50      STA $50
+  01BD61  bb         TYX
+  01BD62  20 c3 c4   JSR $C4C3
+  01BD65  c5 50      CMP $50
+  01BD67  90 0d      BCC $01BD76
+  01BD69  f0 03      BEQ $01BD6E
+  01BD6B  4c 12 be   JMP $BE12
+  01BD6E  b9 b2 10   LDA $10B2,Y   << WRAM $10B2
+  01BD71  f0 03      BEQ $01BD76
+  01BD73  4c 12 be   JMP $BE12
+  01BD76  a9 04 00   LDA #$0004
+  01BD79  99 9a 10   STA $109A,Y   << WRAM $109A
+  01BD7C  a5 0a      LDA $0A
+  01BD7E  4a         LSR
+  01BD7F  b0 46      BCS $01BDC7
+  01BD81  ad b8 14   LDA $14B8   << WRAM $14B8
+  01BD84  c9 38 00   CMP #$0038
+  01BD87  f0 05      BEQ $01BD8E
+  01BD89  c9 3a 00   CMP #$003A
+  01BD8C  d0 39      BNE $01BDC7
+  01BD8E  ad 1e 14   LDA $141E   << WRAM $141E
+  01BD91  4a         LSR
+  01BD92  4a         LSR
+  01BD93  4a         LSR
+  01BD94  4a         LSR
+  01BD95  4a         LSR
+  01BD96  c9 00 04   CMP #$0400
+  01BD99  90 03      BCC $01BD9E
+  01BD9B  09 00 ff   ORA #$FF00
+  01BD9E  e5 d6      SBC $D6
+  01BDA0  49 ff ff   EOR #$FFFF
+  01BDA3  1a         INC
+  01BDA4  99 ae 10   STA $10AE,Y   << WRAM $10AE
+  01BDA7  ad 22 14   LDA $1422   << WRAM $1422
+  01BDAA  4a         LSR
+
+==============================================================================
+BLOQUE desde limite previo a $02C00A   inicio $013FE4
+==============================================================================
+  01BFE4  b0 10      BCS $01BFF6
+  01BFE6  b9 2b 10   LDA $102B,Y   << WRAM $102B
+  01BFE9  99 ae 10   STA $10AE,Y   << WRAM $10AE
+  01BFEC  80 0a      BRA $01BFF8
+  01BFEE  ad 70 14   LDA $1470   << WRAM $1470
+  01BFF1  18         CLC
+  01BFF2  79 70 10   ADC $1070,Y   << WRAM $1070
+  01BFF5  4a         LSR
+  01BFF6  90 00      BCC $01BFF8
+  01BFF8  b9 9c 10   LDA $109C,Y   << WRAM $109C
+  01BFFB  1a         INC
+  01BFFC  1a         INC
+  01BFFD  99 9c 10   STA $109C,Y   << WRAM $109C
+  01C000  60         RTS
+  01C001  20 4c c4   JSR $C44C
+  01C004  90 08      BCC $01C00E
+  01C006  b9 9c 10   LDA $109C,Y   << WRAM $109C
+  01C009  1a         INC
+  01C00A  1a         INC
+  01C00B  99 9c 10   STA $109C,Y   << WRAM $109C
+  01C00E  60         RTS
+  01C00F  20 e9 c4   JSR $C4E9
+  01C012  90 12      BCC $01C026
+  01C014  a5 d8      LDA $D8
+  01C016  c9 a8 00   CMP #$00A8
+  01C019  b0 03      BCS $01C01E
+  01C01B  4c ab c1   JMP $C1AB
+  01C01E  c9 58 01   CMP #$0158
+  01C021  90 03      BCC $01C026
+  01C023  4c ab c1   JMP $C1AB
+  01C026  60         RTS
+  01C027  a9 00 00   LDA #$0000
+  01C02A  99 94 10   STA $1094,Y   << WRAM $1094
+  01C02D  99 96 10   STA $1096,Y   << WRAM $1096
+  01C030  a5 da      LDA $DA
+  01C032  f0 03      BEQ $01C037
+  01C034  4c ab bf   JMP $BFAB
+  01C037  b9 76 10   LDA $1076,Y   << WRAM $1076
+  01C03A  d0 06      BNE $01C042
+  01C03C  be 9c 10   LDX $109C,Y   << WRAM $109C
+  01C03F  7c 43 c0 60  JMP ($C043,X)
+  01C043  49 c0 7f   EOR #$7FC0
+  01C046  c0 21 c1   CPY #$C121
+  01C049  20 19 b7   JSR $B719
+  01C04C  b0 12      BCS $01C060
+  01C04E  20 ce b7   JSR $B7CE
+  01C051  90 1e      BCC $01C071
+  01C053  c9 06 00   CMP #$0006
+  01C056  b0 19      BCS $01C071
+  01C058  bd 80 02   LDA $0280,X   << WRAM $0280
+  01C05B  c9 18 00   CMP #$0018
+  01C05E  b0 11      BCS $01C071
+  01C060  a9 00 00   LDA #$0000
+  01C063  99 9c 10   STA $109C,Y   << WRAM $109C
+  01C066  b9 9a 10   LDA $109A,Y   << WRAM $109A
