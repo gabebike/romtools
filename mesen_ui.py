@@ -234,9 +234,15 @@ def abrir_item(nombre: str) -> bool:
     traer(h)
     items = barra()
     dbg = next((i for i in items if i[0] == "Debug"), None)
-    if not dbg:
-        print("  no hay item Debug")
-        return False
+    if dbg:
+        print(f"  Debug por Automation, en ({dbg[1]},{dbg[2]})")
+    else:
+        # UIAutomation a veces devuelve la barra vacia sin motivo aparente, y
+        # entonces este script se quedaba callado sin hacer NADA, que es peor
+        # que usar un numero ya medido. Con la ventana en (208,208), que es
+        # donde la deja Mesen2 siempre, la barra de menus cae en y = 255.
+        dbg = ("Debug", 482, 255)
+        print(f"  UIAutomation vacio, uso la medida: ({dbg[1]},{dbg[2]})")
     fila = next((f for n, f in ITEMS if n == nombre), None)
     if fila is None:
         print(f"  item desconocido: {nombre}")

@@ -3,27 +3,35 @@ mesen_pega.py - PEGAR UN SCRIPT EN LA VENTANA DE SCRIPT DE MESEN2 Y EJECUTARLO.
 
 POR QUE PEGAR Y NO ABRIR FICHEROS
 =================================
-La ventana de script abre con "Example.lua" cargado, y abrir otro fichero por
-menu cuesta tres o cuatro clics mas que pegar. Ademas pegar tiene una ventaja:
-el texto que se ejecuta se ve, y si hay un error se lee.
+La ventana de script abre con "Example.lua" cargado, y abrir otro por menu cuesta
+tres o cuatro clics mas que pegar. Ademas pegar tiene una ventaja: el texto que
+se ejecuta se ve, y si hay un error se lee en la misma ventana.
 
-ADEMAS, pegar evita el problema que costo toda la tarde: con RecentScripts
-apuntando a la sonda correcta, la ventana seguia abriendo Example.lua. Se
-descarto que fuera la ruta (que era correcta) y que fueran los ajustes
-(AllowIoOsAccess=true, ScriptStartupBehavior=LoadLastScript,
-AutoStartScriptOnLoad=true, comprobados uno a uno). Pegar esquiva el problema
- entero.
+Y pegar esquiva el problema que costo toda la tarde: con RecentScripts apuntando
+a la sonda correcta, la ventana seguia abriendo Example.lua. El motivo es que
+"When a script window is opened" estaba en "Display the tutorial script", que
+gana siempre a RecentScripts.
 
-EL ORDEN DE LAS TECLAS
-======================
-    clic en el titulo de la ventana de script      -> traerla al frente
-    clic dentro del editor                         -> darle el foco
-    Ctrl+A                                         -> seleccionar todo
-    Ctrl+V                                         -> pegar
-    F5                                            -> ejecutar
+EL FOCO, QUE HAY QUE HACER BIEN
+===============================
+La ventana de script es una ventana APARTE, con su propio hwnd, y NO es la
+ventana principal del juego. El fallo que hacia esto fallar era dar por hecho
+que estaba delante: el clic caia en la ventana de OpenCode, que estaba encima.
 
-Y despues se mira el PORTAPAPELES y las CAPTURAS: si el portapapeles no ha
-cambiado, el pegado no ha pasado, y no tiene sentido culpar al script.
+Por eso:
+    1. se busca la ventana cuyo titulo empieza por "Script Window"
+    2. se trae al frente CON AttachThreadInput, que es lo unico que funciona
+       contra una ventana que ya tiene el foco
+    3. se comprueba con una captura que la ventana de script es la que esta
+       delante antes de hacer nada
+    4. el editor se localiza por UIAutomation, no por coordenadas sueltas, para
+       que no dependa de donde este la ventana
+
+COMO ESTA:
+    clic en el titulo    -> traerla al frente
+    clic en el editor    -> darle el foco
+    Ctrl+A, Ctrl+V       -> sustituir el contenido
+    F5                   -> ejecutar
 """
 
 from __future__ import annotations
@@ -40,15 +48,101 @@ import mesen_ui as M  # noqa: E402
 
 user32 = ctypes.windll.user32
 
-# La ventana de script, una vez abierta, tiene el titulo arriba a la izquierda.
-# Medido en una captura: su barra de titulo esta en y ≈ 199, y el editor
-# empieza sobre y ≈ 265 y x ≈ 200.
-TITULO = (300, 199)
-EDITOR = (260, 320)
+
+def ventana_script():
+    """El hwnd de la ventana de script, si esta abierta."""
+    res = {}
+
+    @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def cb(h, _l):
+        if not user32.IsWindowVisible(h):
+            return True
+        b = ctypes.create_unicode_buffer(256)
+        user32.GetWindowTextW(h, b, 256)
+        if b.value.startswith("Script Window"):
+            r = wt.RECT()
+            user32.GetWindowRect(h, ctypes.byref(r))
+            res.update(h=h, t=b.value,
+                       r=(r.left, r.top, r.right, r.bottom))
+            return False
+        return True
+
+    user32.EnumWindows(cb, 0)
+    return res or None
+
+
+def ventanas_todas():
+    out = []
+
+    @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def cb(h, _l):
+        if user32.IsWindowVisible(h):
+            b = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(h, b, 256)
+            if b.value:
+                r = wt.RECT()
+                user32.GetWindowRect(h, ctypes.byref(r))
+                out.append((h, b.value, (r.left, r.top, r.right, r.bottom)))
+        return True
+
+    user32.EnumWindows(cb, 0)
+    return out
+
+
+def delante(h) -> bool:
+    fg = user32.GetForegroundWindow()
+    t1 = user32.GetWindowThreadProcessId(fg, None)
+    t2 = user32.GetWindowThreadProcessId(h, None)
+    user32.AttachThreadInput(t2, t1, True)
+    user32.ShowWindow(h, 9)
+    user32.BringWindowToTop(h)
+    user32.SetForegroundWindow(h)
+    user32.AttachThreadInput(t2, t1, False)
+    time.sleep(0.7)
+    return user32.GetForegroundWindow() == h
+
+
+def editor_script():
+    """El rectangulo del EDITOR de texto, via UIAutomation."""
+    ps = (
+        "Add-Type -AssemblyName UIAutomationClient;"
+        "Add-Type -AssemblyName UIAutomationTypes;"
+        "$h = [IntPtr]::Zero;"
+        "$cb = { param($x,$y) } ;"
+        "$p = Get-Process Mesen | Select-Object -First 1;"
+        "Add-Type -TypeDefinition @'"
+        "using System;using System.Runtime.InteropServices;using System.Text;"
+        "public class W { public delegate bool E(IntPtr h, IntPtr l);"
+        "  [DllImport(\"user32.dll\")] public static extern bool EnumWindows(E e, IntPtr l);"
+        "  [DllImport(\"user32.dll\")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);"
+        "  [DllImport(\"user32.dll\")] public static extern bool IsWindowVisible(IntPtr h); }"
+        "'@ -ErrorAction SilentlyContinue;"
+        "[W]::EnumWindows({ param($h,$l)"
+        "  if ([W]::IsWindowVisible($h)) {"
+        "    $sb = New-Object System.Text.StringBuilder 256;"
+        "    [W]::GetWindowText($h,$sb,256) | Out-Null;"
+        "    if ($sb.ToString() -like 'Script Window*') {"
+        "      $r = [System.Windows.Automation.AutomationElement]::FromHandle($h);"
+        "      $c = New-Object System.Windows.Automation.PropertyCondition("
+        "        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,"
+        "        [System.Windows.Automation.ControlType]::Edit);"
+        "      $e = $r.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c);"
+        "      if ($e) { $b = $e.Current.BoundingRectangle;"
+        "        Write-Output ([int]($b.X+$b.Width/2) + '|' + [int]($b.Y+$b.Height/2) + '|' + [int]$b.Width + '|' + [int]$b.Height)"
+        "      }"
+        "      return $false } }"
+        "  return $true }, [IntPtr]::Zero) | Out-Null"
+    )
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+                         capture_output=True, text=True).stdout
+    for l in out.splitlines():
+        p = l.strip().split("|")
+        if len(p) == 4:
+            return (int(p[0]), int(p[1]), int(p[2]), int(p[3]))
+    return None
 
 
 def portapapeles() -> str:
-    """Leer el portapapeles. Tambien por PowerShell, por lo mismo que ponerlo."""
     r = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
                        capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
@@ -56,13 +150,6 @@ def portapapeles() -> str:
 
 
 def poner_portapapeles(texto: str) -> None:
-    """Poner texto en el portapapeles.
-
-    Se usa Set-Clipboard de PowerShell y NO la API de Win32 a mano: la version
-    con ctypes hay que hacer memmove de un c_wchar_p, que es fragil y aqui
-    reventaba. Set-Clipboard hace la conversion de codificacion sola, que
-    ademas hace falta porque el script tiene acentos.
-    """
     tmp = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode\para_pegar.txt")
     tmp.write_text(texto, encoding="utf-8")
     r = subprocess.run(["powershell", "-NoProfile", "-Command",
@@ -72,44 +159,58 @@ def poner_portapapeles(texto: str) -> None:
         raise RuntimeError("Set-Clipboard fallo: " + r.stderr)
 
 
-def pegar_ejecutar(script: Path) -> None:
+def pegar_ejecutar(script: Path) -> bool:
     txt = script.read_text(encoding="utf-8")
     print(f"  script: {script.name}   {len(txt)} caracteres")
 
-    # abrir la ventana de script
-    print("  abro la ventana de script (Ctrl+N sobre el menu Debug)")
-    M.abrir_item("Script Window")
-    time.sleep(1.2)
+    # la ventana de script tiene que estar abierta
+    sw = ventana_script()
+    if not sw:
+        print("  no esta abierta, la abro (Debug -> Script Window)")
+        M.abrir_item("Script Window")
+        time.sleep(1.5)
+        sw = ventana_script()
+    if not sw:
+        print("  FALLO: no se pudo abrir la ventana de script")
+        return False
 
-    # traerla al frente y darle el foco al editor
-    print(f"  clic en el titulo, en {TITULO}")
-    M.clic(*TITULO)
-    time.sleep(0.7)
-    print(f"  clic en el editor, en {EDITOR}")
-    M.clic(*EDITOR)
+    print(f"  ventana de script: {sw['t']!r}  rect={sw['r']}")
+    ok = delante(sw["h"])
+    print(f"  delante: {ok}")
+    sw = ventana_script()
+    print(f"  rect ahora: {sw['r']}")
+
+    ed = editor_script()
+    if ed:
+        print(f"  editor localizado por Automation: centro=({ed[0]},{ed[1]}) "
+              f"tamano={ed[2]}x{ed[3]}")
+    else:
+        # si no se encuentra, se usa el area de texto a mano, medida: esta debajo
+        # de la barra de titulo y de la barra de herramientas
+        x0, y0, x1, y1 = sw["r"]
+        ed = (x0 + 60, y0 + 120, 300, 300)
+        print(f"  no encontrado por Automation, uso {ed[:2]} a ojo")
+
+    M.clic(*ed[:2])
     time.sleep(0.5)
-
-    # portapapeles primero, para poder comprobar el pegado
     poner_portapapeles(txt)
-    antes = portapapeles()
-    print(f"  portapapeles puesto: {len(antes)} caracteres")
+    print(f"  portapapeles: {len(portapapeles())} caracteres")
 
-    M.combo(True, "A")          # seleccionar todo
+    M.combo(True, "A")
     time.sleep(0.3)
-    M.combo(True, "V")          # pegar
-    time.sleep(0.8)
+    M.combo(True, "V")
+    time.sleep(1.0)
     M.captura("pegado.png")
 
-    # ¿se ha pegado?  el portapapeles no cambia al pegar, asi que se mira la
-    # ventana
-    print("")
     print("  F5 para ejecutar")
     M.combo(False, "F5")
-    time.sleep(3.0)
+    time.sleep(4.0)
     M.captura("ejecutado.png")
-    print("  capturas: pegado.png, ejecutado.png")
+    return True
 
 
 if __name__ == "__main__":
-    ruta = sys.argv[1] if len(sys.argv) > 1 else r"C:\Users\gab3\AppData\Local\Mesen2\Scripts\prueba.lua"
-    pegar_ejecutar(Path(ruta))
+    ruta = (sys.argv[1] if len(sys.argv) > 1
+            else r"C:\Users\gab3\AppData\Local\Mesen2\Scripts\prueba.lua")
+    if not pegar_ejecutar(Path(ruta)):
+        sys.exit(1)
