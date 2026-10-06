@@ -1,0 +1,11 @@
+QUE TIPO DE MEMORIA LEE LOS REGISTROS DEL PPU
+se busca el que de $2105 = 1, porque hay modo 7
+
+tipo               $2105      $212C      $2121      $0000     
+snesRegister       0          0          0          0         
+snesCgRam          0          0          0          43        
+snesVideoRam       0          170        42         255       
+snesMemory         0          0          0          6         
+snesDebug          0          0          0          6         
+
+  $0000 en el tipo que de la VRAM tiene que coincidir con lo que salio de vram.bin
