@@ -2,6 +2,12 @@
 # Es lo unico grande que hay, y no aporta nada al historico.
 cfg_cache.pkl
 
+# Python: la cache de modulos. El .gitignore de la raiz ya la excluia, pero
+# ese solo hace efecto si hay un repo en la raiz (no lo hay), asi que aqui
+# tambien. Los .pyc que ya estaban trackeados se quitan del indice.
+__pycache__/
+*.pyc
+
 # Capturas grandes del emulador. Las que SI hacen falta para el cotejo pixel a
 # pixel (orig400.png) se marcan; el resto son cajas de arena de las mediciones.
 m7probe/
@@ -10,7 +16,11 @@ m7probe/
 # Salidas grandes de las simulaciones. El .txt de referencia SI se marca,
 # porque tools/verificar.gd lo lee para comparar.
 salidas/
-*.csv
+
+# Los CSV antes estaban excluidos ENTEROS, y HALLAZGOS.md cita cinco de ellos
+# (fisica_original, fisica_nuestra, jugadores_original, bandas_dura,
+# bandas_noche): sin ellos el documento da numeros que nadie puede repetir.
+# Son 1,21 MB en 28 ficheros, asi que se marcan.
 
 # El ROM y las capturas del emulador no se pueden distribuir.
 *.sfc

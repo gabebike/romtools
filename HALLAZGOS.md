@@ -143,6 +143,30 @@ pares LE: `8DB5 8DD5 8DF5 8E15 ...`).
 | `ball.py`, `wr.py`, `ball2.py` | Mapa de WRAM por análisis de uso |
 | `phys.py`, `integr*.py` | Rastreo de los bloques de inicialización |
 | `shot.py`, `refs.py`, `dispatch.py` | Tabla de golpes y sus consumidores |
+| `fisica_original.py` / `comparar_fisica.py` | Altura de la pelota + paneo en 2400 frames, y cotejo con el clon |
+| `pelota_en_juego.py` | Separa `in_play` de la pelota muerta; cuenta frames fuera |
+| `apices.py` | Apice de cada vuelo, con el mismo filtro en los dos lados |
+| `rebotes_origen.py` | **Dónde aterriza** la pelota (z y x en metros), original y clon |
+| `altura_vs_z.py` | Altura máxima/mediana por profundidad; es donde se ve la oclusión |
+| `barrido_vz.py` | Barrido de `ESCALA_VZ_ROM` con la paridad 72/72 en cada punto |
+| `pelota_frame400.py` | La pelota y su sombra en `orig400` contra la captura, pixel a pixel |
+| `error_grada.py` | Clasifica el error del render: lo que falta / sobra / esta mal pintado |
+| `cancha_100.py` | **LA CANCHA SIN LOS SPRITES QUE SE MUEVEN: 100 % (0 px mal); sale 1 si queda algo** |
+| `pista_morada.py` | Colores medidos de la pista morada, banda por banda |
+| `cgram_morada.py` | Pone la paleta de cada pista en su direccion del ROM (0,00) |
+| `zonas_W.py` | Que paletas del ROM estan marcadas con `W` y con que cuadran |
+| `alinear_origen.py` | ¿Existe un desfase que alinee las dos trayectorias? (no: 70 px) |
+| `jugadores_origen.py` | Componentes de los jugadores originales por frame |
+| `portar.py` / `trayectorias.py` | Regeneran `shots.gd` y comparan las 24 trayectorias con GDScript |
+| `sprites_puerta.py` | Puerta de los sprites: 33 hojas, métrica 8.9, 275 celdas, figuras (10.2) |
+| `gemelos.py` | Constantes `.gd` ↔ `.py`: 31 + 192 + 320 valores medidos (10.1) |
+| `pan_verifica.py` | El paneo medido, 10 comprobaciones, `0`/`1` |
+| `generar_figuras.py` | Figuras de los bordes desde el clon; **no escribe un PNG vacío** (10.4) |
+| `comparar_godot.py` | El cotejo del render contra `orig400` (98,0 % / 98,8 %), con franjas |
+| `diff_capturas.py` / `bordes_zoom.py` / `lado_a_lado.py` | Compara dos capturas, zoom de los bordes, vista lado a lado |
+| `luachequeo.py` | Balance de bloques de un `.lua` sin tener Lua (mutación probada) |
+| `rea_inventario.py` | Lee el `tools/list` de REA y dice qué le sirve a este proyecto |
+| `volcado.lua` | OAM+VRAM+CGRAM en Mesen2, tipos **descubiertos por su tamaño** (ver Pendiente) |
 
 ## Desensamblador: bugs encontrados y corregidos
 
@@ -159,8 +183,1077 @@ media 2,369 bytes/instrucción (rango real 2,3–2,6).
 banco. Hay que entrar por un punto de entrada real (p. ej. tras un `RTS`) para
 tener desensamblado fiable.
 
+## 8. LA SECUENCIA ORIGINAL COMPLETA — `m7probe/t*.png`
+
+**Hallazgo:** `orig400.png` **no es un frame suelto**: es idéntico (diferencia 0 px,
+comprobado con numpy) a `t00398..t00405` de `K:\Documents\Mesen2\LuaScriptData\m7probe`,
+que contiene **2400 capturas consecutivas de la misma pista noche**.  Pasa de
+un fotograma de referencia a una secuencia entera con la que se puede medir
+comportamiento, no solo render.
+
+Ojo: `m7probe` tiene 4485 PNG, no 2400.  Además de `t*.png` hay `q*` (1800),
+`sc*` (120), `nav*`, `cam*`, `p*` y `mt*`: **son otras capturas y no se pueden
+mezclar.**  Todo lo que sigue usa solo `t*.png`.
+
+### 8.1 La réplica NO reproduce el partido original — `alinear_origen.py`
+
+Barrido de desfases temporales ±900 frames entre la trayectoria de la pelota de
+la réplica (`Partido(0,False,"night",2,None,1234)` + `Camera(256,224)`) y la
+del original (amarillo 189,173,0, 12 px exactos, en 1702 de 2400 frames):
+
+```
+MEJOR desfase D=+573: error medio 73.4 px sobre 1227 frames
+error tras restar el desplazamiento fijo medio: 70.5 px
+```
+
+Una pantalla mide 256x224, así que 70 px es error de azar: **no existe ningún
+momento en el que las dos trayectorias coincidan.**  Lo mismo decía antes el
+barrido de sombras (`barrido_pelota.py`: mejor 11 px de Manhattan, nunca ≤3).
+
+**Consecuencia para la cifra del 98 %:** hay que releerla.  El 98,0 % de
+`mapa_error.py` es acierto de **cancha + red + figuras estáticas**; los ~1100 px
+que quedan mal son jugadores y pelota en un estado que la réplica jamás
+alcanza.  No es un fallo de render.
+
+### 8.2 Física de la pelota: original contra réplica — `fisica_original.py`, `comparar_fisica.py`
+
+En cada frame hay DOS objetos medibles de la pelota:
+
+| Objeto | Posición en `orig400` | Color |
+|---|---|---|
+| pelota | x86..89 y75..78 (12 px, círculo de 4 px) | `(189,173,0)` |
+| sombra | x86..90 y114..116 (**elipse 3/5/3 = 11 px**) | `(0,0,0)` puro |
+
+La sombra es la proyección del **suelo** de la pelota y ambas comparten la misma
+x de mundo, así que
+
+```
+altura_en_pantalla = y_sombra - y_pelota      ← INDEPENDIENTE DEL PANEO
+```
+
+Cuando la sombra cae sobre la malla de la red se le comen 4 px y quedan 7
+(`t00400`); cuando la pelota toca tierra el hueco llega a 0 y no se detecta.  El
+detector acepta elipses de 2..4 filas, ≤5 px de ancho, 5..11 px negros,
+centradas en la x de la pelota.
+
+**La proyección de altura está verificada de forma independiente:** la red mide
+0,914 m y ocupa 15 px → 15/0,914 = 16,411 px/m, y `Camera.px_m_vertical(0) =
+16.411`.  **El mismo número**, no una coincidencia aproximada: `px_m_vertical`
+se calibró con la red.  Luego una diferencia de altura en pantalla ES una
+diferencia física.
+
+Comparación con el **mismo filtro** en ambos (h ≥ 3,5 px — el suelo del detector
+—, todo en pantalla, y además exigiendo que la pelota se mueva ≥2 px/frame para
+descartar la pelota parada):
+
+| | ORIGINAL (551 muestras) | RÉPLICA (967 muestras) |
+|---|---|---|
+| altura mediana | 22 px = **1,34 m** | 35 px = **2,13 m** |
+| altura p95 | 36 px = 2,20 m | 52 px = 3,17 m |
+| altura máxima | 40 px = **2,44 m** | 66 px = **4,02 m** |
+| fuera de pantalla | **0** de 1702 | **160** con x y **167** con y, de 2400 |
+| rapidez lateral \|vx\| p95 | 12,13 m/s | 7,93 m/s |
+
+Histograma de alturas (bin de 3 px):
+
+```
+ORIGINAL  plano y constante de 2 a 35 px (60-84 frames/bin), then
+          corte seco: 35-38 -> 25, 38-41 -> 14.  Techo real en ~40 px.
+RÉPLICA   937 frames con la pelota en el suelo, luego sube hasta
+          picar en 38-44 y se alarga hasta 68 px.
+```
+
+**Dos conclusiones medibles y distintas:**
+
+1. **La pelota de la réplica vuela ~1,6× más alta que la original** (1,34 m
+   contra 2,13 m de mediana) y su techo es 1,65× mayor (2,44 m contra 4,02 m).
+   Como `px_m_vertical` está calibrado con la red, esto no es un artefacto de
+   proyección: es la trayectoria.  Encaja con que la réplica lance los golpes
+   con mucho ángulo (globos) mientras el original pega plano.
+2. **La pelota de la réplica se sale de la pantalla en 160-167 frames de 2400;
+   la original jamás (0 de 1702).**  Nuestra `z` llega a +13,79 m, más allá de
+   la línea de fondo (11,89), y la `x` se va de 0..255.
+
+Las duraciones de vuelo (rachas consecutivas con sombra visible) NO sirven para
+comparar: la del original sale en 15,5 frames de mediana porque los vuelos se
+parten al perderse la sombra, y la de la réplica en 52 — es una comparación de
+métodos, no de física.
+
+> **Actualizado en 8.5.**  Estas dos cifras son el estado **antes** de corregir
+> la elevación (`shots.ESCALA_VZ_ROM = 0,75`).  Después, la mediana baja de 34
+> a 25 px (original 21) y el techo de 66 a 52 px (original 39).  La conclusión 1
+> sigue siendo cierta pero ya no es 1,6×: en la zona donde el original puede
+> observar la sombra la diferencia es de ±2 px.  La conclusión 2 (`0` contra
+> `167` fuera de pantalla) **no era comparable**: ver 8.5, el `0` del original
+> es estructural y los frames de la réplica eran la pelota muerta en `PUNTO`.
+
+### 8.3 El paneo de la secuencia noche — medido con dos líneas independientes
+
+> **Superseded por 8.7.**  Este método (una sola línea de fondo, promediando
+> la lejana y la cercana) da −15,3 .. +18,7 px, que son los valores de
+> ruido más bordes de línea, no los del paneo.  El método válido es la
+> correlación de fase de 8.7, y los topes reales son −12..+12 y −31..+2.
+> Se deja aquí porque es lo que fijó la referencia `t00400`.
+
+`fila_fondo()` toma la línea de fondo lejana (fila 47 con paneo 0) y la cercana
+(205,5) y promedia; si las dos discrepan más de 6 px el frame se descarta.
+
+```
+lateral   -15,3 .. +18,7 px   (1954 frames válidos)
+vertical  -22,0 .. +20,0 px   (2244 frames válidos)
+```
+
+Referencia = `t00400`, que es `orig400.png` y por lo tanto el frame que dibuja
+nuestra réplica con `--sinpaneo`.  **El paneo de esta pista es grande en ambas
+direcciones**, a diferencia de lo que se había supuesto (`_PANEO_ARRANQUE` se
+midió en la sesión `captura`/`dura`, que es otra pista).
+
+### 8.4 ¿Dónde están los jugadores del original? — `jugadores_origen.py`
+
+La clasificación por **color** es independiente del paneo: la pista noche solo
+tiene un puñado de colores exactos (SNES sin antialiasing), así que todo lo que
+no es color de escena es un jugador.  Filtrando por tamaño de sprite (25..1200
+px, ≤64×64, para descartar el panel del marcador):
+
+```
+frame 400: comp0 x149..168 y168..196 (283 px)  = jugador de cerca
+           comp1 x0..27   y20..44   (280 px)  = jugador de lejos  ✓ (orig400)
+frame   1: comp1 x203..222 y19..44  (250 px)  = jugador de lejos
+frame 800: comp0 x192..210 y19..44  (250 px)  = jugador de lejos
+frame 1600: comp1 x145..162 y19..44 (250 px)  = jugador de lejos
+```
+
+Componentes con el borde superior en y<70 (banda del jugador lejano, n=1769):
+
+```
+x0:  min=0  p10=12  mediana=69  p90=192  max=247
+y0 mediana=19   y1 mediana=44
+```
+
+La réplica, proyectada 2400 frames con la misma cámara:
+
+```
+nuestro lejos:  x  p10=63  med=120  p90=149   min=52   max=199
+                y  med=53  min=42   max=94
+nuestro cerca:  x  p10=103 med=136  p90=153   min=88   max=178
+```
+
+**El jugador lejano del original recorre toda la anchura de la pista** (de
+x0..27, cortado contra el borde, a x247) y se mete hasta y7 — casi 3 m detrás
+de la línea de fondo.  **El de la réplica se queda en una banda estrecha
+(x52..199, mediana 120) y apenas pasa de y42** (0,3 m detrás de la línea,
+mucho menos del límite de `player.py`, que es `BASELINE_HALF + 0,9`).
+
+Lo mismo con el de cerca: el original llega a x0 y x244; el nuestro va de
+x88 a x178.  **La diferencia de los ~1100 px de jugadores en el cotejo no es
+de sprite ni de render, es de posicionamiento (IA).**  El límite de
+`player.py` no es lo que lo frena (la posición del original ES alcanzable):
+es la decisión de la IA.
+
+### 8.5 Corrección de la elevación: `VZ_POR_GOLPE × 0,75` — `barrido_vz.py`
+
+**De dónde salía la elevación vieja.** No del ROM. `shots.py` dice en su propia
+cabecera que la tabla se calibró con `diag_prototipo.py`, el prototipo HTML de
+400x600 de este proyecto, y `calibra_vz.py` busca que cada familia caiga en un
+punto objetivo (`SENSYU -9.5`, `KYOUTUU -9.0`…) sacado de ahí. Medido contra el
+ROM, la diferencia era grande:
+
+| (filtro común) | ORIGINAL | RÉPLICA antes |
+|---|---|---|
+| altura mediana | 21,0 px = 1,28 m | 34,0 px = **2,07 m** |
+| altura máxima | 39,0 px = **2,38 m** | 66,0 px = **4,02 m** |
+| frames con h ≥ 40 px | **0** de 635 | **390** de 1098 |
+
+El techo del original **no es un artefacto del detector**: la ventana de
+búsqueda de la sombra es `y_bot + 100` filas (`fisica_original.py`, línea 127),
+o sea 6,1 m, y el máximo observado es 39 px.
+
+**Filtro común, tres condiciones idénticas en los dos lados:**
+
+1. pelota y sombra en pantalla,
+2. `h ≥ 3,5 px`, el suelo del detector de sombra del original,
+3. la sombra **dentro de la pista** (`|z| < 11,885`).  La tercera es la que hace
+   justa la comparación: el lanzamiento y el contacto del saque ocurren detrás
+   de la línea de fondo, y ahí en el original la sombra la tapa el propio
+   servidor.  Sin ella el clon contaría esos frames y el original no.
+
+**Barrido de `k`** sobre la tabla, con la paridad de `diag_tabla` (24 golpes ×
+3 extremos de fuerza = 72) en cada punto:
+
+| k | tabla | frames | mediana | máx | h≥40 | puntos |
+|---|---|---|---|---|---|---|
+| 0,60 | 58/72 ✗ | 690 | 22 | 52 | 104 | 8 |
+| 0,70 | 69/72 ✗ | 829 | 25 | 52 | 119 | 7 |
+| **0,75** | **72/72 ✓** | 874 | **25** | 52 | **95** | 7 |
+| 0,85 | 72/72 ✓ | 1469 | 31 | 79 | 365 | 4 |
+| 1,00 | 72/72 ✓ | 1098 | 34 | 66 | 390 | 6 |
+
+**0,75 es el `k` más bajo que conserva los 72/72**: el valor está en el borde de
+lo que la tabla aguanta, no es una elección cómoda.  Queda escrito en
+`shots.ESCALA_VZ_ROM`, y `VZ_POR_GOLPE` es la tabla ya escalada
+(`tuple(v * ESCALA_VZ_ROM for v in (…))`), de modo que `portar.py` lee los
+valores finales y no hace falta tocar nada más.
+
+Verificado después de tocar `shots.py`:
+
+- `python test.py` → **TODO CORRECTO**
+- `trayectorias.py` + `godot --headless --script res://tools/verificar.gd` →
+  **24/24, diferencia máxima 0,0** (GDScript = Python, con los vz nuevos)
+- `portar.py` → `shots.gd` regenerado: `vz[0] = 6.465`, `vz[23] = 3.3675`, y
+  ambos aparecen tanto en `VZ_POR_GOLPE` como en los 24 diccionarios de `SHOTS`
+- `--check-only` de `court_view.gd` → `EXIT=0`
+
+Resultado después del cambio, mismo filtro:
+
+| | ORIGINAL | RÉPLICA antes | RÉPLICA **ahora** |
+|---|---|---|---|
+| altura mediana | 21,0 px | 34,0 px | **25,0 px** |
+| altura máxima | 39,0 px | 66,0 px | **52,0 px** |
+| frames con h ≥ 40 px | 0 | 390 | **95** |
+
+**Lo que queda y por qué no se tocó más.**  Los 95 frames que aún pasan de 40 px
+ocurren todos en `RALLY` con la pelota entre `y` 2,43 y 2,88 m, y la mayoría
+sale del **saque** (contacto en `ORIGEN['serve'] = (12,20, 2,85)`, tanteado en
+`altura_vs_z.py`).  Pero bajar el contacto obliga a recalibrar
+`VZ_SAQUE`/`VZ_SAQUE_B` a la vez —desde más bajo la pelota ya no pasa la red con
+el ángulo crudo de la tabla—, y **la evidencia no lo pide**:
+
+- La geometría real la pone `jugadores_original.csv`: el sprite del servidor
+  ocupa **y180..210** en el frame 1.  La sombra cae en esa banda a partir de
+  `z ≈ +8,85`, así que a partir de ahí **el original no puede observar su propia
+  sombra** del saque.  Los 95 frames se reparten ~64 % en `z > 8,8` (invisible
+  para el original) y ~36 % por debajo.
+- En la banda `z ∈ [4,6]`, que sí es **siempre visible** (la sombra cae en
+  y149..159, por encima del sprite), el original llega a **39 px** y nuestro
+  saque pasa por `z=+4,49` a **41 px**: 2 px, 0,12 m.
+- En el medio (`z ∈ [0,4]`, sin ningún jugador) original y clon quedan ya
+  iguales: medianas 30/29 y 29/30 px, máximos 38/36 y 36/36.
+
+Es decir: la corrección de 0,75 ya trajo la zona observable a ±2 px de mediana
+y ±5 px de techo, y el resto de la diferencia está donde el detector del
+original no llega.  **Si se quiere bajar el saque habría que demostrar primero
+que el original lo observa, y ahora mismo no se puede.**
+
+**La métrica «fuera de pantalla» NO es comparable**, y conviene no usarla:
+
+- La réplica sale **325** frames con `y` fuera (antes 167).  Trazando el estado
+  son **2 × ~157 frames de la pelota MUERTA congelada en `PUNTO`**, en
+  `z=+16,41` y `z=+17,88`, no una pelota en vuelo (`in_play` no se pone a
+  `False` al terminar el punto, solo en `preparar_saque`).
+- El original dice «0 de 1702» porque **es estructural**: un frame con la pelota
+  fuera de pantalla no produce detección, y por tanto no entra en los 1702.  El
+  original también congela su pelota en `PUNTO` donde caiga, y `rebotes_origen.py`
+  encuentra rebotes originales hasta `z = -16,96 m`, que es la misma clase de
+  pelota que la nuestra.
+
+### 8.6 Veredicto de la sección 8
+
+| Pregunta | Respuesta medida |
+|---|---|
+| ¿La réplica reproduce el partido original? | **No.** 70 px de residuo en el mejor desfase |
+| ¿El render es correcto? | **Sí**: la cancha sola, 100,000 % (ver 9.5) |
+| ¿La pelota vuela igual? | **Ya casi.** 21 px de mediana contra 25 px tras `ESCALA_VZ_ROM = 0,75`; en la zona observable, ±2 px |
+| ¿El techo coincide? | En la zona observable **sí** (41 px contra 39 px en `z ∈ [4,6]`); en `z > 8,8` no es observable en el original |
+| ¿La pelota se sale de pantalla? | **No comparable**: la original da 0 porque un frame fuera de pantalla no se detecta |
+| ¿Los jugadores se mueven igual? | **No.** El original recorre toda la pista |
+| ¿`px_m_vertical` es correcto? | **Sí**, calibrado con la red (16,411 px/m) |
+
+**Cotejo del render re-hecho después del cambio de física** (Godot
+`--captura=400 --sinpaneo --sinhud` → 768x672 → NEAREST 256x224 →
+`comparar_godot.py`):
+
+| | antes | ahora | tras el px de dibujo |
+|---|---|---|---|
+| coincidencia exacta | 98,0 % (56211/57344) | 97,9 % (56161/57344) | **97,9 % (56162/57344)** |
+| sin contar el tramado | 98,9 % | 98,8 % | **98,8 %** |
+| px malos | 1133 | 1183 | **1182** |
+| **la cancha sola (9.5)** | — | — | **100,000 % (54922/54922)** |
+
+Los 50 px de diferencia los explica el propio objeto móvil: la pelota (12 px) y
+su sombra (7 u 11 px) están en otra parte del plano, y las dos posiciones no
+pueden coincidir a la vez.  **No es una regresión que haya que perseguir**: ya
+está probado en 8.1 que este cotejo no mide la física (mejor desfase 70 px de
+residuo), mide pista estática + dónde estén los jugadores y la pelota en
+*este* partido, que no es el del original.
+
+**La pelota en el único frame de referencia** — `romtools/pelota_frame400.py`,
+sobre `orig400.png` y la captura nueva:
+
+| | pelota | sombra | altura en pantalla |
+|---|---|---|---|
+| original (`t00400`) | x86..89 y75..78 (12 px) | x86..90 y114..116 (**7 px**, la malla se come 4) | **39,0 px** |
+| réplica (frame 400) | x108..111 y130..133 (**12 px**) | x108..112 y153..155 (**11 px**) | **23,0 px** |
+
+- El **tamaño y el tinte son exactos**: 12 px de `(189,173,0)` en los dos.
+- Desfase en el plano `dy +55, dx +22` (59,2 px) → no es el mismo punto del
+  partido, y ya sabemos que no lo es por 8.1.
+- Altura: 39,0 px (original) contra 23,0 px (réplica) = **−16 px = −0,975 m**.
+  Ojo: **este frame no es una medición de física**, es un cruce de trayectorias;
+  la medición válida es la de 8.5, frame a frame y con el mismo filtro, donde
+  la mediana sale en 21 px (original) contra 25 px (réplica).  Sirve para
+  enseñar el formato de la comparación y para fijar que el render del objeto
+  (12 px exactos) ya es correcto.
+
+
+Scripts nuevos: `alinear_origen.py`, `fisica_original.py`, `comparar_fisica.py`,
+`jugadores_origen.py`, `apices.py`, `rebotes_origen.py`, `altura_vs_z.py`,
+`barrido_vz.py`.  Salidas en `salida/`: `trayectoria_original.txt`,
+`trayectoria_nuestra.txt`, `fisica_original.csv`, `fisica_nuestra.csv`,
+`jugadores_original.csv`.
+
+### 8.7 El paneo hasta sus límites — `pan_banda.py`, `pan_ajuste.py`, `pan_lista.py`
+
+**Cómo se mide.**  Correlación de fase sobre la banda de la pista (filas
+44..206), que es lo único que se desplaza entero.  La correlación de fase pura
+se despeina por los alias de las líneas (cada 32 y 44 px) y su **signo sale
+invertido**: hay que negarlo (prueba unitaria en `pan_banda.py`).  Validado
+contra `fisica_original.csv`: la x igual en **1594/1605** y el frame igual en
+**1602/1605**.  Salidas: `salida/bandas_noche.csv` (t00001..t02400) y
+`bandas_dura.csv` (f2600..f4400).
+
+**Topes, medidos en dos sesiones distintas:**
+
+| | noche (2400 fr) | dura (1801 fr) |
+|---|---|---|
+| lateral | **−12 .. +12** | **−12 .. +12** |
+| vertical | **−31 .. +2** | −44 .. +4 (umbral de coste laxo, coste mediano 39,6) |
+
+El lateral se repite exacto en las dos sesiones, así que vale como tope.  El
+vertical de `dura` llega más abajo con el umbral laxo; el tope fiable es −31,
+que también es el que sale de los registros del PPU de otra sesión.
+
+**La ley horizontal, frame a frame (`pan_lista.py`, `pan_racha.py`).**
+
+```
+racha 1402-1408   |u| 72,5 → 85,5 px   paneo 0 los 7 frames
+racha 1409-1415   ya fuera de pantalla  paneo -3,-4,-6,-8,-10,-12,-13
+racha   46-57     |u| 87,5 → 96,5      paneo 0,-2,-5,-8,-10,-13
+racha  351-359    |u| 90,5 → 94,5      paneo +3,+6,+9
+```
+
+* **Zona muerta: 87 px** del centro.  Por debajo no se mueve, y hay 20 frames
+  seguidos con la pelota entre 72 y 85 px y el paneo clavado en 0.
+* **Pendiente 1,1–1,4 px de paneo por px de exceso**; a 96–97 px ya está en el
+  tope.
+* **Se mueve de 0 a 4 px por frame**, con saltos de hasta 8.
+
+**La ley vertical (`pan_ajuste.py`, 159 pares, error medio 0,34 px):**
+
+```
+fila de sombra 188 (z =  9,775 m) →   0 px
+fila de sombra 204 (z = 11,885 m) → -17,9 px   la línea de fondo
+fila de sombra 216 (z = 13,42  m) → -31 px, topado
+```
+
+En filas da lo mismo con 0,36 px (arranque en la 188, 1,10 px por fila), y es
+más robusto porque no depende de la proyección.  El **−17,9 de la línea de
+fondo explica el −17 en el que el paneo se queda 227 frames seguidos**: no es
+un tope, es la pelota parada detrás de la línea.
+
+**EL SIGNO: la cámara SIGUE a la pelota, no huye.**  Es lo contrario de lo
+que parece, y está medido:
+
+```
+racha 1422   pelota sin paneo +94,5 px   paneo -12  → en pantalla +82,5
+racha  378   pelota sin paneo -84,5 px   paneo +12  → en pantalla -72,5
+```
+
+Con el signo que tenía el clon, la pelota se iba 16 px **más** para fuera de
+donde ya estaba.  Comprobado con `pan_verifica.py` (10/10).
+
+**Aplicado al clon**, en `camera.gd` y `camera.py` (los dos gemelos, mismos
+números):
+
+| | antes | ahora (medido) |
+|---|---|---|
+| `PAN_X_MIN/MAX` | ±16 | **±12** |
+| `PAN_Y_MIN/MAX` | −26 .. +2 | **−31 .. +2** |
+| `X_BORDE` | 0,80 (96,8 px) | **0,719 (87 px)** |
+| `X_GANANCIA` | 1,8 | **1,2** |
+| `Z_BORDE` | 11,30 m | **9,775 m** |
+| `Y_GANANCIA` | 44 px/m | **8,5 px/m** |
+| `SUAV` | 0,45 | **0,3** |
+| signo del lateral | huye | **sigue** |
+
+**Lo que NO se puede distinguir.**  Hay dos modelos del umbral lateral que
+ajustan casi igual: el de pantalla (umbral en px, error 1,60) y el normalizado
+por el semiancho de la pista a la profundidad de la pelota (error 1,71).  No
+hay muestra para decidir —solo 42 frames con paneo de 370—, y se ha implementado
+el de pantalla, que es el más simple.  Tampoco está resuelto si el retroceso es
+exponencial o por tasa constante: las rachas dan 1–2 px/frame al entrar y
+1 px/frame al salir, que no encaja con un único `SUAV`.
+
+### 8.8 La hitbox MEDIDA — `hitbox.py`, `golpes_png.py`
+
+Pregunta que venía de antes: `player.py`/`player.gd` usaban
+`ALCANCE_RAQUETA = 1,05` y `ALCANCE_LUNGE = 1,85` **sin una sola medida que
+los respaldara** (el propio archivo decía que estaban puestos a ojo).  Aquí
+está la medición.
+
+**Material.** Dos tramos de la misma pista noche que **no se solapan**
+(comprobado por hash: 0 frames idénticos entre los dos):
+
+| secuencia | frames | contiene |
+|---|---|---|
+| `m7probe/t00001..t02400` | 2400 | la de siempre |
+| `m7probe/q00001..q01800` | 1800 | otro tramo del mismo partido |
+
+**Qué se mide en cada frame**
+
+- **La pelota y su sombra** → mundo, con la cámara ya calibrada
+  (`z_de_y`, `escala_x`, `px_m_vertical`).  La x sale de la pelota contra el
+  centro de la pista medido (`bordes_laterales`), no contra 128 a ojo.
+- **Las PIERNAS de cada jugador**, no la bounding box entera: la caja se come
+  el brazo y la raqueta, que justo al golpear apuntan a la pelota y
+  desplazan el centro.  Se toma la media x de las 6 filas de abajo de su
+  caja, y los pies dan la z.
+- **Clasificación por z** (pies respecto a la cinta), que es lo que distingue
+  un lado del otro; se descartan las figuras de los bordes (x pegada al
+  borde) y el HUD.
+- **Cajas que saltan**: un jugador corre a 5 m/s = 1,5 px/frame, así que una
+  caja que de un frame al siguiente se mueve más de 6 px es una detección
+  mala (merge con la sombra, con el árbitro…) y se marca `NaN` en vez de
+  dar una distancia inventada.
+
+**Dónde está el golpe.** El rebote **no** invierte el sentido de z; al ser la
+pelota devuelta **sí**.  Cada inversión de vz es, pues, un golpe candidato.
+De 17 inversiones en `t` y 8 en `q` salen **11 golpes medibles**; el resto se
+descartan con reglas que se pueden revisar una a una (`hitbox_descartes.py`):
+
+- **cerca de la red** (|z| < 1,2): es la red, no un golpe;
+- **detrás de la línea de fondo** (|z| > 12,4): los 11 descartados tienen el
+  giro en z = −15,2 a −19,7, o sea fila 0–10 de la pantalla, donde la sombra
+  ya no es fiable; **ninguno** cae entre 12,4 y 15,2, así que el corte no se
+  está comiendo golpes reales;
+- **salto de dato** (> 1 m entre dos frames = > 60 m/s): huecos rellenados
+  mal, no giros;
+- **sin caja de jugador** en la ventana.
+
+**Resultado — distancia en el plano del suelo `d = hypot(x_pel − x_jug,
+z_pel − z_jug)`, que es exactamente lo que comprueba `puede_alcanzar()`:**
+
+| | n | mín | mediana | máx |
+|---|---|---|---|---|
+| **de pie** | 10 | 0,66 | **1,33** | **1,52** |
+| **buceando** | 1 | — | — | **2,55** |
+
+Los diez de pie están en `t500, t581, t894, t943, t998, t1356, t1477,
+t1567, t1595` y `q237`; todos con la pose de pie (caja de 11–28 px de
+ancho).  El once (`q328`, d = 2,55 m) es distinto: la caja del jugador pasa
+de 21 px a **40 px de ancho UN frame después del giro** — es el **buceo**, la
+inmersión que describe el manual («algunos jugadores irán hasta bucear…»).
+Ahí el brazo y la raqueta se estiran hacia la pelota y el alcance real salta.
+
+**Aplicado a los dos gemelos** (`player.py` y `player.gd`, mismos números):
+
+| | antes | ahora (medido) |
+|---|---|---|
+| `ALCANCE_RAQUETA` | 1,05 (efectivo 1,39) | **1,16 (efectivo 1,50)** |
+| `ALCANCE_LUNGE` | 1,85, alcanzable a 5 m/s de carrera | **`ALCANCE_BUCEO` 2,21 (efectivo 2,55), solo mientras `dive_t > 0`** |
+| escala con la velocidad | sí, hasta 2,19 m | **no: el alcance NO depende de la velocidad** |
+
+Ninguno de los 10 golpes de pie pasa de 1,52 m, con jugadores corriendo a
+celeridad de chase: con eso no se sostiene la subida hasta 2,19 m en carrera.
+Lo que sí se sostiene (con una sola muestra, y hay que decirlo así) es el
+2,55 m del buceo.
+
+**Verificación tras el cambio**: `python test.py` EXIT=0 ·
+`tools/verificar.gd` 24/24 diff 0,0 EXIT=0 · `pan_verifica.py` 10/10 EXIT=0 ·
+cotejo Godot 97,9 % (56164/57344) y **cancha 100,000 %** (54872/54872).
+
+**Lo que queda abierto.**  La muestra es de 11 golpes de un solo partido, y
+la diferencia entre «de pie» y «buceando» tiene n=1 en el segundo caso.  No
+se puede decir si el alcance real es 1,45 o 1,60 (el ruido de medición es de
+±0,3 m: ±1 px de paneo y ±1 fila de sombra).  El **momento** del swing sí se
+ha medido después, por pose, y está en 8.9.
+
+### 8.9 Las poses del golpe y los sprites sin emulador — `sprites_fondo.py`, `sprites_tira.py`
+
+**El problema.**  Dos pedidos a la vez: «observar los movimientos al
+golpear» y «sacar todos los assets posibles del ROM».  Los sprites están en
+el ROM comprimidos; para verlos tal cual están en VRAM hay que volcar
+OAM + VRAM + CGRAM frame a frame desde Mesen2, y eso **todavía no se puede**:
+`volcado.lua` está escrito (09/10) y hay que cargarlo a mano en el emulador
+(ver «Pendiente»); mientras tanto solo sobrevivía `arranque.lua`.  Pero hay un
+camino que da el **pixel exacto de pantalla**
+sin emulador, y es este.
+
+**El método.**  El fondo de la pista es estático; el que se mueve es el
+jugador.  Mirando muchos frames del partido, en cada pixel el valor que más
+veces aparece es EL FONDO, y lo que no coincide con esa mediana en el frame
+pedido es EL JUGADOR.  Para que la mediana sirva hay que alinear, y aquí no
+se inventa nada: la alineación es la del paneo ya medido y validado,
+
+    dx = cens_g − cens_f ,   dy = pany_g − pany_f ,
+
+con los `cens`/`pan_y` de `hit_fisica_{t,q}.csv`.  La mayoría de frames no
+está paneada (1792/2400 en `t` tienen `cens = 127,5`; 1304 tienen `pan_y = 0`)
+y ahí la alineación es de 1 a 1 sin redondear.
+
+Cuatro cosas que hubo que acertar, y que se comprobaron por separado:
+
+1. **Un candidato 1 px mal no sirve.**  Si el desfase no cuadra, las líneas
+   blancas de la pista no casan y la distancia media contra el frame pedido
+   se dispara.  El corte es relativo al mejor candidato, no un número a mano.
+   Los píxeles que no tiene ningún candidato válido (el borde del `roll`) se
+   **declaran perdidos**: 1792 px en `t894`, 768 en `t943`, 0 en el resto.
+2. **Los candidatos con algo encima de la caja del jugador se tiran enteros.**
+   Es lo que faltó en la primera versión: un jugador que se queda quieto
+   gana la mediana y aparece de fantasma en el fondo (así salía: el fondo con
+   el jugador clavado dentro).  Se tiran también los candidatos con la pelota
+   dentro de la región.
+3. **Hay que mirar lejos cuando el jugador no se aparta.**  En `t1595` los
+   135 vecinos de ±80 frames tenían la caja encima de la región; la búsqueda
+   se hace ordenada por cercanía hasta **±600 frames**, con tope de 500
+   comprobaciones.  Con eso pasó de «0 frames validos» a 41.
+4. **La sombra va aparte.**  Es el objeto `obj9` del ROM, así que se corta
+   todo lo que quede por debajo del pie (borde inferior de la caja).
+
+**Calidad medida** en los 11 golpes — caja del detector contra máscara:
+
+| frame | caja | máscara dentro | % | huecos ≤12 px | fuera de caja |
+|---|---|---|---|---|---|
+| t500 | 271 | 291 | 107,4 | 24 | 30 |
+| t581 | 243 | 234 | 96,3 | 17 | 58 |
+| t894 | 193 | 211 | 109,3 | 6 | 38 |
+| t943 | 307 | 349 | 113,7 | 34 | 33 |
+| t998 | 196 | 195 | 99,5 | 11 | 26 |
+| t1356 | 234 | 239 | 102,1 | 13 | 47 |
+| t1477 | 196 | 195 | 99,5 | 11 | 49 |
+| t1567 | 196 | 195 | 99,5 | 11 | 26 |
+| t1595 | 252 | 276 | 109,5 | 5 | 4 |
+| q237 | 230 | 252 | 109,6 | 7 | 26 |
+| q328 | 259 | 265 | 102,3 | 13 | 5 |
+
+- La máscara recupera **96,3 – 113,7 %** (mediana ≈107 %) de los píxeles que
+  la clasificación por color da por jugador: recupera más porque un pixel del
+  jugador que tenga un color de la paleta de fondo pero esté sobre un color
+  distinto **sí se ve** en la mediana.
+- Los **huecos de verdad** (regiones cerradas de ≤12 px, es decir el hueco de
+  un color idéntico al fondo de detrás) van de **5 a 34 px** por golpe.  Lo
+  grande que sale en el relleno de huecos no es un hueco: es lo que
+  legítimamente se ve entre las piernas.
+- «Fuera de la caja» (4–58 px) es la pelota, la sombra y el otro jugador
+  cuando pasan por la región.
+
+**Lo que sale** (en `romtools/salida/`):
+
+| fichero | qué es |
+|---|---|
+| `fondo_<sec>_<frame>.png` | original · mediana · máscara, la hoja de comprobación |
+| `sprite_<sec>_<frame>.png` | el sprite recortado, RGBA |
+| `poses_<sec><frame>.png` | la tira: 25 frames (−8..+16) con cada pose en celda fija |
+| `poses_todos.png` | las 11 tiras juntas (2496×5148) |
+| `swing_<sec><frame>.png` | la tira con el recorte crudo y la pelota señalada |
+
+En las tiras de poses cada celda está **anclada en los pies**, con una línea
+de suelo y el frame del contacto en rojo: así lo que se mueve en la tira es
+el cuerpo y no su traslación.  Comprobado por máquina en
+`romtools/sprites_puerta.py` (275 celdas recalculadas, no leídas del disco):
+
+| métrica | valor medido |
+|---|---|
+| celdas (11 tiras × 25) | 275 |
+| celdas con dato | 264; **11 sin fondo**, `t999`…`t1009` |
+| celdas con dato y 0 px de sprite | **0** |
+| máscara en la región del jugador | 214 … 616 px (mediana 274) |
+| máscara dentro de la caja | 195 … 440 px |
+
+Las 11 sin dato **no son un fallo y están declaradas**: en ese tramo la caja
+está arriba del todo (`y` 12…42) y en `meta[f-1]` las columnas del cens y del
+paneo no son finitas, así que no hay con qué alinear el fondo y
+`fondo_de()` devuelve `None`; la celda se pinta `sin dato`.  Decir «esto es
+el jugador» ahí sería inventar.
+
+> **Corrección 08/10/2026.**  Esta sección decía «275 celdas, 0 vacías, de
+> 140 a 353 px de sprite por celda».  «0 vacías» solo es cierto leído como
+> «ninguna celda con dato tiene 0 px» (y las 11 sin dato no se contaban).  La
+> cifra de **140…353 px no se reproduce con ninguna definición probada**:
+> región 214…616, caja 195…440, ventana de celda 214…1050, alfa de los
+> `sprite_*.png` 3536…6112, y caja con `UMBRAL` 32/40/48 da 137…439 /
+> 137…434 / 133…419.  No se sabe de dónde salió, así que se sustituye por lo
+> que sí se puede volver a medir con `sprites_puerta.py`.
+
+**Lo que se ve (los movimientos al golpear):**
+
+- **Las poses son discretas y duran 4 frames**: la animación pasa a 15 fps
+  (60/4), no a 60.  Ej. `t500`, ancho de caja por frame:
+  `[11,11, 14,14,14,14, 26,26,26,26, 19,19,19,19, 18,18,18,18, 13,…]`.
+- **El contacto no cae siempre en la misma pose.**  En `t500` el golpe se hace
+  con la caja de 26 px (la pose con la raqueta levantada, que se ve en la
+  tira) durante −2..+1; en `t943` con 28 px desde −4; pero en `t998`,
+  `t1477` y `t1567` el contacto cae con la caja de 11 px y la pose de 26 px
+  llega **+6..+11 frames después**: la secuencia grande es la **rematada
+  posterior**, no la anticipación.
+- **El buceo** (`q328`): contacto con la pose de pie (20 px), y al frame
+  siguiente la pose larga (39 px) durante 8 frames, luego 36 px tumbado.
+
+**Lo que queda sin resolver, dicho claro:**
+
+- Estos son los píxeles de **pantalla**, no los tiles de VRAM ni su posición
+  en OAM: para montar el sprite en el motor con su profundidad real y su
+  orden de tiles hace falta el volcado (pendiente, ver «Herramientas»).
+- Los objetos prácticamente estáticos (árbitros, público quieto) acaban
+  formando parte del «fondo»: si no se mueven no salen de la máscara, y si
+  se mueven dejan residuo.
+- La sombra se corta por el borde inferior de la caja; en el buceo la sombra
+  puede quedar al lado y no se corta bien.
+- `t894` es el único golpe con paneo fuerte y el que más ruido deja en el
+  fondo fuera de la región (9256 px distintos en toda la pantalla frente a
+  ~600–1100 de los demás); dentro de la caja sale bien (109,3 %).
+
+## 9. RENDER Y PISTAS — de donde salen los 1.182 pixeles malos
+
+
+
+
+### 9.1 El 99,3 % del error es POSICION, no dibujo — `error_grada.py`
+
+Cotejo del render contra `orig400.png` (frame 400, `--sinpaneo --sinhud`,
+768x672 → NEAREST 256x224 → `comparar_godot.py`), re-hecho despues de tocar
+la fisica:
+
+| | antes (`ESCALA_VZ_ROM` = 1,0) | ahora (= 0,75) | tras arreglar el px de dibujo |
+|---|---|---|---|
+| coincidencia exacta | 98,0 % (56211/57344) | 97,9 % (56161/57344) | **97,9 % (56162/57344)** |
+| sin contar el tramado | 98,9 % | 98,8 % | **98,8 %** |
+| px malos | 1133 | 1183 | **1182** |
+
+Los 50 px de diferencia es la pelota en otra parte del plano: la posicion viva
+y la nueva no pueden coincidir a la vez, y ya esta probado en 8.1 que este
+cotejo no mide la fisica (70 px de residuo en el mejor desfase).  **No es una
+regresion que haya que perseguir.**
+
+`error_grada.py` separa el error en clases con el mismo truco que
+`generar_figuras.py`: donde el fondo del clon ya coincide pixel a pixel con el
+del original, todo lo que difiere ES objeto, y lo que no difiere es fondo.
+
+Por franjas:
+
+| filas | px malos | % del error | que hay ahi |
+|---|---|---|---|
+| 16-63 | 515 | 44 % | el jugador lejano |
+| 144-191 | 581 | 49 % | el jugador cercano |
+| resto | 86 | 7 % | pelota, sombra |
+| **total** | **1182** | | |
+
+Y clasificado, la PANTALLA ENTERA:
+
+| clase | px | significado |
+|---|---|---|
+| `o` | **645** | el original dibuja objeto y nosotros ponemos fondo |
+| `u` | **530** | nosotros dibujamos objeto y el original no |
+| `x` | **7** | los dos dibujan objeto y es de otro color |
+| `?` | **0** | fondo contra fondo |
+
+**1.175 de los 1.182 px (99,4 %) son «la pelota o un jugador esta en otro
+sitio».  Los pixeles de DIBUJO malos son 7, y los 7 son la sombra de la
+pelota del original (otra vez posicion).  **`?` = 0: no queda ni un px de
+fondo mal dibujado en toda la pantalla.****
+
+Cajas medidas, y encajan con lo que `barrido_pelota.py` ya sabia de
+`orig400.png` (`cerca (149..169,168..197)  lejos (0..27,20..45)`):
+
+| | caja | px | de quien |
+|---|---|---|---|
+| falta | x0..27 y20..45 | 306 | **el lejano del original** |
+| sobra | x133..147 y36..63 | 209 | **nuestro lejano** |
+| falta | x149..167 y168..191 | 272 | **el cercano del original** |
+| sobra | (fuera de la franja) | 309 | nuestro cercano |
+
+En las dos franjas `x` y `?` valen **0**: **ni un solo pixel de dibujo malo
+donde estan los jugadores.**  Es decir: el 97,9 % se relee como «el dibujo
+esta; lo que no es igual es que las dos simulaciones no colocan a la gente en
+el mismo sitio», que es exactamente lo que dice 8.1 y 8.6.
+
+**El unico px de dibujo de toda la pantalla:** `x0 y69`, original
+`(148,148,165)` (linea lejana) contra clon `(49,82,123)` (cesped).  Medido fila
+a fila, la capa izquierda de esa linea llega hasta la x=0 en las filas 66..69
+en el original y solo en 66..68 en el clon: **la linea le sale 1 px mas alta
+en el borde izquierdo de la pantalla.**
+
+**CORREGIDO.**  La tabla de `_laterales()` (que es una tabla, no una formula,
+porque la linea sale de la medicion y no de la proyeccion) decia
+`filas 63-68 izquierda [0]`; la medicion fila a fila de `orig400.png` dice
+`63-69`.  Arreglado en `court_view.gd` con una rama nueva para la fila 69
+(ademas la derecha en esa fila ya solo tiene la 253).  Despues del cambio:
+**`error_grada.py` da `?` = 0 en toda la pantalla**, y los 7 `x` que quedan
+son la sombra de la pelota del original tapando la malla (posicion, no dibujo).
+
+### 9.5 LA CANCHA, 100 % PIXEL A PIXEL — `cancha_100.py`
+
+**El requerimiento es que la cancha este al 100 %, no al 95 %.**  El 97,9 %
+que da `comparar_godot.py` no es la cancha: mezcla el dibujo con donde estan
+la pelota y los dos jugadores, y la posicion no se puede clavar (8.1: mejor
+desfase 70 px = azar).
+
+`cancha_100.py` separa las dos cosas **sin suponer nada**:
+
+1. Color de cancha = los 10 medidos (cesped x2, tramado x2, linea x2, red x2,
+   cable, borde de figura).
+2. En CADA imagen se buscan las manchas de colores que NO son de cancha
+   (componentes conexos, con caja envolvente rellena, porque el sprite tiene
+   huecos de color-cancha dentro: la raqueta gris `(165,165,165)` es tambien
+   el color del cable).
+3. Se excluye SOLO la mancha que sale **distinta** en las dos imagenes.  Una
+   mancha identica en las dos (postes, figuras de los bordes, cable) **cuenta**:
+   si estuviera mal dibujada, la comparacion la veria.
+
+    COINCIDENCIA DE LA CANCHA: **100.000 %**  (54926 de 54926)
+    pixeles de cancha mal: **0**
+    LA CANCHA ES 100 % PIXEL A PIXEL.
+
+Fuera: **2.403 … 2.418 px en 7 manchas** (medido el 09/10; antes del arreglo
+de las figuras eran 2.422 px en 8 manchas, porque las figuras rotas contaban
+como «distintas» y se excluían), y las 7 son posicion (jugador lejano original
+x0..27 y20..45, nuestro lejano x119..133 y34..61, la pelota y la sombra de
+cada lado, el cercano original x149..169 y168..197, el nuestro x113..130
+y152..184 y x120..124 y187..189).
+
+**La captura NO se reproduce pixel a pixel entre ejecuciones.**  Dos capturas
+seguidas del mismo frame 400 con los mismos argumentos dan
+
+| | captura 1 | captura 2 |
+|---|---|---|
+| coincidencia exacta | 56162 / 57344 | 56162 / 57344 |
+| sin tramado | 49951 / 50568 | 49948 / 50568 |
+| fila peor | y=39 | y=41 |
+| cancha | **54910/54910**, 2434 px fuera | **54910/54910**, 2434 px fuera |
+| pelota clon | x108..111 y130..133 | x106..109 y127..130 |
+
+o sea, la simulación arranca y avanza unos cuantos px de más o de menos según
+la ejecución (se sale en la sombra y en el jugador, no en la cancha).  El
+54922/54922 que se cita en otras partes es una ejecución anterior; **todas
+dan 100,000 % y 0 px malos**, y la variación es de ±12 px de máscara, no de
+aciertos.  Los totales vistos: **54910**, **54922**, **54926**, **54941** en
+el proyecto y **54905** en el `.exe` — cambia cuántos px quedan «libres» tras
+excluir la posición, que depende de dónde cae la pelota y los jugadores en esa
+ejecución; lo que no cambia es el 0 px mal.  (Y el total **baja** si un sprite
+se rompe: con las figuras invisibles dio 54528 y 3 px mal — ver 10.4.)
+
+**Lo que lo hizo posible** fue el arreglo del px de 9.1: hasta entonces habia
+1 px de dibujo (`x0 y69`) que ningun numero agregado mostraba.
+
+Ojo con lo que NO mide: un sprite tapa cancha, y la cancha que hay debajo de
+los 2.422 px excluidos no se puede comprobar en este frame.  Se comprueba en
+los demas: `cancha_100.py` acepta otro PNG por argumento, y contra otra captura
+del mismo partido la mascara de posicion cambia.
+
+### 9.2 La pista morada: colores medidos y su paleta EXACTA en el ROM
+
+Scripts: `pista_morada.py` (colores de pantalla), `cgram_morada.py` (cruce con
+el ROM), `zonas_W.py` (que paletas estan marcadas).
+
+De la pista morada hay cuatro capturas en la sesion Example
+(`pantalla6_f1/f4/f5/f8.png`) con su OAM, su CGRAM y su VRAM, cosa que de la
+azul no tenemos.  Con los sprites enmascarados (OAM corrido **-1,-1**, porque
+el fondo panea +1,+1), medido:
+
+| que | color | filas |
+|---|---|---|
+| cancha cercana | **(107, 90,156)** | 119-223 |
+| cancha lejana | **(107,115,214)** | 48-95 |
+| grada / publico | (239,231,222) y (214,198,189) | 0-47 |
+| banda verde lejana | (0,115,0) | 96-111 |
+| banda naranja de cerca | (165,107,66) | 208-223 |
+| lineas | (255,255,255) 3,8 % | — |
+
+Ninguna de las NUEVE `backdrop` de `sprites.py` se le acerca (la mejor
+distancia es 204), lo cual **no descarta ninguna tecla**: ocho de esas nueve
+paletas se pusieron sin medir, asi que solo dice que el color inventado no es
+el del ROM.
+
+**Lo que si se ha cerrado es la paleta en el ROM.**  `cgram6.bin` tiene 16
+paletas de 16 colores, y los dos colores de cancha estan juntos en la
+**paleta 3 (CGRAM 48-63)**.  Esa paleta de 16 colores, cruzada contra las 240
+de `paletas_zona.txt`, da **distancia media 0,00 y peor 0,00** en:
+
+    fase 11   0D0811   W+4sat     indice 64
+    fase 13   0D0813   W+4sat     indice 64
+
+Con el mismo metodo, `dura` (colores ya medidos en `fondo_dura.py`) cae en
+**0D0C11 / 0D0C13 (indice 96)**, tambien con `W`.  **La noche no aparece:**
+buscando `(57,90,132)` y `(49,82,123)` no hay ninguna de las 240 paletas que
+los contenga, o sea que `paletas_zona.txt` (fases 11 y 13) no cubre la pista
+azul.
+
+**El formato de `paletas_zona.txt`, leido y no supuesto:**
+
+    ===== fase 11                      <- cabecera de fase
+    0D0811  W+4sat | 24,132,255  ...    <- 16 colores RGB por linea
+
+una linea = una paleta de 16 colores de 2 bytes, direcciones separadas por
+exactamente `0x20`, empezando en `0x0D0011`  →  `indice = (dir - 0x0D0011) / 0x20`.
+
+### 9.3 La nota vieja «dura→k=8 y noche→k=10» NO se reproduce
+
+**Hay que dejar de darla por buena.**  En `paletas_zona.txt` actual hay 21
+paletas con la marca `W` en la fase 11 (y 22 en la 13), y entre ellas estan
+los indices **8 (`0D0111`) y 10 (`0D0151`)**… pero sus 16 colores **no son ni
+`dura` ni `noche`**: la paleta de `dura` esta en el indice 96 y la de la
+morada en el 64.
+
+O sea, o el `k=8/k=10` venia de otro volcado (otra zona, otro indice base), o
+se referia a otra cosa.  Mientras no se sepa cual, **lo unico confirmado es lo
+que acaba de salir por color exacto: morada = 0D0811 (64), dura = 0D0C11 (96),
+noche = no esta en este volcado.**  Y con dos puntos no se deduce el mapa de
+las nueve teclas, asi que la arqueologia de tecla→bloque se queda parada aqui.
+
+### 9.4 `--pista=` y el bug que destapo — `src/Main.gd`, `court_view.gd`
+
+Hasta ahora `court_key` estaba puesto a mano (`:= "night"`), asi que **no se
+podia lanzar ninguna otra pista** y por eso las ocho restantes no se habian
+cotejado jamas.  Anadido:
+
+    --pista=CLAVE       hard clay grass night mountain beach temple resort stadium
+
+con validacion en `_ready()`: `_buscar_pista()` se calla y devuelve
+`PISTAS[0]` si la clave no existe, o sea que `--pista=trola` estaria dibujando
+`hard` en silencio.  Ahora:
+
+    ERROR: pista desconocida: 'trola'. validas: hard, clay, grass, night, ...
+
+**Al probarlo salio un bug latente.**  `--pista=hard` reventaba en
+`_dibujar_tramado` (`court_view.gd:745`): `_cargar_mascara()` hacia
+`colores["tramado_lejos"]`, y **solo la noche** trae esas claves en `COLORES`
+(lo dice el propio comentario: «el resto de pistas NO tiene tramado medido, y
+por eso no lo tienen»).  La guarda ha ido a `_cargar_mascara()`, el unico punto
+por el que pasa el tramado, y ahora las nueve pistas arrancan:
+
+    --pista=hard   -> (90,132,115) 34601 px, (173,140,115) 16045 px   == COLORES['dura']
+    --pista=trola  -> (57,90,132), (49,82,123), (66,82,99)            == noche
+
+Y el cotejo de la noche **no ha variado**: sigue en 97,9 % / 98,8 %
+(la noche es la unica que tenia las claves, luego la guarda no la toca).
+
+## 10. LAS PUERTAS AUTOMÁTICAS — qué ya no se puede romper sin que salte
+
+Hasta ahora había tres puertas (`test.py`, `tools/verificar.gd`,
+`pan_verifica.py`) y **las tres miraban salidas, no constantes**: si alguien
+cambiaba `ALCANCE_RAQUETA` en `player.py` y se olvidaba de `player.gd`, las
+tres seguían en verde hasta que alguien jugaba y el jugador no llegaba a la
+pelota.  Se añaden dos puertas nuevas y una sección en `test.py`.
+
+### 10.1 `gemelos.py` — las dos implementaciones dicen lo mismo
+
+| qué compara | cuánto |
+|---|---|
+| constantes por par `x.gd` ↔ `x.py` (9 pares) | 31 nombres MEDIDOS + el resto |
+| `shots.gd GOLPES` ↔ `shots.SHOTS` | 24 golpes × 7 campos = **192 valores** |
+| `shots.gd VZ_POR_GOLPE` ↔ el de Python | 24 valores (aquí vive el 0,75) |
+| `referee.gd` ↔ `referee.Call` | 28 índices de `TEXTO` + `TEXTO` + `CUENTA` |
+| `characters.gd lista()` ↔ `characters.C` | 20 personajes × 16 campos = **320 valores** |
+| `match.gd DIRECCIONES` ↔ `shots.py DIRECCIONES` | 8 claves, ficheros distintos |
+
+Dos problemas de la v1 que encontró la propia comprobación, y que hacían
+pasar en silencio justo las constantes medidas:
+
+1. el comentario de Python es `#` y solo se cortaba `##`, así que
+   `ALCANCE_RAQUETA = 1.16    # … (+ RADIO_CUERPO = 1,50)` no se leía y se
+   contaba como «no legible» en vez de compararse;
+2. `camera.py` guarda el paneo **dentro de la clase** y en asignación múltiple
+   (`PAN_X_MIN, PAN_X_MAX = -12.0, 12.0`), que el lector viejo descartaba:
+   los ±12 px, el `X_BORDE` y el `SUAV` solo se veían de un lado.
+
+Ahora Python se lee con `ast` (módulo + cuerpo de clase, con asignación
+múltiple) y el comentario se corta respetando comillas.  Las diferencias
+**declaradas** (estados de match en entero/cadenas, índices de `TEXTO` frente
+a textos del enum, alias `PISTAS↔COURTS`, datos en ficheros distintos) van en
+listas con su motivo, y `--estricto` solo falla por asimetrías **no**
+declaradas.
+
+Salida: `0` si todo coincide, `1` si algo difiere o falta una constante
+medida.  **Comprobado por mutación** (y restaurado después):
+
+| mutación | resultado |
+|---|---|
+| `ALCANCE_RAQUETA` 1,16 → 1,17 en `player.py` | `DIFIERE … py = 1.17`, sale 1 |
+| `"vz": 6.465` → 6.500 en `shots.gd` | 2 fallos (golpe 0 y `VZ_POR_GOLPE[0]`), sale 1 |
+| `LINE_IN := 25` → 24 en `referee.gd` | `DIFIERE … posición en el enum`, sale 1 |
+| intercambiar `LINE IN`/`LINE OUT` en `TEXTO` | 2 `DIFIERE TEXTO[25]/[26]`, sale 1 |
+| paleta de AMY `(250,214,176)` → `(251,…)` | `DIFIERE personaje 0 skin`, sale 1 |
+| ángulo `der` 1,05 → 1,06 en `match.gd` | `DIFIERE DIRECCIONES['der']`, sale 1 |
+| renombrar `PAN_X_MAX` en `camera.py` | `FALLA PAN_X_MAX (solo existe en un lado)`, sale 1 |
+| sin mutación | `0` y también con `--estricto` |
+
+### 10.2 `sprites_puerta.py` — los sprites no se han roto
+
+Cuatro comprobaciones: los 33 ficheros y sus tamaños (2496×468 / 2496×5148),
+la métrica de 8.9 recalculada en los 11 golpes, las 275 celdas recalculadas, y
+desde el 09/10 **las figuras de los bordes** (§4, añadida por la regresión de
+10.4: existencia, caja 7×27/5×53, 73/120 píxeles opacos y su RGB contra
+`orig400`).  Umbrales tomados de la medición, no puestos a ojo:
+
+| métrica | medido | umbral |
+|---|---|---|
+| recuperación de la máscara | 96,3 … 113,7 % | 95 … 115 % |
+| huecos cerrados ≤ 12 px | 5 … 34 px | ≤ 40 px |
+| fuera de la caja | 4 … 58 px | ≤ 60 px |
+| celdas con dato | 264 de 275 | ≥ 264 |
+| px de máscara en la región | 214 … 616 | 180 … 700 |
+
+Las 11 celdas sin dato (`t999`…`t1009`) están **declaradas**: si alguna se
+recupera la puerta sigue verde, si se pierde una más se cae.  Sale `0`/`1`;
+dura ~2 min (`--solo-ficheros` = 1 s, `--sin-tiras` = ~1 min).
+**Comprobado por mutación**: `UMBRAL` 24 → 90 da recuperación 58,0…81,4 % y
+cae; borrar `poses_t500.png` cae en la comprobación de ficheros; y vaciar el
+alpha de `figura_izq.png` cae en la §4 (ver 10.4).
+
+### 10.3 `test.py` §9 — los números medidos, congelados
+
+Congela `ALCANCE_RAQUETA 1,16`, `ALCANCE_BUCEO 2,21`, `RADIO_CUERPO 0,34`
+(efectivos 1,50 y 2,55, sin pasar del máximo medido de 1,52), el comportamiento
+de `alcance_efectivo()` de pie/buceando/caído, y el paneo medido
+(`PAN_X ±12`, `PAN_Y −31..2`, `X_BORDE 0,719`, `X_GANANCIA 1,2`,
+`Z_BORDE 9,775`, `Y_GANANCIA 8,5`, `SUAV 0,3`).
+
+**Lo que estas puertas NO cubren**, dicho claro: consistencia, no verdad.  Si
+una medida del ROM está mal y las dos copias la copian igual, las puertas
+pasan.  La verdad frente al ROM sigue dependiendo del cotejo de capturas
+(`comparar_godot.py`, `cancha_100.py`) y, para los sprites, de un volcado
+OAM+VRAM+CGRAM (`volcado.lua`, escrito el 09/10 y **pendiente de cargar a
+mano** en Mesen2).
+
+### 10.4 La regresión de las figuras del 09/10 — y por qué ninguna puerta la vio
+
+**Qué pasó.**  `generar_figuras.py` se ejecutó el 07/10 contra una captura que
+**ya llevaba dibujadas las figuras**.  La resta contra el clon (`dif`) salió
+vacía en todo el PNG, el script lo interpretó como «no hay nada que recortar» y
+escribió `figura_izq.png` y `figura_der.png` con **alpha 0 en todos los
+píxeles** (el RGB estaba bien: se pudo regenerar desde el clon sin tocar
+colores).  El juego dejó de pintar a las dos personas de los bordes.
+
+**Por qué tardó dos días en verse.**  La caché de importación de Godot
+(`*.ctex`) seguía con la textura buena: todas las puertas ejecutadas en ese
+tramo midieron el estado bueno, porque leían la caché, no el PNG.  La avería
+solo apareció con el `--import` del 09/10 a las 08:09, cuando se regeneraron
+las texturas desde los PNG vacíos.
+
+**Qué midió cada cosa con las figuras rotas** (reproducido el 09/10 con
+mutación de alpha, captura, y restauración; no es una deducción):
+
+| puerta | con las figuras rotas | ¿corta? |
+|---|---|---|
+| `cancha_100.py` (las dos rotas) | **99,994 % — 3 px mal**, sale **1** | **sí**, desde que devuelve 1 |
+| `cancha_100.py` (solo `figura_izq` rota) | 100,000 % (54746/54746) | **no**: la figura entera cae en una mancha excluida por «posición» |
+| `comparar_godot.py` (las dos rotas) | 98,0 → **97,8 %**, 98,8 → **98,7 %** | **no**: baja pero sale 0, no tiene umbral |
+| `verificar.gd` | 24/24, dif 0,0 | no: no mira PNG, mide física |
+| `sprites_puerta.py` secciones 1-3 | verde | no: no lee `figura_*.png` |
+| `test.py`, `gemelos.py`, `pan_verifica.py` | verdes | no: comparan constantes entre `.gd` y `.py` |
+
+Dos lecciones medidas, y las dos importan:
+
+1. **La puerta no cortaba.**  `cancha_100.py` imprime el porcentaje pero
+   devolvía **0 siempre**, así que «100 %» era un cartel y no una condición:
+   la regresión pasó con 3 px mal y el pipeline en verde.  Ahora `main()`
+   devuelve 1 si queda algún px mal, y la misma reproducción sale con 1
+   (comprobado: 3 px mal → exit 1; sin ellos → exit 0).
+2. **`cancha_100.py` tiene un punto ciego propio, y está en su diseño:** un
+   sprite que **desaparece entero** deja de parecerse al original, la mancha
+   se clasifica como «posición» y se **excluye**.  Por eso el 100 % de la
+   cancha no sirve para controlar los sprites: eso es trabajo de
+   `sprites_puerta.py` §4.
+
+**Lo que mide ahora `sprites_puerta.py` §4 (FIGURAS)** — umbrales medidos, no
+redondos:
+
+| comprobación | valor medido |
+|---|---|
+| existen los 2 PNG | `figura_izq.png`, `figura_der.png` |
+| tamaño | 7×27 y 5×53 (la caja medida, no la de ojo) |
+| píxeles opacos | **73** y **120** |
+| RGB de lo opaco | = el de `orig400` dentro de la caja `(0,94,6,120)` y `(251,68,255,120)` |
+
+**Comprobado por mutación** (09/10, y restaurado después):
+
+| mutación | resultado |
+|---|---|
+| sin mutación | `SPRITES OK`, sale 0 (`--solo-ficheros`, 1 s) |
+| alpha de `figura_izq` a 0 | `FALLA figura_izq.png tiene 73 pixeles opacos   tiene 0`, sale 1 |
+| restaurar el PNG | vuelve a salir 0 |
+
+**Los 3 px malos, con sus colores** (salida de `cancha_100.py` con la avería):
+
+| px | original | clon con la figura invisible |
+|---|---|---|
+| `x=253 y=70` | (49,82,123) cesped lejano | (148,148,165) línea lejana |
+| `x=253 y=71` | (49,82,123) cesped lejano | (148,148,165) línea lejana |
+| `x=255 y=96` | (165,165,165) cable | (49,82,123) cesped lejano |
+
+Los dos primeros son justo los **2 px declarados** en `generar_figuras.py`
+(`COCIDO_DECLARADO = {'figura_izq': 0, 'figura_der': 2}`): `x=253` en las
+filas 70-71, donde la línea del lateral se interrumpe tras la gorra azul
+`(24,57,115)` de la figura.  Verificado contra el original en
+`salida/zoom_gorra.png`.  La captura de la avería se guardó como
+`salida/captura_rota_256.png` para poder repetir la prueba sin romper nada.
+
+**Qué quedó blindado en `generar_figuras.py`:** acepta el clon por `argv[1]`;
+si `dif` está vacío **no escribe** (y sale 0 solo si el PNG previo ya tiene
+píxeles opacos, 1 si no); verifica los opacos **antes y después** de guardar;
+lleva `COCIDO_DECLARADO` declarado y comprobado; y devuelve código de salida.
+Y ahora existe `--check-only` (**antes `REQUERIMIENTOS.md` lo citaba y no
+existía**: el script tomaba la bandera por una ruta y contestaba «no existe la
+captura `--check-only`»), que rele los dos PNG del disco contra `orig400` sin
+depender de ninguna captura — que es justo de lo que se fiaba el 07/10:
+
+    python generar_figuras.py --check-only
+    figura_izq: caja 7x27   pixeles opacos: 73   RGB distinto de orig400: 0
+    figura_der: caja 5x53   pixeles opacos: 120  RGB distinto de orig400: 0
+    EXIT=0
+
+| mutación de `--check-only` | resultado |
+|---|---|
+| un px con RGB (1,2,3) | `RGB distinto … 1`, sale 1 |
+| alpha a 0 (el fallo del 07/10) | `el PNG esta vacio`, sale 1 |
+| restaurado | `0 pixeles distintos`, sale 0 |
+
+Es decir: ya no se puede ejecutar contra una captura con figuras y obtener dos
+PNG invisibles en silencio, y ya no se puede escribir un PNG distinto al
+medido sin que una puerta lo diga.
+
 ## Pendiente
 
+- **Física de la pelota (RESUELTO EN PARTE — ver 8.5):** se aplicó
+  `shots.ESCALA_VZ_ROM = 0,75` sobre `VZ_POR_GOLPE`, que baja la mediana de 34 a
+  25 px (original 21) y el techo de 66 a 52 px (original 39), conservando los
+  72/72 de `diag_tabla`, `test.py` y la paridad GDScript = Python (0,0).  La
+  gravedad **no** se tocó: `G_JUEGO = 32` se eligió por la razón sin dimensión
+  del prototipo y sigue sin estar cotejada contra el ROM.
+- **Saque (PENDIENTE, y ahora bien delimitado):** los 95 frames que aún superan
+  40 px son todos el saque con contacto a 2,85 m (`ORIGEN['serve']`).  Bajarlo a
+  ~2,0 m exige recalibrar `VZ_SAQUE`/`VZ_SAQUE_B` a la vez (desde más bajo no
+  pasan la red con el ángulo crudo) y tocar `match.py` + `match.gd` en
+  `lanzar_toss`.  **No se ha hecho porque la evidencia no lo pide:** el sprite
+  del servidor original tapa la sombra a partir de `z ≈ +8,85` y en la banda
+  visible (`z ∈ [4,6]`) nuestro saque pasa a 41 px contra los 39 px del original.
+- **Métrica «fuera de pantalla» (PENDIENTE):** no sirve tal cual.  La del
+  original es 0 por construcción (un frame fuera de pantalla no se detecta) y la
+  nuestra mide la pelota muerta congelada en `PUNTO` (`in_play` no baja al
+  terminar el punto).  Para usarla habría que aplicar a los dos el mismo detector
+  de blob de 12 px, o añadir el estado al CSV.
+- **IA de posicionamiento (MEDIDO, y es TODO lo que queda del cotejo):** el
+  jugador lejano original recorre x0..247 y llega a y7; el nuestro x52..199 y
+  no pasa de y42.  Con `error_grada.py` ya no es «casi todo»: **es el 1.175 de
+  los 1.182 px malos del render (99,4 %)**.  Falta el original en x0..27
+  y20..45 y en x149..167 y168..191; sobran nosotros en x133..147 y36..63.
+  **La cancha ya no es lo que falla: `cancha_100.py` da 0 px malos (ver 9.5).**
+  Mientras no se reproduzca el mismo punto, el 97,9 % de pantalla completa no
+  sube — y 8.1 ya demostrado que no existe un desfase de tiempo que lo alinee.
+- ~~**Un px de dibujo**~~ **RESUELTO (ver 9.1):** `x0 y69` era linea lejana en
+  el original y cesped en el clon.  La tabla de `_laterales()` decía
+  `filas 63-68` y la medición fila a fila dice `63-69`.  Arreglado:
+  `error_grada.py` da `?` = 0 en toda la pantalla.
+- **Las paletas de las pistas (MEDIDO, ver 9.2):** la morada esta en
+  `0D0811`/`0D0813` (indice 64) y `dura` en `0D0C11`/`0D0C13` (indice 96),
+  ambas por color exacto (distancia 0,00).  **La noche no esta en ese
+  volcado**, y con dos puntos no se deduce el mapa de las nueve teclas: la
+  arqueologia de tecla→bloque queda parada.  Tampoco sirve ya la nota
+  vieja «k=8/k=10» (ver 9.3).
+- **Colores de las otras 7 pistas:** siguen sin medir.  Ocho de las nueve
+  `backdrop` de `COLORES` se pusieron sin captura, y la morada (medida) no se
+  parece a ninguna (mejor distancia 204), o sea que esas paletas son
+  probablemente incorrectas.  Falta una captura por pista o sacarlas del ROM a
+  partir de las direcciones ya localizadas.
 - Integración de la pelota: la firma `ADC→STA` en línea dio 0 candidatos;
   probablemente está en subrutina. Rastrear consumidores de `$0110`.
 - Nombres de los 20 personajes: no localizados. No están en 1-byte ASCII
@@ -171,3 +1264,34 @@ tener desensamblado fiable.
 - `BALL PARAMETER TEST`: el string está en bank 03 `$038920` con formato
   2-bytes/glifo, pero no se han encontrado punteros a él. Sus parámetros
   están en `$1D92-$1DA0`, ya localizados.
+- **Volcado OAM+VRAM+CGRAM (ESCRITO el 09/10, PENDIENTE DE CARGAR A MANO).**
+  `romtools/volcado.lua` hace lo que llevaba pendiente desde 8.9: vuelca el
+  OAM (544 B) y la CGRAM (512 B) **cada frame** y la VRAM (65536 B) en trozos
+  de 4096 por frame en series de 16, cada serie con su frame de inicio
+  (`vram_f0400.bin`, …), más una captura en el frame 400.  Los tipos de
+  memoria **no se suponen**: se descubren midiendo `emu.getMemorySize(t)` para
+  `t = 0..511` e identificándolos por su tamaño SNES (544 / 512 / 65536 /
+  131072), y todo lo que salga se guarda en `cabecera.txt` para revisarlo;
+  si no encontrara ninguno **se para en vez de inventar números**.  Cada línea
+  lleva `ppu.mode7.vscroll` para poder saber en qué frame está la cámara en la
+  posición de referencia (`pan = 128 − vs`, ley de 8.3).  Salida en
+  `K:\Documents\Mesen2\LuaScriptData\volcado\`.
+  **Cargarlo:** Mesen2 → Debugger → Scripting → Load… → `volcado.lua` → Play
+  (y volver a darle a Play si se cambia de ROM o se reinicia).  Desbloquea:
+  el tramado y la VRAM de la pista azul, las paletas de los 20 personajes y
+  los sprites montados con su profundidad real (8.9).  Pendiente también
+  `luachequeo.py` (el chequeo de balance del `.lua`, con mutación probada).
+- **REA: instalado, inventariado, y NO llega al ROM.**  El inventario se leyó
+  del `tools/list` del propio servidor con `rea_inventario.py`
+  (`C:\Users\gab3\AppData\Local\Temp\mcp_hand.txt`, 138 herramientas,
+  `serverInfo: rea 6.1.0`).  Medido en esa lista: **0 menciones de SNES,
+  65816, 6502, `.sfc`, `.smc`, PPU u OAM**, y `open_binary` solo admite
+  «executable, application bundle, archive, JavaScript, source map, plist or
+  analysis database» (más `format=dos-com` para binarios sin cabecera de
+  ≤ 65280 B — el ROM tiene 1 MiB).  Además `environment_healthy: False` con
+  `availableProviders: []` (sin Ghidra/IDA; Java 1.8 contra el JDK 21 que
+  exige Ghidra 12.1) y el analizador P0 de Windows solo admite PE x86/x86-64:
+  **un ROM SNES no está a su alcance aunque se instale Ghidra**.  Lo que sí
+  sirve de REA aquí es su lado de documentos/páginas/runtimes, no el de
+  binarios.  El MCP `rea` se registró a mitad de sesión: **hay que reiniciar
+  OpenCode** para que aparezcan sus herramientas.
