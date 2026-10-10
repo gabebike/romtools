@@ -18,8 +18,17 @@ else { $kases = 1..8 }
 
 foreach ($k in $kases) {
     $dest = "$carp\p$k"
-    if ((Test-Path "$dest\vram_k$k.bin") -and (Test-Path "$dest\cgram_k$k.bin")) {
-        Write-Output ("k=" + $k + " ya estaba volcada, se salta")
+    # Para dar una pista por TERMINADA hace falta de TODO: VRAM, CGRAM y las
+    # tres capturas.  OJO con el nombre: la serie va con el frame de inicio
+    # (vram_k0_f3850.bin), asi que buscar "vram_k0.bin" no encuentra nada y
+    # el guion volvia a repetir la misma pista sin parar (medido: el resumen
+    # decia vram=False teniendo los dos .bin al lado).
+    $vram = (Get-ChildItem "$dest\vram_k$k*.bin" -ErrorAction SilentlyContinue).Count
+    $cgram = Test-Path "$dest\cgram_k$k.bin"
+    $png = (Get-ChildItem "$dest\k$k`_*.png" -ErrorAction SilentlyContinue).Count
+    if (($vram -ge 2) -and $cgram -and ($png -ge 3)) {
+        Write-Output ("k=" + $k + " ya estaba volcada (vram=" + $vram +
+            " cgram=si capturas=" + $png + "), se salta")
         continue
     }
 
@@ -44,14 +53,17 @@ foreach ($k in $kases) {
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     $movidos = 0
     Get-ChildItem $carp -File | ForEach-Object {
-        if ($_.Name -match "_k$k" -or $_.Name -in @("diario.txt", "cabecera.txt")) {
+        # los .bin/.txt llevan _k<k> en el nombre; los PNG empiezan por k<k>_
+        if ($_.Name -match "_k$k" -or $_.Name -match "^k$k" -or
+            $_.Name -in @("diario.txt", "cabecera.txt")) {
             Move-Item $_.FullName (Join-Path $dest $_.Name) -Force
             $movidos++
         }
     }
-    $vram = Test-Path "$dest\vram_k$k.bin"
+    $vram = (Get-ChildItem "$dest\vram_k$k*.bin" -ErrorAction SilentlyContinue).Count
     $cgram = Test-Path "$dest\cgram_k$k.bin"
+    $png = (Get-ChildItem "$dest\k$k`_*.png" -ErrorAction SilentlyContinue).Count
     Write-Output ("k=" + $k + "  " + $s + " s  ficheros=" + $movidos +
-        "  vram=" + $vram + "  cgram=" + $cgram)
+        "  vram=" + $vram + "  cgram=" + $cgram + "  capturas=" + $png)
 }
 Write-Output "TODAS LAS PISTAS VOLCADAS"
