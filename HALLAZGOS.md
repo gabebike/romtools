@@ -167,6 +167,19 @@ pares LE: `8DB5 8DD5 8DF5 8E15 ...`).
 | `luachequeo.py` | Balance de bloques de un `.lua` sin tener Lua (mutación probada) |
 | `rea_inventario.py` | Lee el `tools/list` de REA y dice qué le sirve a este proyecto |
 | `volcado.lua` | OAM+VRAM+CGRAM en Mesen2, tipos **descubiertos por su tamaño** (ver Pendiente) |
+| `spc_recon.lua` | Nombres reales de la APU: `spcRam`, `spcDspRegisters`, `spcRom` y las claves de `getState` |
+| `spc_prueba.lua` | Qué callbacks llegan de verdad en modo consola, y el enum `emu.callbackType` |
+| `spc_sonda.lua` | ¿Corre la APU en modo consola? Comprueba la ROM IPL y dos lecturas de RAM y DSP |
+| `spc_saca.lua` | Vuelca RAM+DSP+registros SPC700 a `.spc` con la cabecera v0.30 (11.1 y 11.2) |
+| `spc_arregla_cabecera.py` | Arregla la firma de los `.spc` ya volcados: PC idéntica, EXIT=0, «TODO CORRECTO» |
+| `spc_inspecciona.py` | Mira dentro de un `.spc`: registros, DSP y en qué bucle está el driver |
+| `spc_clasifica.py` | Nivel dBFS + huella espectral de los wavs; dice qué suena y qué está mudo (11.5) |
+| `spc_mira_sonido.lua` | ENVX, KON y MVOL de las 8 voces y escrituras a `$2140`, frame a frame |
+| `spc_pantalla.lua` | Dispara mandos y saca PNG con `takeScreenshot` para **ver** donde estás (11.6) |
+| `spc_sin_mando.lua` | La misma ventana sin mando: demuestra que la transición es por reloj (11.4) |
+| `spc_prueba_start.lua` / `spc_prueba_puertos.lua` | Persistencia y puertos del `setInput` (11.4) |
+| `spc_prueba_poll.lua` | **`inputPolled`: el único instante en que `setInput` llega al juego** (11.4) |
+| `spc_partido.lua` | Vuelco por `ENVX` + cadencia fija, dentro de un partido (11.5) |
 
 ## Desensamblador: bugs encontrados y corregidos
 
@@ -1211,7 +1224,150 @@ Es decir: ya no se puede ejecutar contra una captura con figuras y obtener dos
 PNG invisibles en silencio, y ya no se puede escribir un PNG distinto al
 medido sin que una puerta lo diga.
 
+## 11. EL RIP DE AUDIO - de «no suena nada» a «ya sale el menú»
+
+### 11.1 El formato `.spc`, no supuesto: lo exigen dos herramientas ajenas
+
+Dos comprobaciones independientes fijan la cabecera, y las dos fallan por lo
+suyo si la cabecera no está bien:
+
+- `spc-converter` (`loadSpcPlayer.js`): exige `length >= 0x10180` y los
+  **27** primeros bytes = `'SNES-SPC700 Sound File Data'`.
+- `spc-tag` (`spc-id666-tag-editor.js`), que es quien lee la etiqueta: exige
+  los **33** = `'SNES-SPC700 Sound File Data v0.30'`.
+
+Y la wiki del formato («SPC and RSN File Format») marca, tras esos 33 bytes:
+`0x21=26`, `0x22=26`, `0x23=27` **(sin etiqueta ID666)**, `0x24=30`, y el PC
+del SPC700 en `0x25` en little-endian, seguido de A, X, Y, PSW y SP.
+
+Los registros **no están en la API** (son las 52 funciones de
+`Core/Debugger/LuaApi.cpp`): salen de `emu.getState()["spc.pc"]`, con claves
+planas y con puntos. `spc_arregla_cabecera.py` valida el resultado sobre los
+30 volcados originales: PC idéntica a la del cuerpo, `EXIT=0`, «TODO CORRECTO».
+
+**Nada de ID666 inventada**: ni títulos ni duraciones. Si se rellena, esas
+herramientas escriben unos nombres que son mentira; los nombres se dan al
+convertir, sobre el `.wav`.
+
+### 11.2 El fallo que rompió 24 conversiones: `emu.read` sin sumar el índice
+
+`lee_memoria()` hacía `emu.read(actual, tipo)` en vez de
+`emu.read(actual + i - 1, tipo)`. Resultado: cada bloque de 256 B era **el
+mismo byte repetido** — la RAM en bloques (`0x01`, `0x20`, …) y el DSP entero
+a `0x4C`. De ahí salían ficheros bien formados pero inservibles, y
+`spc-converter` daba `SPC emulation error` en **24 de 30**: el SPC700 caía en
+`STOP`/`SLEEP` (`0xEF`/`0xF0`, `blargg/snes_spc`, `SPC_CPU.h`).
+
+Corregido en `spc_saca.lua` y `spc_sonda.lua`. Después de arreglarlo: RAM
+**256/256** bytes distintos y DSP **66/128** (los 62 a cero son canales
+apagados, no basura), y **29 de 30** conversiones pasan (solo falla
+`cancion_0019`).
+
+Ojo con otro detalle del mismo formato: `string.format("%02X ", ...)` con
+muchos argumentos **solo imprime el primero**; los demás se descartan.
+
+### 11.3 La API Lua de Mesen2: 52 funciones y tres reglas que costaron caro
+
+1. `emu.getState()` devuelve claves **planas con puntos** (`spc.pc`,
+   `ppu.mode7.vscroll`, `frameCount`); no existe `emu.getFrameCount()`.
+2. Los argumentos se leen **desde el final de la pila**, o sea que lo primero
+   es lo último: `emu.setInput(tabla, puerto [, subport])`,
+   `emu.addEventCallback(fn, tipo)`.
+3. `emu.takeScreenshot()` **sin argumentos** devuelve los bytes PNG en una
+   cadena: hay que abrir el fichero en `"wb"`. En `"w"` Windows cambia los
+   `\n` y el PNG sale roto (esto se comprobó: los primeros se abrieron en
+   `"wb"` y salen válidos).
+
+### 11.4 El mando: nombres en minúscula y un solo instante en que sirve
+
+Cuatro scripts de prueba, cada uno midiendo una sospecha:
+
+- **Nombres en minúscula.** `emu.getInput(0)` devuelve
+  `a b down l left r right select start up x y`. Un nombre que no coincida
+  con el del dispositivo **se ignora sin dar error**: la primera versión
+  mandaba `Start` con mayúscula y en la captura del frame 789 seguía saliendo
+  «PRESS START BUTTON».
+- **Solo el puerto 0 tiene pad**: los puertos 1-4 devuelven la tabla vacía.
+- **El estado no persiste.** Escrito en el frame 699, en el 700 ya se lee
+  `start=false`.
+- **La causa** está en `BaseControlManager::UpdateInputState()`:
+
+      device->ClearState();          // nos deja el mando en vacío
+      device->SetStateFromInput();   // teclado/raton reales: nada
+      ...providers...                // IInputProvider: ninguno
+      _emu->ProcessEvent(EventType::InputPolled, _cpuType);   // ← AQUÍ
+      ...recorder...
+
+  Todo lo que se escribe en `endFrame` lo borra ese refresco **antes** de que
+  el juego lea el joypad. Prueba dura: con `start` mantenido del 700 al 1400
+  escrito en `endFrame`, la pantalla hacía **exactamente lo mismo que sin
+  mando ninguno** (`spc_sin_mando.lua` vs `spc_prueba_start.lua`).
+- **Arreglo**: escribir dentro del callback de `emu.eventType.inputPolled`.
+  Leído de vuelta `true` en el mismo instante, y en la captura del frame 849
+  **ya está el menú** (`Exhibition / Tournament / Option`, cursor en
+  Exhibition), cuando sin eso los PNG se quedaban en el título.
+  (`spc_prueba_poll.lua`; el tam del PNG sirve de aviso: 9874 = título,
+  10706 = menú.)
+
+### 11.5 El modo atracción está mudo (medido, no supuesto)
+
+- `spc_clasifica.py` sobre 29 wavs convertidos: **28 en silencio digital**
+  (`-inf dBFS`); solo `cancion_0029` suena (`-22,9 dBFS`, 7 de 38 s).
+- 36 wavs de la primera corrida de `spc_partido`: todos con ráfagas de 3-8 s
+  sobre 33 → **efectos**, no música sostenida (música daría 33/33).
+- `spc_mira_sonido.lua`: en 1 minuto, `ENVX` a cero en **60 de 61** muestras;
+  además 236.131 escrituras a `$2140` en 6 frames (valores +5, o sea el bucle
+  de espera del driver).
+- Segunda corrida de `spc_partido`, durante el partido de la demo: `ENVX=0`
+  salvo la voz 6 (frames 2000, 4000, 4400, 5200) y la 5 (5600) con valor 127;
+  el `PC` clavado en `$087F-$0881` (bucle de reposo), `KON=$00`,
+  `MVOL=96/96`. Eso es **efectos sueltos, sin música**.
+
+**Caveat honesto:** en esa última medición el mando aún no llegaba (se
+escribía en `endFrame`), así que lo medido fue la **demostración automática**,
+no una partida nuestra. El vuelco se repite con `inputPolled` antes de sacar
+ninguna conclusión sobre la música de partido.
+
+### 11.6 La secuencia de arranque, medida con capturas
+
+`emu.takeScreenshot()` → bytes PNG → fichero `wb`:
+
+| Frame | Pantalla | PNG |
+|---|---|---|
+| 59 | logo Namco | 4208 B |
+| 509 | título | 9579 B |
+| 789 | título con «PRESS START BUTTON» | 9874 B |
+| 1149-1349 | negro (transición) | 247 B |
+| 1399 | pantalla nueva | 6798 B |
+| 1499 | cancha | 10445 B |
+| 1699 | marcador **STEVE MARK vs PETER CAROL** | 4015 B |
+| 2099, 4599 | rally con 4 jugadores | ~4500 B |
+
+La secuencia es la **misma con y sin mando** mientras la escritura vaya en
+`endFrame`: el modo atracción arranca solo y avanza por reloj.
+
+### 11.7 Qué hay volcado hasta ahora
+
+- 30 `.spc` (`spc_saca`, 180 s de vuelco) → 29 convertidos.
+- 40 `.spc` (`spc_partido`, 1ª corrida, mando roto) → 36 convertidos
+  (`01_f00000`, `04_f00290`, `24_f00696`, `27_f01413` fallan).
+- 55 `.spc` (`spc_partido`, 2ª corrida) → conversion y clasificación pendientes.
+- **Ningún wav llevado todavía a `smash-tennis-godot/assets/audio/`.**
+
 ## Pendiente
+
+- **Audio (PENDIENTE, y ya con el camino abierto):** falta lo último, que es
+  el producto: convertir y clasificar los `.spc` de `spc_partido`, quedarse con
+  las pistas sonoras distintas y llevarlas a
+  `smash-tennis-godot/assets/audio/` ordenadas por carpetas. **Antes hay que
+  navegar hasta un partido de verdad** (ver 11.4): el mando solo llega si se
+  escribe dentro de `inputPolled`, y la primera prueba ya salta al menú
+  `Exhibition / Tournament / Option`. Todo lo vuelcado hasta ahora es de la
+  demostración automática, que está muda (ver 11.5).
+- **Mando (MEDIDO, ver 11.4):** queda por saber qué pide el menú después de
+  `Exhibition` (¿selección de personajes, de pista, de dificultad?) y en qué
+  frame cae el partido; con `emu.setInput` dentro de `inputPolled` y capturas
+  de 100 frames se resuelve sin suponer nada.
 
 - **Física de la pelota (RESUELTO EN PARTE — ver 8.5):** se aplicó
   `shots.ESCALA_VZ_ROM = 0,75` sobre `VZ_POR_GOLPE`, que baja la mediana de 34 a
