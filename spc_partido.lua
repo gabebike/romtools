@@ -1,54 +1,84 @@
--- spc_partido.lua - DENTRO DE UN PARTIDO, VOLCAR LA APU DONDE HAY SONIDO.
+-- spc_partido.lua - LLEGAR AL PARTIDO Y VOLCAR LA APU DONDE SUENA
 --
--- POR QUE EXISTE ESTE SCRIPT (y que se ha medido para llegar hasta aqui)
--- =====================================================================
---   1) spc_saca.lua volcaba cada 300 frames a ciegas: 28 de los 30 .spc
---      salian en silencio digital (-inf dBFS), porque el modo atraccion pasa
---      la mayor parte del tiempo mudo.
---   2) spc_mira_sonido.lua midio 1 minuto: ENVX (envolvente real de las 8
---      voces, DSP 0x08+16*v) estuvo a cero en 60 de las 61 muestras.
---   3) spc_pantalla.lua descubrio POR QUE las pulsaciones no hacian nada:
---      emu.setInput("Start") con S mayuscula no hace nada, porque
---      emu.getInput(0) devuelve los nombres en minuscula. Con "start" leido
---      de vuelta = true, el juego avanza: titulo (frame ~500) -> negro de
---      transicion (1300) -> vista de cancha (1500) -> marcador
---      STEVE MARK vs PETER CAROL (1700) -> partido jugando (2099, 4599).
+-- CADENA DE MEDICIONES QUE LLEGA HASTA AQUI (HALLAZGOS 11.4-11.6)
+-- ==============================================================
+--   1) Los nombres del mando son MINUSCULA: emu.getInput(0) devuelve
+--      `a b down l left r right select start up x y`; "Start" se ignora sin
+--      dar error.
+--   2) El estado NO persiste de un frame al siguiente: escrito en el 699, en
+--      el 700 ya es false.  La causa esta en
+--      BaseControlManager::UpdateInputState():
 --
--- Ahora si hay gameplay, y en gameplay hay que haber musica. Se vuelca de
--- dos formas a la vez, porque las dos responden a dudas distintas:
+--          device->ClearState();          // nos deja el mando en vacio
+--          device->SetStateFromInput();   // teclado real: nada
+--          _emu->ProcessEvent(EventType::InputPolled, _cpuType);  // <- AQUI
 --
---   * CADENCIA FIJA (cada 200 frames): si la musica es continua, estas fotos
---     salen todas sonando y en fases distintas del compas, que es lo que
---     hace falta para juntar la cancion entera.
---   * POR ENVX: si el sonido es escaso y esporadico (efectos), la cadencia
---     fija se la puede saltar y esta lo cogea siempre.
+--      O sea que todo lo que se escribe en `endFrame` lo borra ese refresco
+--      ANTES de que el juego lea el joypad.  Prueba dura: con 'start'
+--      mantenido del 700 al 1400 escrito en endFrame, la pantalla hacia
+--      EXACTAMENTE lo mismo que sin mando (spc_sin_mando.lua).
+--   3) Escribiendo dentro de `emu.eventType.inputPolled` si llega: en el
+--      frame 849 ya sale el menu.  Y la secuencia, vista con capturas en
+--      spc_navega.lua, es esta:
 --
--- Firmas de la API usadas aqui (todas comprobadas, no supuestas):
---   emu.setInput(tabla, puerto [, subport])   <- LuaApi::SetInput, tabla PRIMERO
---   emu.getState()["frameCount"]              <- no hay emu.getFrameCount
---   emu.read(dir, tipo)                       <- SUMAR el indice, o se lee
---                                                siempre la misma direccion
+--          779  menu      Exhibition / Tournament / Option   (cursor en Exhibition)
+--          950  -> 1049 negro
+--          1149 GAME SELECT    "Choose combination"   1P vs Com (arriba)
+--          1299 PLAYER SELECT  "Choose character"     cursor en MIKE
+--          1549 PLAYER SELECT  con MIKE elegido
+--          1849 COURT SELECT   "Select court"         9 pistas
+--
+--      spc_navega se quedo AHI porque dejo de apretar: COURT SELECT seguia
+--      en el frame 2799.  La corrida siguiente llego mas lejos y destapo
+--      OTRA pantalla que nadie habia visto: SET SELECT («Choose how many
+--      sets to play»), 21323 bytes, donde tambien se quedo.  Asi que la
+--      ultima parte de la navegacion es ADAPTATIVA: se mide el tamano del
+--      PNG y se aprieta mientras siga midiendo pantalla de menu; en cuanto
+--      aparece una pantalla de juego se PARA, que un Start ahi lo pausaria.
+--
+-- POR QUE SE VUELCA DE DOS FORMAS
+-- ===============================
+--   * CADENCIA FIJA (cada 200 frames): si la musica es continua, esas fotos
+--     salen todas sonando y en fases distintas del compas, que es lo que hace
+--     falta para juntar la cancion entera.
+--   * POR ENVX: si el sonido es escaso y esporadico, la cadencia fija se la
+--     puede saltar y esta lo cogea siempre (limitada a 25, para no rellenar
+--     las fotos y dejar sin nada a la cadencia).
+--
+-- Ya hay musica medida en los menues: ENVX=127,10,127,123,122,127 en el frame
+-- 1300 (cinco voces a la vez), contra el modo atraccion, que esta mudo
+-- (11.5: 28 de 29 wavs en silencio digital).
+--
+-- Firmas de la API usadas (medidas, no supuestas; ver 11.3):
+--   emu.setInput(tabla, puerto [, subport])   tabla PRIMERA (pila de fin)
+--   emu.addEventCallback(fn, tipo)            callback PRIMERO
+--   emu.getState()["frameCount"]              no hay emu.getFrameCount
+--   emu.read(dir, tipo)                       SUMAR el indice, o se lee
+--                                             siempre la misma direccion (11.2)
+--   emu.takeScreenshot()                      devuelve los bytes PNG
 --
 -- QUE DEJA
 -- ========
 --   partido/*.spc        fotos de la APU, con el frame en el nombre
---   partido/diario.txt   frame, motivo, PC, ENVX, KON y MVOL de cada foto
+--   partido/diario.txt   teclas, frame, motivo, PC, ENVX, KON y MVOL
 --
 -- ARRANQUE (si Mesen2 GUI esta abierto, NO arranca en modo consola):
---   Mesen.exe --testrunner spc_partido.lua "smash.sfc" --timeout=260
+--   Mesen.exe --testrunner spc_partido.lua "smash.sfc" --timeout=700
 
 local carpeta = emu.getScriptDataFolder()
 local diario = carpeta .. "/diario.txt"
 local ruta_spc = carpeta .. "/partido"
 
 local TOTAL = 60           -- maximo de fotos
-local MIN_SEPARACION = 20  -- frames minimos entre una foto y la siguiente
+local MIN_SEPARACION = 30  -- frames minimos entre una foto y la siguiente
+local MAX_POR_ENVX = 25    -- de las 60, como mucho 25 por ENVX
 
 local frames = 0
 local hechos = 0
 local ultimo_vuelco = -9999
 local fijos = 0
 local por_envx = 0
+local capturas = 0
 
 local function ap(s)
   local h = io.open(diario, "a")
@@ -60,9 +90,9 @@ local function ap(s)
   print(s)
 end
 
--- Lee n bytes por memoria. OJO: hay que leer emu.read(actual + i - 1):
+-- Lee n bytes por memoria.  OJO: hay que leer emu.read(actual + i - 1):
 -- sin sumar i se lee la misma direccion mil veces y sale un bloque de bytes
--- repetidos (asi salieron rotos los primeros 24 .spc).
+-- repetidos (asi salieron rotos los primeros 24 .spc, ver 11.2).
 local function lee(dir, n, tipo)
   local partes = {}
   local actual = dir
@@ -81,8 +111,8 @@ local function lee(dir, n, tipo)
 end
 
 -- Cabecera .spc: 33 bytes de firma + 26/26 + 27 (sin etiqueta ID666) + 30,
--- y despues PC,A,X,Y,PSW,SP. Estructura de la wiki "SPC and RSN File Format";
--- los registros salen de emu.getState(), con las claves planas "spc.pc"...
+-- y despues PC,A,X,Y,PSW,SP.  Estructura de la wiki "SPC and RSN File
+-- Format", validada por spc-converter (27 B) y spc-tag (33 B).
 local function cabecera(st)
   local b = {}
   for i = 1, 0x100 do b[i] = 0 end
@@ -139,77 +169,164 @@ local function vuelco(envx, motivo)
     dsp(0x4C), dsp(0x0C), dsp(0x1C)))
 end
 
-local soltado = true
-
-local function pulsa(boton)
-  local t = {}
-  t[boton] = true
-  local ok, err = pcall(function() emu.setInput(t, 0) end)
-  if not ok then
-    ap("setInput fallo: " .. tostring(err))
-    return false
+local function captura(motivo)
+  local f = tonumber(emu.getState()["frameCount"]) or 0
+  local ok, png = pcall(function() return emu.takeScreenshot() end)
+  if not ok or type(png) ~= "string" or #png < 100 then
+    ap("CAPTURA FALLIDA frame " .. f .. ": " .. tostring(png))
+    return
   end
-  local ok2, leido = pcall(function() return emu.getInput(0) end)
-  local estado = "?"
-  if ok2 and type(leido) == "table" then estado = tostring(leido[boton]) end
-  ap("PULSA '" .. boton .. "' frame=" ..
-      (tonumber(emu.getState()["frameCount"]) or 0) ..
-      " leido de vuelta=" .. estado)
-  return estado == "true"
+  capturas = capturas + 1
+  local nombre = string.format("%s/%03d_f%05d.png", carpeta, capturas, f)
+  local h = io.open(nombre, "wb")
+  if h then
+    h:write(png)
+    h:close()
+    ap(string.format("CAPTURA %02d frame=%d %d bytes (%s)", capturas, f, #png, motivo))
+  end
 end
 
-local function suelta()
+-- Secuencia medida en spc_navega.lua.  Cada pulsacion dura 20 frames y
+-- ENTRE ellas se suelta expressamente, para que el juego vea un flanco de
+-- subida y no un boton pegado.
+--
+-- Pantallas y el tamano de su PNG, MEDIDO en las corridas anteriores (no
+-- supuesto).  Es el unico criterio que hay para saber donde se esta cuando
+-- dentro del propio script no se puede mirar la imagen:
+--
+--   10706  menu del titulo    Exhibition / Tournament / Option
+--   22695  GAME SELECT        "Choose combination"
+--   23415/23417  PLAYER SELECT "Choose character"  (necesita DOS Start)
+--   23874  COURT SELECT       "Select court"         9 pistas
+--   21323  SET SELECT         "Choose how many sets" 1/3/5 SET MATCH
+--     746  negro de transicion
+--   10445/4015  cancha y marcador de la demostracion (NO son menus)
+--
+-- Y ahi salio el fallo de la ultima corrida: COURT SELECT no es la ultima
+-- pantalla, hay un SET SELECT detras (el frame 3199 seguia ahi), asi que todos
+-- los vuelcos de esa corrida siguieron siendo musica de menu.  Regla nueva,
+-- derivada de la tabla:  >= 20000 es menu y se aprieta;  3000..19999 es una
+-- pantalla de juego (cancha) y se PARA, porque un Start ahi pausaria el
+-- partido;  <= 3000 es negro de transicion y no se hace nada (solo se espera).
+local pulsaciones = {
+  { 700, 720, "titulo -> menu" },
+  { 950, 970, "Exhibition" },
+  { 1200, 1220, "GAME SELECT: 1P vs Com" },
+  { 1500, 1520, "PLAYER SELECT 1: MIKE" },
+  { 1900, 1920, "PLAYER SELECT 2: confirmar" },
+}
+
+local capturar = { 780, 1150, 1350, 1650, 2050, 2350, 2650, 2950, 3300, 4000, 5200, 6600 }
+
+-- Adaptativo: franjas para apretar mientras la pantalla siga siendo de menu.
+-- Tope de 10 por si la regla se equivoca alguna vez.
+local ADAPTA_DESDE, ADAPTA_HASTA, ADAPTA_PASO = 2150, 6050, 150
+local ADAPTA_TOPE = 10
+local adaptas = 0
+local adaptado = false
+
+local PRIMER_FIJO = 3200
+local PASO_FIJO = 200
+local ULTIMO_FIJO = 10400
+local ventana_adapta = nil
+
+local function en_encuesta()
+  for _, p in ipairs(pulsaciones) do
+    if frames >= p[1] and frames <= p[2] then
+      pcall(function() emu.setInput({ ["start"] = true }, 0) end)
+      if frames == p[1] then
+        ap("PULSA start  frame=" .. (tonumber(emu.getState()["frameCount"]) or 0) ..
+            "  motivo=" .. p[3])
+      end
+      return
+    end
+  end
+  if ventana_adapta and frames >= ventana_adapta[1] and frames <= ventana_adapta[2] then
+    pcall(function() emu.setInput({ ["start"] = true }, 0) end)
+    if frames == ventana_adapta[1] then
+      ap("PULSA start  frame=" .. (tonumber(emu.getState()["frameCount"]) or 0) ..
+          "  motivo=adaptativo, la pantalla sigue siendo de menu")
+    end
+    return
+  end
   pcall(function() emu.setInput({}, 0) end)
 end
 
--- Los mismos Start que en spc_pantalla.lua, que es el unico recorrido que se
--- ha VISTO llegar al partido (capturas 004-006: negro 1300, cancha 1500,
--- marcador 1700). Titulo -> menu -> partido.
-local marcas_start = { 600, 800, 1000, 1200, 1400, 1600 }
+emu.addEventCallback(en_encuesta, emu.eventType.inputPolled)
 
--- Cadencia fija a partir de que el partido ya esta en marcha
-local PRIMER_FIJO = 1800
-local PASO_FIJO = 200
-local ULTIMO_FIJO = 6600
+-- Mide la pantalla cada ADAPTA_PASO frames y aprieta start mientras sea de
+-- menu (>= 20000 bytes).  Los umbrales no se inventan: salen de la tabla de
+-- tamaños medidos de arriba.  En cuanto aparece una pantalla de juego
+-- (3000..19999, la cancha) se deja de apretar para no pausar el partido, y un
+-- negro de transicion (<= 3000) solo se espera, no corta la navegacion.
+local function adaptativo()
+  if adaptado or frames < ADAPTA_DESDE or frames > ADAPTA_HASTA then return end
+  if (frames - ADAPTA_DESDE) % ADAPTA_PASO ~= 0 then return end
+
+  local f = tonumber(emu.getState()["frameCount"]) or 0
+  local ok, png = pcall(function() return emu.takeScreenshot() end)
+  if not ok or type(png) ~= "string" then
+    ap("adaptativo: captura fallida frame " .. f .. ": " .. tostring(png))
+    return
+  end
+  local tam = #png
+
+  if tam >= 20000 then
+    if adaptas >= ADAPTA_TOPE then
+      adaptado = true
+      ventana_adapta = nil
+      ap("adaptativo: tope de " .. ADAPTA_TOPE .. " pulsaciones -> se para")
+      return
+    end
+    adaptas = adaptas + 1
+    ventana_adapta = { frames + 1, frames + 21 }
+    ap(string.format(
+      "adaptativo frame=%d tam=%d (>=20000, menu) -> aprieta (%d de %d)",
+      f, tam, adaptas, ADAPTA_TOPE))
+  elseif tam >= 3000 then
+    adaptado = true
+    ventana_adapta = nil
+    ap(string.format(
+      "adaptativo frame=%d tam=%d (3000..19999, pantalla de juego) -> SE PARA", f, tam))
+  else
+    ap(string.format("adaptativo frame=%d tam=%d (negro) -> se espera", f, tam))
+  end
+end
 
 local function por_frame()
   frames = frames + 1
   local f = tonumber(emu.getState()["frameCount"]) or 0
 
-  for _, m in ipairs(marcas_start) do
-    if frames == m then pulsa("start"); soltado = false end
+  for _, m in ipairs(capturar) do
+    if frames == m then captura("frame " .. m) end
   end
-  if not soltado then
-    for _, m in ipairs(marcas_start) do
-      if frames == m + 10 then suelta(); soltado = true end
-    end
-  end
+
+  adaptativo()
 
   local envx, sonando = envx_actual()
   local desde_ultimo = frames - ultimo_vuelco
 
-  -- 1) cadencia fija, sin pedir permiso a ENVX
+  -- Antes de PRIMER_FIJO no se vuelca nada: es el titulo y los menus, y ya
+  -- estan volcados en la corrida anterior (60 fotos).  Aquí lo que interesa es
+  -- el partido.
   if f >= PRIMER_FIJO and f <= ULTIMO_FIJO
       and (f - PRIMER_FIJO) % PASO_FIJO == 0
       and desde_ultimo >= MIN_SEPARACION and hechos < TOTAL then
     ultimo_vuelco = frames
     fijos = fijos + 1
     vuelco(envx, "cada200")
-  -- 2) y ademas, cualquier frame con envolvente (limitado: si no, rellenaria
-  --    las 60 fotos en los primeros segundos y dejaria sin fotos a la
-  --    cadencia fija de mas adelante)
-  elseif sonando and por_envx < 30
+  elseif f >= PRIMER_FIJO and sonando and por_envx < MAX_POR_ENVX
       and desde_ultimo >= MIN_SEPARACION and hechos < TOTAL then
     ultimo_vuelco = frames
     por_envx = por_envx + 1
     vuelco(envx, "envx")
   end
 
-  if frames == 7200 then
+  if frames == 10700 then
     ap("")
     ap(string.format(
-      "RESUMEN: %d frames, %d fotos (%d por cadencia, %d por envx)",
-      f, hechos, fijos, por_envx))
+      "RESUMEN: %d frames, %d fotos (%d por cadencia, %d por envx), %d capturas, %d pulsaciones adaptativas",
+      f, hechos, fijos, por_envx, capturas, adaptas))
   end
 end
 

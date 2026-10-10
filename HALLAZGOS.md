@@ -180,6 +180,14 @@ pares LE: `8DB5 8DD5 8DF5 8E15 ...`).
 | `spc_prueba_start.lua` / `spc_prueba_puertos.lua` | Persistencia y puertos del `setInput` (11.4) |
 | `spc_prueba_poll.lua` | **`inputPolled`: el único instante en que `setInput` llega al juego** (11.4) |
 | `spc_partido.lua` | Vuelco por `ENVX` + cadencia fija, dentro de un partido (11.5) |
+| `spc_navega.lua` | Cadena de menús con capturas para **ver** en qué pantalla se está (11.8) |
+| `spc_sirve.lua` | 37 pulsaciones de A/B/X/Y dentro del partido 1P vs Com (11.9) |
+| `spc_comvscom.lua` | Partido **Com vs Com**: se juega solo y por fin es medible (11.9) |
+| `spc_menus.lua` | Se demora 350 frames en cada menú y los vuelca mientras suenan (11.10) |
+| `spc_segmenta.py` | Corta cada wav en los trozos que **suenan** y agrupa esos trozos, no los wavs |
+| `spc_corta.py` | Recorta el silencio de los bordes: deja solo lo que se entrega (11.12) |
+| `spc_perfil.py` | Barras de energía por décima de segundo: impacto con cola vs. sostenido |
+| `spc_coteja.py` | Correlación con desfase: ¿dos recortes son el mismo sonido? (11.11) |
 
 ## Desensamblador: bugs encontrados y corregidos
 
@@ -1351,23 +1359,142 @@ La secuencia es la **misma con y sin mando** mientras la escritura vaya en
 - 30 `.spc` (`spc_saca`, 180 s de vuelco) → 29 convertidos.
 - 40 `.spc` (`spc_partido`, 1ª corrida, mando roto) → 36 convertidos
   (`01_f00000`, `04_f00290`, `24_f00696`, `27_f01413` fallan).
-- 55 `.spc` (`spc_partido`, 2ª corrida) → conversion y clasificación pendientes.
-- **Ningún wav llevado todavía a `smash-tennis-godot/assets/audio/`.**
+- 55 `.spc` (`spc_partido`, 2ª corrida) → se borraron al empezar la 3ª, que
+  repetía lo mismo; en su lugar salieron `spc_menus` (34) y `spc_comvscom` (58).
+- **Los 8 wav que sí valen ya están entregados** en
+  `smash-tennis-godot/assets/audio/` (11.12): música de menú, 4 jingles y
+  3 efectos. Todo lo demás era silencio digital.
+
+### 11.8 Del mando a un partido real: la navegación medida por tamaños de PNG
+
+El mando funcionaba (11.4) pero nadie sabía **cuántas pantallas** había entre
+el título y el partido ni en qué frame caía. Mirarlas costó tres corridas, y
+lo que se descubrió es que **hay más pantallas de las que se veían**:
+
+| frame | pantalla | bytes del PNG |
+|---|---|---|
+| 779 | menú del título (Exhibition / Tournament / Option) | 10706 |
+| 1149 | **GAME SELECT** «Choose combination» | 22695 |
+| 1299 | **PLAYER SELECT** «Choose character» | 23415 / 23417 |
+| 2049 | **COURT SELECT** «Select court» | 23874 |
+| 2299 | **SET SELECT** «Choose how many sets» 1/3/5 | 21323 |
+| 2349 | negro de transición | 746 / 247 |
+| 2599 | cortinilla de entrada | 4127 / 6001 |
+| 3049 | pista con el aviso «FINAL SET» | 3223 |
+| 3299+ | partido en marcha | 2815 / 2915 |
+
+Detrás de cada Start hay otra pantalla más: `spc_navega` se quedó en COURT
+SELECT (frame 2799) y `spc_partido` en SET SELECT (frame 3199). **Los dos
+habían vuelcado solo música de menú creyendo que era de partido.**
+
+La regla que resuelve el problema sin contar pantallas es **medir el tamaño
+del PNG**, que es lo único que el script puede medir dentro del emulador:
+
+    >= 20000 bytes   es un menú: se aprieta Start
+    3000..19999      es una pantalla de juego: se PARA (un Start ahí pausaría)
+    <= 3000          es negro: se espera, no corta la navegación
+
+Con 150 frames entre pulsación y pulsación se pasa de largo; con **350** se
+demora en cada menú y da tiempo a volcarlo (`spc_menus`).
+
+### 11.9 El partido 1P vs Com NO arranca, y no es el mando
+
+Medido, y descartadas las hipótesis una a una:
+
+- El mando **sí** llega (los menús responden con `inputPolled`, 11.4).
+- `spc_sirve` mandó **37 pulsaciones** de A, B, X e Y dentro del partido
+  (frames 2750-6350, cada 100 frames): nada cambió.
+- Las capturas de los frames **3299, 3999 y 5199 son idénticas byte a byte**
+  (MD5 `FE54B590916A`) y solo cambia la del 6599.
+- `ENVX = 0` en los **37 vuelcos** entre el 3200 y el 10400, con el PC del
+  driver clavado en `$087C-$0881` y `KON = $00`.
+
+O sea: la pantalla muestra a los cuatro jugadores esperando y el juego **no
+reacciona a nada**. Queda sin resolver por qué (¿espera el saque de una forma
+concreta?, ¿espera a otro jugador?). **No hace falta resolverlo**: con
+`spc_comvscom`, eligiendo la tercera opción de GAME SELECT (**Com vs Com**),
+el partido se juega solo y es medible — captura del frame 3399 con el
+marcador **15-0** en punto y la del 5199 con el aviso **BREAK POINT**.
+
+### 11.10 EN EL JUEGO NO HAY MÚSICA CONTINUA (medido en tres frentes)
+
+1. **Vuelcos**: 58 fotos de la APU entre los frames 3200 y 9800 de un
+   partido Com vs Com → 56 convertidas; **43 en silencio digital**
+   (`-114,9 dBFS`) y 14 con entre 1,4 y 2,9 s de sonido.
+2. **Línea de tiempo**: `ENVX` muestreado **cada 120 frames hasta el frame
+   51480** (o sea, varios minutos de partido): 107 de 412 muestras con algo,
+   casi siempre una sola voz (`0,0,0,0,0,0,127,0`), nunca un tema sostenido.
+3. **Perfil**: `spc_perfil` sobre los recortes — `efecto_f06800` es un
+   impacto único con cola exponencial (-14,7 → -70,7 dB en 2,9 s) y
+   `efecto_f07600` un sonido sostenido 1,4 s con corte seco. Ninguno es un
+   tema con compás.
+
+**Sí hay música continua, pero solo en los menús**: 17 vuelcos entre los
+frames 1100 y 3100 agrupan en **una sola pista** (`spc_clasifica`, umbral
+0,06) que suena los **33 de 33 segundos** a `-16,8 dBFS`.
+
+### 11.11 Cuatro jingles y tres efectos: comprobado por correlación
+
+`spc_coteja.py` correlaciona dos recortes barriendo desfases de -4 a +4 s.
+Antes de meter duplicados en `assets/audio`, el criterio es este:
+
+| par | correlación | veredicto |
+|---|---|---|
+| `f00352` vs su vuelco consecutivo `f00372` | **+0,987** | **mismo sonido** (así se valida la herramienta) |
+| `f01371` vs `f03400` | +0,053 | distintos |
+| `f00352` vs `f03400` | +0,064 | distintos |
+| `f01371` vs `f00352` | +0,090 | distintos |
+| `cancion_0029` vs los tres anteriores | +0,044 … +0,072 | distintos |
+| `f06800` vs `f07600` | +0,030 | distintos |
+| `f06800` vs `f08200` | +0,029 | distintos |
+| `f07600` vs `f08200` | +0,055 | distintos |
+
+Y el detalle que obliga a hacerlo: un mismo evento se vuelca N veces con la
+cola un poco más corta cada vez (7,3 → 7,0 → 6,2 → 5,2 → 4,8 …), y esas colas
+tienen huellas distintas. Sin `spc_coteja` se entregan copias.
+
+### 11.12 Qué se ha entregado
+
+8 WAV, **8,22 MB**, 32000 Hz estéreo 16 bits (el muestreo del SNES, sin
+remuestrear), recortados al trozo que suena con `spc_corta.py` (73 escritos,
+49 descartados por estar en silencio, 0 errores):
+
+| dónde | qué |
+|---|---|
+| `assets/audio/musica/menus.wav` | 33,0 s, la música continua de los menús |
+| `assets/audio/jingles/jingle_f00352.wav` | 7,0 s, entre el logo Namco (59) y el título (509) |
+| `assets/audio/jingles/jingle_f01371.wav` | 7,3 s, modo atracción, pantalla negra antes de la cancha |
+| `assets/audio/jingles/jingle_f03400.wav` | 6,5 s, después de SET SELECT en nuestra partida |
+| `assets/audio/jingles/jingle_saca29.wav` | 6,8 s, vuelco 29 de `spc_saca` |
+| `assets/audio/efectos/efecto_f06800.wav` | 2,9 s, impacto con cola |
+| `assets/audio/efectos/efecto_f07600.wav` | 1,6 s, sostenido |
+| `assets/audio/efectos/efecto_f08200.wav` | 2,4 s |
+| `assets/audio/LEEME.md` | de dónde sale cada uno y con qué se midió que son distintos |
+
+**Los nombres llevan el frame, no el significado**: aquí nadie ha oído nada.
+Identificar qué es cada cosa (¿aplauso, silbato, jingle de punto?) queda
+pendiente de escucharlo. Con el .exe o con Godot se puede reproducir cualquiera
+de los ocho tal cual está.
+
+Puertas tras la entrega: los 8 WAV **importados** (8 `.import` generados),
+`verificar.gd` **24/24** (diferencia 0,0), `comparar_godot.py` 0,
+`error_grada.py 0 223` → 0 y `cancha_100.py` → **100,000 % (54905/54905),
+0 px mal**.
 
 ## Pendiente
 
-- **Audio (PENDIENTE, y ya con el camino abierto):** falta lo último, que es
-  el producto: convertir y clasificar los `.spc` de `spc_partido`, quedarse con
-  las pistas sonoras distintas y llevarlas a
-  `smash-tennis-godot/assets/audio/` ordenadas por carpetas. **Antes hay que
-  navegar hasta un partido de verdad** (ver 11.4): el mando solo llega si se
-  escribe dentro de `inputPolled`, y la primera prueba ya salta al menú
-  `Exhibition / Tournament / Option`. Todo lo vuelcado hasta ahora es de la
-  demostración automática, que está muda (ver 11.5).
-- **Mando (MEDIDO, ver 11.4):** queda por saber qué pide el menú después de
-  `Exhibition` (¿selección de personajes, de pista, de dificultad?) y en qué
-  frame cae el partido; con `emu.setInput` dentro de `inputPolled` y capturas
-  de 100 frames se resuelve sin suponer nada.
+- ~~**Audio**~~ **RESUELTO en lo esencial (ver 11.12):** 8 WAV en
+  `smash-tennis-godot/assets/audio/` (música de menú, 4 jingles, 3 efectos),
+  32000 Hz estéreo, recortados, importados y con las puertas en verde.
+  **Queda:** identificar qué es cada cosa escuchándolo (aquí nadie ha oído
+  nada: los nombres llevan el frame), mirar si otros modos (Torneo) tienen
+  música propia y por qué `cancion_0029` solo suena una vez en 180 s.
+- **Mando (RESUELTO, ver 11.4 y 11.8):** ya se sabe qué hay detrás de
+  `Exhibition`: GAME SELECT → PLAYER SELECT (dos Start) → COURT SELECT →
+  SET SELECT → cortinilla → partido, y se localiza por el **tamaño del PNG**,
+  sin contar pantallas.  **Queda:** por qué el partido 1P vs Com no arranca
+  a pesar de recibir 37 pulsaciones (11.9) — no bloquea nada, porque Com vs
+  Com sí se juega y sí se mide.
 
 - **Física de la pelota (RESUELTO EN PARTE — ver 8.5):** se aplicó
   `shots.ESCALA_VZ_ROM = 0,75` sobre `VZ_POR_GOLPE`, que baja la mediana de 34 a
