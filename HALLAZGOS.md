@@ -1664,3 +1664,22 @@ fondos planos).
     error_grada.py 0 223             1182 px mal (2,1 %), la cifra documentada
     cancha_100.py                    100,000 %  (0 px mal)
     test.py (smash-tennis-py)        TODO CORRECTO
+
+### 12.7 Resultado de `pruebas_capas.lua` (ejecutado)
+
+Sobre la pantalla de titulo, saturando cada supuesto mapa con una entrada fija
+cuyo tile es casi transparente y escribiendo ese tile en el chr indicado:
+
+    BG1 escala x1 (mapa 0x4800, chr 0x5400)   434 px  (= el parpadeo: SIN EFECTO)
+    BG1 escala x2 (mapa 0x9000, chr 0x5400) 34778 px  (60,6 %) -> PANTALLA ENTERA A NEGRO
+    BG2/BG3/BG4, ambas escalas                0-434 px (SIN EFECTO)
+
+Y renderizando 0x9000 como si fuera el mapa (32 y 64 de ancho, con chr 0x5000
+y 0x0000): **ruido puro** en las cuatro combinaciones.
+
+Lectura honesta: escribir en 0x9000 desvanece la capa visible entera, que es
+el comportamiento de una region de **CHR** de esa capa (no de un mapa), y
+ninguna direccion de mapa probada (0x3000, 0x4800, 0x6C00, 0x9000) se lee como
+un mapa con las unidades de getState().  Queda pendiente decidir la direccion
+del mapa por otra via (por ejemplo, escribir entradas con un tile NO
+transparente y ver en que posiciones aparece su color).
