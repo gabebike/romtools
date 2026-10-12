@@ -1578,3 +1578,89 @@ Puertas tras la entrega: los 8 WAV **importados** (8 `.import` generados),
   sirve de REA aquí es su lado de documentos/páginas/runtimes, no el de
   binarios.  El MCP `rea` se registró a mitad de sesión: **hay que reiniciar
   OpenCode** para que aparezcan sus herramientas.
+
+
+## 12. Las nueve pistas: volcado completo, reconstruccion de fondos BLOQUEADA
+
+### 12.1 Volcado completo (9 de 9)
+
+`volcar_pistas.ps1 0..8` completo: cada pista `p<k>` tiene dos series de VRAM
+(65536 B), `cgram_k<k>.bin` (512), `oam_k<k>.bin` (544), `ppu_k<k>.txt` y tres
+capturas (`k<k>_01` = COURT SELECT 512x448, `k<k>_02` y `k<k>_03` = partido
+256x224).  ~340 s por pista, en `K:\Documents\Mesen2\LuaScriptData\spc_pistas\`.
+
+### 12.2 Tipos de memoria de Mesen2: medidos, no supuestos
+
+`tipos_memoria.lua` enumera los tipos 0..31 con su tamano y sus primeros bytes:
+
+    0 = 16 MB (espejo del bus de CPU)   14 = 1 MB   (ROM: 0 bytes cambian)
+    15 = 128 KB (WRAM)                  18 = 544    (OAM)
+    19 = 512   (CGRAM)                  22 = 64     23 = 128
+    1, 17, 20 y 21 = 64 KB  (CUATRO, no uno)
+
+Cual de los cuatro es la VRAM se decidio **escribiendo** (`tipovram2.lua`):
+sobre la pantalla de titulo, se rellena con 0xFF la direccion del tilemap de
+BG1 (0x4800) en cada candidato y se captura antes/despues, con un ensayo en
+blanco por cada uno para restar el parpadeo de "PRESS START BUTTON":
+
+    ensayo en blanco   434 px cambiados (el parpadeo)
+    tipo 1             434 px   (igual que el blanco: NO es VRAM escribible)
+    tipo 17              0 px
+    tipo 20            434 px
+    tipo 21         34778 px (60,6 %)  -> TIPO 21 = VRAM
+
+Y que el tipo 1 es la MISMA memoria que el 21 (`tipovram3.lua`): volcados de
+ambos en el mismo frame difieren en **10 de 65536 bytes**, y escribir en el 21
+cambia tambien el 1.  El 1 es un alias de solo lectura; volcar con el 1 (lo que
+hizo `spc_pistas.lua`) es valido.  Los registros del PPU leidos del bus de CPU
+($2105..$2133) devuelven 0: son de solo escritura y no se pueden leer desde
+`emu.read`.
+
+### 12.3 El volcado esta bien
+
+- Las dos series de VRAM del p1 difieren en **3 bytes** (0x0018..0x0020, el
+  buffer de lectura del PPU): el volcado es exacto.
+- CGRAM correcta: el **79,5 %** de los pixeles de la captura de referencia
+  (`Example/pantalla6_f8.png`) y el 73,7 % del p1 son colores exactos de la
+  CGRAM, con el redondeo BGR555->RGB (con truncado solo el 7,3 %).
+
+### 12.4 La reconstruccion NO casa: 1-2 %, causa sin determinar
+
+Medido y descartado, uno por uno:
+
+- layout del mapa (lineal, bloques por fila, bloques por columna), scroll
+  +-16 px, direccion de mapa y de tiles a x1 y a x2 (las cuatro combinaciones),
+  bytes cambiados de sitio (swap), mapa 32x32 forzado: **nada pasa del 2,5 %**.
+- BG1, BG2 y BG3 por separado con sus registros: **1,6-2,5 %**.
+- composicion BG1+BG2+BG3 con las cinco variantes de color math (nada, suma,
+  suma+media, resta, resta+media) y con BG3 arriba/abajo: **empeora** (4,1 %).
+- la misma prueba contra la **pantalla de titulo** (scroll 0, sin color math,
+  banco de pruebas `titul.lua`): **1,7 %** y las capas salen en **ruido puro**,
+  asi que el fallo es de interpretacion, no de la pista elegida.
+- el mapa de BG1 **no esta donde dice getState()**: rellenar 0x4800 con una
+  entrada fija no cambia ni un pixel, aunque corromper 256 bytes ahi si cambia
+  el cielo (esas bytes son datos de tiles de otra capa, no un mapa).
+
+Tampoco sirvio de nada probar la VRAM "a ciegas": recorriendo todo el volcado
+como si cualquier direccion fuera el tilemap, lo mejor son **8,5 %** (ruido de
+fondos planos).
+
+### 12.5 Banco de pruebas y siguiente paso
+
+- `titul.lua` deja en `LuaScriptData/titul/` la pantalla de titulo con
+  `vram.bin`, `cgram.bin`, `oam.bin`, `ppu.txt` (ya con `colorMathEnabled`,
+  `colorMathAddSubscreen` y `colorMathHalveResult`, que faltaban en
+  `spc_pistas.lua`) y `titulo.png`.
+- `pruebas_capas.lua` esta escrito y balanceado (no ejecutado): para cada capa
+  BG1..BG4 y cada escala (bytes o palabras), escribe un tile solido de color 1
+  y satura el supuesto mapa con esa entrada; la capa que se vea cambiada es la
+  visible y la escala que la cambie es la unidad correcta.
+
+### 12.6 Puertas en verde (2026-10-12)
+
+    luachequeo.py (26 .lua)          TODO CUADRA
+    verificar.gd                     24/24 golpes identicos (tol. 1e-9)
+    comparar_godot.py                97,9 %  (56162/57344)  |  98,8 % sin tramado
+    error_grada.py 0 223             1182 px mal (2,1 %), la cifra documentada
+    cancha_100.py                    100,000 %  (0 px mal)
+    test.py (smash-tennis-py)        TODO CORRECTO
