@@ -1890,3 +1890,72 @@ de posiciones de jugadores entre corridas del clon (la simulacion no es
 determinista frame a frame entre arranques: las cifras de frame completo
 fluctuan decenas de px; la banda, que a frame 400 no tiene jugadores
 encima, dio 0 exacto en las ocho).
+
+
+## 13.7 LA CANCHA CON LA CAMARA MOVIENDO, Y EL SAQUE QUE NADIE DEVOLVIA
+
+Dos fallos que el usuario vio en el primer clip de juego, y los dos se
+arreglaron MIRANDO EL ROM y midiendo, no a ojo.
+
+### A) LA CANCHA PERDIA LA FORMA CON LA CAMARA
+
+Sintoma: en el paneo del arranque la pista se partia en dos a media
+pantalla. Medido con romtools/make_gif.py sobre el clip grabado: el cable
+de la red barria de 103 a fuera de pantalla, pero el corte de tonos se
+quedaba clavado en la fila 118 de PANTALLA todo el arranque.
+
+Causa: CORTE_SUPERFICIE (119), el umbral de color de las lineas y las
+tablas de la valla y de la central estaban en fila de PANTALLA. En el
+original todo eso es del MAPA, y con la camara paneada el mapa entero se
+desplaza: el corte va con la pista.
+
+Prueba desde el emulador (spc_demo3, frames paneados del demo): la pista
+paneada NO pierde la forma (romtools/salida/rom_paneo.png). Y lo que hay
+DEBAJO del fondo lejano no es superficie: en LODGE hay un muro marron con
+arbustos y banderines, y en el templo el torii rojo. Ese arte del mundo
+esta medido pero todavia no exportado al clon; por ahora esa zona se rellena
+del color de la superficie.
+
+Arreglo: el corte de tonos, el color de las lineas, la valla (filas 48-81)
+y los tramos de la central viajan con el paneo. Verificado: en todos los
+frames del clip la resta corte menos cable es constante (16 filas). La
+puerta pixel a paneo 0 NO cambia, porque a paneo 0 el desplazamiento es 0.
+
+### B) EL SAQUE ENTRABA Y NADIE LO DEVOLVIA
+
+Sintoma: CPU contra CPU, y todos los puntos acababan 15-0 o 30-0 por
+"FAULT" seguido.
+
+Medida con la sonda nueva tools/sondea_saque.gd (trayectoria del saque
+frame a frame): el saque entraba SIEMPRE en el cuadro (primer rebote en
+x=-0.33, z=-4.08, dentro de |x|<=4.12 y z en [-6.40, 0], cruzaba la red a
+1.29 m). O sea, el saque estaba bien; el problema era la DEVOLUCION.
+
+La sonda encontro que el receptor se paraba dentro de su propio cuadro y
+la pelota le pasaba por delante: al frame 79 estaba a 1,08 m (alcance
+1,16) pero a 0,52 m de altura, y un frame despues, ya a 0,61 m de altura,
+estaba a 1,46 m, fuera de alcance. La ventana se perdia por centimetros y
+el punto acababa en el segundo rebote, mas alla del fondo (OUT_VANISH, que
+el HUD muestra como "FAULT").
+
+Causa: la funcion intercepcion() predecia el rebote con 0,78 de
+restitucion y 0,86 de friccion, mientras la pelota real (ball.gd, tabla de
+superficies) usa en dura 0,60 y friccion 1,0, o sea que el rebote NO frena
+lo horizontal. El punto de contacto previsto salia ~1,2 m corto y mas alto,
+y el receptor se colocabia detras de por donde pasaba la pelota de verdad.
+
+Arreglo: intercepcion() usa ahora las constantes REALES de la superficie,
+mas el enervado del spin en vuelo, el impulso de topspin en el rebote y el
+recorte de pelota casi muerta, todo igual que ball._resolver_suelo. La
+llamada pasa la superficie del partido.
+
+Resultado medido (sondea_saque.gd, 3 saques): los puntos acaban ya en
+llamadas variadas (TO RIGHT, FAULT, OUT_D) en vez del FAULT uniforme, y
+verificar_partido.gd da 30-15 en 30 s con reparto de saque. La puerta
+pixel a paneo 0 sigue en 97,9% (56.157/57.344): la diferencia contra el
+98,0% anterior es ruido de posiciones de jugadores, porque la IA ahora se
+mueve distinto.
+
+Sonda nueva: tools/sondea_saque.gd, que imprime golpe, cruce de red,
+rebote, la llamada del arbitro y frame a frame lo que ve el receptor
+(las cinco compuertas: volley, en_mi_campo, viene, altura, alcance).
