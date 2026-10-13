@@ -48,6 +48,32 @@ que debajo sigue pintando el rect plano (+ el tramado, en la noche).  Asi:
 
 SALIDA: smash-tennis-godot/assets/fondos/fondo_<backdrop>.png, 256x46 RGBA.
 
+LA BANDA DE LA RED
+==================
+Ademas de la grada se exporta banda_<backdrop>.png, 256x16 RGBA OPACA, con
+las filas 103..118 de la comp: la banda de la red entera (cable, damero,
+puestos, barras, correa, teal) tal como la pinta el ROM.  El clon la dibuja
+EN VEZ de su red procedural en las ocho pistas de exhibicion, por dos motivos
+medidos:
+
+  * la red tiene arte propio por pista (los ocho pares de colores de la tabla
+    RED de court_view.gd), y LODGE ademas franjas de luz que el color math
+    genera mezclando con BG2: 737 px de la banda salian mal en estadio con la
+    paleta correcta, y esas franjas no son periodicas (medido: son bloques
+    irregulares que viajan CON la pista, BG2 panea con BG1 en el log
+    m7scroll.txt);
+  * quedan pequenos residuos por pista (pies de teal en resort, gris de
+    barras en playa, parches de moteado en x247-249) que la imagen trae
+    exactos.
+
+La franja se dibuja con (dx, dy) = (-1, 0) respecto de la camara, porque las
+comps estan +1 px en x respecto del frame de la demo (medido: cable x10-245
+en exhibicion, x9-244 en la demo) y la geometria del clon es la de la demo.
+
+LA NOCHE NO LLEVA BANDA: su comp existe (spc_demo) pero sus puertas de
+render estan calibradas contra orig400 y la red procedural ya da 0 px mal;
+se queda en procedural para no tocar lo validado.
+
 USO:
     python exporta_fondos.py            (usa lo que haya en disco)
 """
@@ -78,6 +104,10 @@ TRAMADO = {"noche": (66, 82, 99)}
 ## Filas de grada: 0..45.  La fila 46 es la primera del cesped lejano
 ## (y_far = 46 a paneo 0, medido en orig400.png).
 FILAS = 46
+
+## Filas de la banda de la red: 103 (cable) a 118 (teal), 16 filas.  Medido
+## en orig400.png y verificado en las comps de las ocho pistas de exhibicion.
+FILA_RED = (103, 119)
 
 
 def dom(a: np.ndarray, y0: int, y1: int, n: int = 3):
@@ -111,7 +141,8 @@ def main() -> int:
     print("fila 46 = primera de cancha (y_far=46 a paneo 0)\n")
     hechos = []
 
-    def procesa(nombre: str, k: int, carpeta: Path, cap_prefijo: str):
+    def procesa(nombre: str, k: int, carpeta: Path, cap_prefijo: str,
+                exportar_banda: bool = False):
         a, cap = cargar(k, carpeta)
         if a is None:
             print(f"{nombre}: SIN comp (comp_k{k}.png no existe), se omite")
@@ -144,6 +175,19 @@ def main() -> int:
         print(f"    -> {salida.name}: {opacos}/{grada.size // 3 * 1} px opacos"
               f"  ({100.0 * opacos / mascara.size:.1f} %)")
 
+        # --- LA BANDA DE LA RED, filas 103..118, RGBA opaca (sin transparencia:
+        # en esa franja el clon NO pinta nada por su cuenta, pinta la imagen
+        # entera).  Solo para las pistas de exhibicion: la noche se queda en
+        # red procedural, que ya esta validada a 0 px mal.
+        if exportar_banda:
+            banda = a[FILA_RED[0]:FILA_RED[1]]
+            rgba_b = np.dstack([banda.astype(np.uint8),
+                                np.full(banda.shape[:2], 255, np.uint8)])
+            salida_b = RUTA_SALIDA / f"banda_{nombre}.png"
+            Image.fromarray(rgba_b, "RGBA").save(salida_b)
+            print(f"    -> {salida_b.name}: banda {banda.shape[0]} filas"
+                  f" x {banda.shape[1]} px, opaca")
+
         # --- diagnostico contra la captura del emulador (filas 0-45)
         if cap is not None:
             finales = np.where(mascara[:, :, None],
@@ -158,7 +202,7 @@ def main() -> int:
         hechos.append(nombre)
 
     for k, nombre in sorted(MAPEO.items()):
-        procesa(nombre, k, RUTA_PISTAS, "k")
+        procesa(nombre, k, RUTA_PISTAS, "k", exportar_banda=True)
 
     # la noche, de spc_demo (si pista_reconstruye ya corrio)
     if (RUTA_DEMO / "comp_k0.png").exists():

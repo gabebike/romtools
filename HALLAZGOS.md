@@ -1806,8 +1806,8 @@ Validado contra las comps del ROM (filas 0-19 sin jugador de lejos):
   (90,132,115) y (107,156,132) en parches); el clon la pinta plana con el
   color dominante. Es la misma clase de limitacion que el tramado de la
   noche, medida pero no modelada fuera de ella.
-- El color de la RED varia por pista: en LODGE el ROM la pinta verde y el
-  clon la deja azul noche.  Queda medir las nueve.
+- El color de la RED varia por pista: RESUELTO en §13.6 (paleta medida por
+  pista y, ademas, banda de red por imagen en las ocho de exhibicion).
 - `error_grada.py 0 223` paso de 1182 a 1180 px: lo que queda en la
   referencia es gente de grada (filas 16-63, ~500) y el jugador cercano de
   la IA (~634), no estructura.
@@ -1834,3 +1834,59 @@ sondeo barato (CGRAM+captura cada 60 frames, sin VRAM) para decir en qué
 frame empieza cada partido; despues `spc_demo4.lua` (por escribir) volcara
 VRAM x2 + OAM en los momentos a paneo 0 (vs0 == 128) DEL PARTIDO DE LA
 NOCHE, y con eso saldra `fondo_noche.png`.
+
+### 13.6 La red por pista: paleta medida, franjas de LODGE y banda por imagen
+
+Medida completa de la banda de la red (filas 103-118: 103 cable, 104-117
+damero, 118 teal) en las comps de las ocho pistas de exhibicion, con ocho
+roles por pista (cable, oscuro, claro, teal, borde, ocre, caqui, zigzag).
+La tabla es `RED` en `court_view.gd`; el camino PROCEDURAL con esa paleta
+bajo el error de la banda de 19811 a 893 px en total (grass 230→0,
+hard 0→0, clay 230→0, resort 3888→52, temple 3864→24, mountain 3865→25,
+beach 3863→55, estadio 3871→737).
+
+TRES HALLAZGOS QUE obligaron a la solucion final:
+
+1. **LODGE (estadio) tiene arte propio en la red y en la cancha**: franjas
+   de luz diagonales. No son de la paleta (verificado en `cgram_k1.bin`:
+   los tonos claros (49,206,90)/(66,222,107)/(140,181,165)/(156,198,181)
+   no estan en el CGRAM), son COLOR MATH: el damero/cancha +6 y +8 en
+   unidades 555 por canal, con dither entre niveles. El patron NO es
+   periodico (bloques de 8-32 px irregulares; medido con
+   `diagn_k1_patron.py`), y viajan CON la pista: en `m7scroll.txt`, durante
+   el paneo del demo, BG2 (la capa que mezcla) se desplaza con BG1
+   (BG2h = BG1h - 1 en los frames 1223-1236).
+
+2. **Las comps estan +1 px en x respecto del frame de la demo**, medido en
+   capturas REALES del emulador: el cable de LODGE va de x10 a x245 en la
+   exhibicion (k1_03) y de x9 a x244 en orig400 (demo), con el mismo scroll
+   128/128 en ambos. Es diferencia demo-vs-exhibicion, no artefacto. Las
+   posiciones NO se tocan (la geometria del clon sigue medida en la demo y
+   las puertas se calibran contra orig400); los colores si se toman de las
+   comps.
+
+3. **Las dos figuras de los bordes NO son BG**: medido en comp_k1, las
+   filas 94-120 de x0..x6 son cancha, no figura. Son OBJ (o al menos no
+   estan en la capa BG), asi que en el original se pintan ENCIMA del BG.
+
+SOLUCION: `exporta_fondos.py` exporta ademas `banda_<backdrop>.png`
+(256x16 RGBA OPACA) con las filas 103-118 de la comp, y
+`court_view.gd _dibujar_red()` la dibuja EN VEZ de la red procedural en las
+ocho pistas de exhibicion (en `(pan.x - 1, y_red - 14)`: el -1 es el
+desfase del punto 2), quedando la noche en el camino procedural (esa es la
+que prueban las puertas de render).  El orden de `_draw()` paso a red
+primero y figuras despues, para que la banda (BG) no tape la figura
+izquierda (OBJ).
+
+Resultado medido (banda filas 103-118, x7-250, comp alineada con su +1):
+
+    resort 52→0 | estadio 737→0 | temple 24→0 | playa 55→0
+    montana 25→0 | cesped 0→0 | dura 0→0 | tierra 0→0     TOTAL 893→0
+
+Lo que queda fuera de la banda (medido, no tocado): el moteado de dos
+tonos de la superficie fuera de las filas 103-118, la columna x255 de
+pantalla (la imagen llega hasta la comp x255 = pantalla x254), y el ruido
+de posiciones de jugadores entre corridas del clon (la simulacion no es
+determinista frame a frame entre arranques: las cifras de frame completo
+fluctuan decenas de px; la banda, que a frame 400 no tiene jugadores
+encima, dio 0 exacto en las ocho).
