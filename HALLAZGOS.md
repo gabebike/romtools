@@ -1703,12 +1703,12 @@ composicion `(BG1 + BG2)>>1`:
 filas 0-11 + `vscroll=96`): k3 paso de **93,74 % a 97,72 %** y las otras
 ocho pistas no cambian (confirmado, una a una).
 
-### 12.7 Puertas en verde (2026-10-13)
+### 12.7 Puertas en verde (2026-10-13, relanzadas tras §13)
 
-    luachequeo.py (26 .lua)          TODO CUADRA
+    luachequeo.py (27 .lua)          TODO CUADRA
     verificar.gd                     24/24 golpes identicos (tol. 1e-9)
-    comparar_godot.py                97,9 %  (56162/57344)  |  98,8 % sin tramado
-    error_grada.py 0 223             1182 px mal (2,1 %), la cifra documentada
+    comparar_godot.py                97,9 %  (56164/57344)  |  98,8 % sin tramado
+    error_grada.py 0 223             1180 px mal (2,1 %)   (antes 1182)
     cancha_100.py                    100,000 %  (0 px mal)
     test.py (smash-tennis-py)        TODO CORRECTO
 
@@ -1723,3 +1723,114 @@ ocho pistas no cambian (confirmado, una a una).
 - El bloqueo previo ("1-2 %, causa sin determinar") se resolvio con el mapa
   **por bloques de 32x32** (no lineal) y luego con **largeTiles 16x16**;
   el color math cerro el resto.
+
+## 13. Mapeo del COURT SELECT, paleta medida de las nueve pistas y fondos de grada
+
+### 13.1 Cual es cual: el menu manda (medido, no deducido)
+
+La referencia (la pista azul de la noche) NO esta en el COURT SELECT: ese menu
+tiene **ocho pistas** y la novena entrada es el modo WHISTLE-STOP TOUR.  El
+mapeo se reconfirmo con la captura del cursor en la primera entrada
+(`k*_01_f02399.png`, identicas entre si):
+
+    k0 RESORT     k1 LODGE      k2 SHRINE    k3 BEACH
+    k4 MOUNTAIN   k5 namco GRASS  k6 namco HARD  k7 namco CLAY
+
+En el clon (`court.gd PISTAS`) las claves INTERNAS son otras y hay que
+usarlas en `--pista` (con la del backdrop sale `pista desconocida` y cae a
+night en silencio):
+
+    k6 hard  (backdrop "dura")     k4 mountain ("montana")
+    k7 clay  ("tierra")            k3 beach    ("playa")
+    k5 grass ("cesped")            k2 temple   ("templo")
+    k0 resort                      k1 stadium  ("estadio"; la original se
+    night = la del DEMO             llama LODGE, "estadio" es nombre interno)
+
+Ojo con la paleta heredada del clon de Python: lo que alli se llamaba "dura"
+(dentro (90,132,115), out (173,140,115)) es EN REALIDAD la LODGE, y por eso
+"estadio" encaja sin tocar nada.
+
+### 13.2 Paleta medida de las ocho pistas que no eran la noche
+
+Con las comps de §12 (color dominante de cada franja de filas): "dentro" =
+filas 125-199, "lejos" = 60-114, "out" = grada 0-45, "abajo" = 215-223,
+"linea" = la cercana (filas 205-207, buscando carreras de 200+ px),
+"linea_lejos" = la de fondo (filas 47-48).  Estan ya en `COLORES` de
+`court_view.gd` §13 (antes casi todas suposiciones, todas menos la noche
+estaban mal):
+
+    pista     dentro            lejos             out              abajo
+    dura      (74,115,115)      (74,107,107)      (74,107,107)     null
+    tierra    (132,99,74)       (123,90,66)       (123,90,66)      null
+    cesped    (82,99,41)        (74,90,33)        (74,90,33)       null
+    montana   (173,148,140)     (173,148,140)     (173,148,140)    null
+    playa     (239,231,165)     (239,231,165)     (239,231,165)    null
+    templo    (123,57,41)       (140,57,24)       (90,57,24)       (90,57,24)
+    resort    (107,90,156)      (107,115,214)     (214,198,189)    (165,107,66)
+    estadio   (90,132,115)      (107,156,132)     (173,140,115)    (231,165,132)
+
+    pista     linea cerca       linea lejos
+    dura      (181,189,181)     (148,173,148)     cesped y dura: lineas VERDES
+    tierra    (181,165,148)     (181,165,148)
+    montana   blanco            blanco
+    playa     (156,140,99)      (156,140,99)      (214,198,132) en filas 48/205
+    templo    (198,198,206)     (198,198,206)
+    resort    blanco            blanco
+    estadio   blanco            blanco
+
+Dos detalles medidos que quedan escritos: las lineas NO son blancas en todas
+las pistas, y en resort/estadio/templo la franja "abajo" va TRAMADA en sus
+filas superiores (medido: (165,107,66)+(173,132,107), (165,99,66)+(165,115,90)
+y (90,57,24)+(107,74,41)); en el clon se pinta plana, es una aproximacion.
+
+### 13.3 Fondos de grada: la imagen 256x46 (`exporta_fondos.py`)
+
+La grada (filas 0..y_far-1 = 0..45 a paneo 0) no la pinta el plano de "out":
+era el 44 % del error total de la puerta (516 de 1182 px en la referencia).
+`exporta_fondos.py` exporta por backdrop `assets/fondos/fondo_<backdrop>.png`
+(256x46 RGBA) desde las comps, con TRANSPARENCIA donde el pixel es el color
+plano de "out" o el del tramado, y `court_view.gd _draw()` la pinta tras
+`_dibujar_tramado()` en `(pan.x, pan.y)` repetida a cada lado (+-256 px, el
+BG del original envuelve en horizontal).  Con la imagen ausente (la noche,
+todavia) no se pinta nada y todo queda como antes.
+
+Validado contra las comps del ROM (filas 0-19 sin jugador de lejos):
+
+    estadio 0 mal | resort 0 mal | playa 0 mal | montana 0 mal
+    (filas 19-46: 64-92 mal, que son la posicion del jugador de lejos,
+     ausente en la comp, y la pelota)
+
+### 13.4 Lo que la grada NO arregla (medido, para no confundirse)
+
+- La cancha de las comps tiene un MOTEADO de dos tonos (p.ej. LODGE alterna
+  (90,132,115) y (107,156,132) en parches); el clon la pinta plana con el
+  color dominante. Es la misma clase de limitacion que el tramado de la
+  noche, medida pero no modelada fuera de ella.
+- El color de la RED varia por pista: en LODGE el ROM la pinta verde y el
+  clon la deja azul noche.  Queda medir las nueve.
+- `error_grada.py 0 223` paso de 1182 a 1180 px: lo que queda en la
+  referencia es gente de grada (filas 16-63, ~500) y el jugador cercano de
+  la IA (~634), no estructura.
+
+### 13.5 De donde salio orig400 y porque el demo de testrunner no ve la noche
+
+Antes de conjeturar se midio la procedencia de la referencia:
+
+- `orig400.png == m7probe/t00398..t00405` (diferencia 0 px); m7probe tiene
+  2400 capturas seguidas de esa pista noche.
+- `m7probe/m7match.txt`: "botones que ACEPTAN: NINGUNO" - NO navego nada: el
+  script se cargo a mano en la GUI y el partido que vio fue el demo tal cual.
+- Clave: el contador de m7probe ("frame 30, 60, ...") es del SCRIPT, no del
+  emulador: en la GUI el ROM llevaba ya un rato corriendo el demo cuando se
+  dio a Play, o sea, cazo el demo A MITAD DE CICLO.
+
+En testrunner el script arranca en el encendido y los primeros ~10000 frames
+son: partido 1 = LODGE (frames ~457-5157), menu/titulo (~5257-9657),
+partido 2 = templo (~9757+).  Ni un px de la paleta noche en los 100 vuelcos
+de `spc_demo2.lua` (medido por color dominante y por busqueda exacta de los
+dos colores noche).  La pista del demo NO es aleatoria: la noche debe estar
+mas adelante en el ciclo fijo.  `spc_demo3.lua` recorre el ciclo entero con
+sondeo barato (CGRAM+captura cada 60 frames, sin VRAM) para decir en qué
+frame empieza cada partido; despues `spc_demo4.lua` (por escribir) volcara
+VRAM x2 + OAM en los momentos a paneo 0 (vs0 == 128) DEL PARTIDO DE LA
+NOCHE, y con eso saldra `fondo_noche.png`.
