@@ -52,14 +52,27 @@
 --   F+120+i*70   abajo, i = 0..k-1       (mover el raquetillo k veces)
 --   F+250+k*70   start                    (COURT SELECT -> SET SELECT)
 --   F+650+k*70   start                    (SET SELECT -> partido)
---   F+1450+k*70  dos series de VRAM (2 x 16 frames x 4096 = 65536 c/u)
---   F+1530+k*70  CGRAM y OAM
---   F+1600+k*70  fin
+--   F+1650+k*70  dos series de VRAM (cada una, 65536 leidos en un frame)
+--   F+1730+k*70  CGRAM y OAM
+--   F+1900+k*70  fin
 --
--- Por que DOS series de VRAM: porque no se puede leer la VRAM entera en un
--- frame (serian 65536 lecturas y Mesen2 avisa de que un callback no puede
--- pasar de un segundo de CPU).  Se leen 4096 por frame durante 16 frames y
--- con dos series se comprueba que coinciden, en vez de fiarse de una.
+-- Por que +1650 y no +1450 como antes: la captura de control medido deja
+-- ver que en F+1250 la pantalla aun es el MARCADOR (MIKE 0-0) y la cancha
+-- solo aparece hacia F+1600 (k0_03_f03999).  El volcado viejo en F+1450
+-- caia en mitad de la transicion marcador->cancha.
+--
+-- Por que DOS series de VRAM: para comprobar que coinciden, en vez de
+-- fiarse de una.  Se leen ENTERAS en un solo frame cada una (medido hoy
+-- con volcado17.lua: 4x65536 en un un callback cabe sobrado), asi la serie
+-- es atomica y no puede mezclar estados si la pantalla cambia a mitad.
+--
+-- OJO CON EL TIPO DE MEMORIA (medido 2026-10-12): la VRAM del render es el
+-- TIPO 17.  Los tipos 1 y 21 devuelven un buffer de alta entropia (4,4 %
+-- de ceros, sin estructura de tiles) que NO es la VRAM; el 20 esta a ceros.
+-- Las primeras nueve pistas se volcaron con el tipo 1 y salieron
+-- inservibles.  El descubrimiento por tamano se queda con el primer tipo
+-- de 65536 (el 1), por eso aqui se Fija a mano el 17 (CGRAM 19 y OAM 18
+-- si coinciden con lo descubierto).
 --
 -- EL PARTIDO SE QUEDE PARADO Y BIEN
 -- =================================
@@ -90,14 +103,11 @@
 local carpeta = emu.getScriptDataFolder()
 local diario = carpeta .. "/diario.txt"
 
-local TOTAL = 2              -- series de VRAM
-local SERIE = 4096           -- bytes de VRAM por frame
-local MIN_SEPARACION = 30
-
 local frames = 0
 local hechos = 0
 local ultimo_vuelco = -9999
 local capturas = 0
+local series_vram = 0
 local ultima_pulsacion = -9999
 local adaptas = 0
 local adaptado = false
@@ -206,6 +216,16 @@ local function descubrir()
         nombre, tam)
     end
   end
+  -- Tipos MEDIDOS (volcado17 + cotejo de la pantalla de titulo al 100,000 %):
+  --   VRAM del render = 17 (el descubrimiento por tamano elegia el 1, que
+  --   es ruido inservible); CGRAM = 19; OAM = 18.
+  local antes = string.format("vram=%d cgram=%d oam=%d",
+    tipo.VRAM or -1, tipo.CGRAM or -1, tipo.OAM or -1)
+  tipo.VRAM = 17
+  tipo.CGRAM = 19
+  tipo.OAM = 18
+  h = h .. "  (por tamano: " .. antes .. ")\n"
+  h = h .. "  (MEDIDO, se usa:    vram=17 cgram=19 oam=18)\n"
   guardar("cabecera.txt", h)
   return hay
 end
@@ -215,6 +235,8 @@ local CLAVES_PPU = {
   "ppu.bgMode", "ppu.mainScreenLayers", "ppu.subScreenLayers",
   "ppu.directColorMode", "ppu.hiResMode", "ppu.overscanMode",
   "ppu.screenInterlace", "ppu.mode1Bg3Priority", "ppu.mosaicEnabled",
+  "ppu.colorMathEnabled", "ppu.colorMathAddSubscreen",
+  "ppu.colorMathSubtractMode", "ppu.colorMathHalveResult",
   "ppu.mode7.hscroll", "ppu.mode7.vscroll",
 }
 
@@ -284,9 +306,9 @@ local function adaptativo()
     F_ABajo = frames + 120
     F_SET = frames + 250 + K * 70
     F_PARTIDO = frames + 650 + K * 70
-    F_VRAM = frames + 1450 + K * 70
-    F_CGRAM = frames + 1530 + K * 70
-    F_FIN = frames + 1700 + K * 70
+    F_VRAM = frames + 1650 + K * 70
+    F_CGRAM = frames + 1730 + K * 70
+    F_FIN = frames + 1900 + K * 70
     for i = 0, K - 1 do
       local t = F_ABajo + i * 70
       pulsaciones[#pulsaciones + 1] = { t, t + 20, "elegir pista " .. K, "down" }
@@ -317,10 +339,6 @@ local function adaptativo()
 end
 
 ------------------------------------------------------------------ volcado
-local vram_buf = ""
-local vram_inicio = 0
-local vram_n = 0
-
 local function por_frame()
   frames = frames + 1
   local f = tonumber(emu.getState()["frameCount"]) or 0
@@ -339,19 +357,33 @@ local function por_frame()
   if F_PARTIDO > 0 and frames == F_FIN - 100 then captura("partido, despues de volcar") end
 
   ------------------------------------------------------------- VRAM
-  if F_VRAM > 0 and frames >= F_VRAM and frames < F_VRAM + 16 * TOTAL then
-    if #vram_buf == 0 then vram_inicio = frames end
-    vram_buf = vram_buf .. lee(#vram_buf, SERIE, tipo.VRAM)
-    if #vram_buf >= 65536 then
-      vram_n = vram_n + 1
-      local nombre = string.format("vram_k%d%s_f%04d.bin", K,
-        vram_n > 1 and "b" or "", vram_inicio)
-      if guardar(nombre, vram_buf) then
-        ap(string.format("VRAM k%d serie=%d %s (%d bytes) frames %d..%d",
-          K, vram_n, nombre, #vram_buf, vram_inicio, frames))
-      end
-      if vram_n == 1 then guardar("ppu_k" .. K .. ".txt", ppu_txt()) end
-      vram_buf = ""
+  -- Cada serie se lee ENTERA en un unico frame (atomico).  Primero se
+  -- captura la pantalla, para poder comprobar despues QUE se volco.
+  --
+  -- CGRAM en el MISMO frame que la captura (medido 2026-10-13, k3): la
+  -- paleta de la grada CICLA entre frames, y con la CGRAM de F+1730 (80
+  -- frames despues) los colores de la grada capturada no estaban ni en la
+  -- CGRAM.  Se vuelca tambien UN frame ANTES de la captura, para poder
+  -- decidir despues con cual de los dos encaja la captura.
+  if F_VRAM > 0 and frames == F_VRAM - 1 then
+    guardar(string.format("cgram_k%d_f%04d.bin", K, frames),
+      lee(0, ESPERA.CGRAM, tipo.CGRAM))
+  end
+  if F_VRAM > 0 and frames == F_VRAM then
+    captura("pantalla en el instante del volcado")
+    guardar(string.format("cgram_k%d_f%04d.bin", K, frames),
+      lee(0, ESPERA.CGRAM, tipo.CGRAM))
+    local v = lee(0, 65536, tipo.VRAM)
+    if guardar(string.format("vram_k%d_f%04d.bin", K, frames), v) then
+      series_vram = series_vram + 1
+      ap(string.format("VRAM k%d serie=1 frame=%d (%d bytes)", K, frames, #v))
+    end
+    guardar("ppu_k" .. K .. ".txt", ppu_txt())
+  elseif F_VRAM > 0 and frames == F_VRAM + 1 then
+    local v = lee(0, 65536, tipo.VRAM)
+    if guardar(string.format("vram_k%db_f%04d.bin", K, frames - 1), v) then
+      series_vram = series_vram + 1
+      ap(string.format("VRAM k%d serie=2 frame=%d (%d bytes)", K, frames, #v))
     end
   end
 
@@ -365,7 +397,7 @@ local function por_frame()
   if frames == F_FIN then
     ap("")
     ap(string.format("RESUMEN k=%d: %d frames, %d series de VRAM, %d capturas",
-      K, f, vram_n, capturas))
+      K, f, series_vram, capturas))
     return false
   end
   return false

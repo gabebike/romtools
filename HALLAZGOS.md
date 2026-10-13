@@ -1580,7 +1580,7 @@ Puertas tras la entrega: los 8 WAV **importados** (8 `.import` generados),
   OpenCode** para que aparezcan sus herramientas.
 
 
-## 12. Las nueve pistas: volcado completo, reconstruccion de fondos BLOQUEADA
+## 12. Las nueve pistas: volcado completo y fondos reconstruidos (97-98,5 %)
 
 ### 12.1 Volcado completo (9 de 9)
 
@@ -1624,39 +1624,86 @@ hizo `spc_pistas.lua`) es valido.  Los registros del PPU leidos del bus de CPU
   (`Example/pantalla6_f8.png`) y el 73,7 % del p1 son colores exactos de la
   CGRAM, con el redondeo BGR555->RGB (con truncado solo el 7,3 %).
 
-### 12.4 La reconstruccion NO casa: 1-2 %, causa sin determinar
+### 12.4 La reconstruccion YA CASA: la receta medida (titulo 100,000 %)
 
-Medido y descartado, uno por uno:
+Todo lo que sigue esta comprobado contra capturas del emulador, no supuesto.
+La prueba de fuego fue la pantalla de titulo: con esta receta coteja
+**100,000 %** (antes, con el mapa tratado como lineal y sin color math, 1,7 %).
 
-- layout del mapa (lineal, bloques por fila, bloques por columna), scroll
-  +-16 px, direccion de mapa y de tiles a x1 y a x2 (las cuatro combinaciones),
-  bytes cambiados de sitio (swap), mapa 32x32 forzado: **nada pasa del 2,5 %**.
-- BG1, BG2 y BG3 por separado con sus registros: **1,6-2,5 %**.
-- composicion BG1+BG2+BG3 con las cinco variantes de color math (nada, suma,
-  suma+media, resta, resta+media) y con BG3 arriba/abajo: **empeora** (4,1 %).
-- la misma prueba contra la **pantalla de titulo** (scroll 0, sin color math,
-  banco de pruebas `titul.lua`): **1,7 %** y las capas salen en **ruido puro**,
-  asi que el fallo es de interpretacion, no de la pista elegida.
-- el mapa de BG1 **no esta donde dice getState()**: rellenar 0x4800 con una
-  entrada fija no cambia ni un pixel, aunque corromper 256 bytes ahi si cambia
-  el cielo (esas bytes son datos de tiles de otra capa, no un mapa).
+- **VRAM = tipo 17** de `emu.read` (el tipo 21 es VRAM *escribible* pero el 17
+  es la misma memoria y no se corrompe al volcar; los tipos 1/20/21 dan ruido
+  o espejos).  Ver 12.2.
+- **Las direcciones de `getState()` van en PALABRAS**: el byte dentro de la
+  VRAM es `valor*2` (`tilemapAddress`, `chrAddress`).
+- **Mapa por bloques de 32x32, no lineal**: `bloque = h + v*(2 si doubleWidth)`,
+  `dentro = (ty%32)*32 + (tx%32)`, `pos = dir_mapa + 2*(bloque*1024 + dentro)`.
+  Con `fila*mapa_w` salia 75 %.
+- **Entrada del mapa**: bits 0-9 tile, 10-12 paleta, 13 prioridad, 14 volteo X,
+  15 volteo Y.
+- **Tile 4bpp**: 32 bytes, planos 0-1 (bytes 0-15) y 2-3 (16-31); 2bpp (BG3 en
+  modo 1): 16 bytes.  Indice 0 = transparente.
+- **CGRAM BGR555 -> RGB888 con `(c<<3)|(c>>2)`**, la conversion de Mesen (con
+  `round(c*255/31)` el titulo se quedaba en 97,17 %; con division entera, 7,3 %).
+- **Alineacion contra la captura**: `ref[y]` corresponde a `mapa[y+1]` (DY=+1,
+  DX=0), medido en el titulo.
+- **largeTiles (bit 5 de $2105, BG2)**: la celda del mapa es de **16x16** y
+  cada tile grande son cuatro tiles 8x8 en fila de 16: `T, T+1, T+16, T+17`
+  (NO `T*4+s`); derecha = `(px&8)!=0`, abajo = `(py&8)!=0`; los bits 14/15
+  intercambian cuadrantes (XOR) y ademas voltean dentro del 8x8.  Tratarlo
+  como 8x8 daba 72,69 % en el titulo (basura que tapa la cancha).
+- **Prioridades exactas de `SnesPpu::RenderMode1`** (leido del codigo de Mesen,
+  no supuesto): BG1-L=6, BG1-H=9; BG2-L=5, BG2-H=8; BG3-L=1, BG3-H=11 con
+  `mode1Bg3Priority` (3 sin el); OBJ {2,4,7,10}.  Solo capas de
+  `mainScreenLayers`.
+- **Color math** (`ApplyColorMathToPixel`): en BGR555, add = `min((A+B)>>half,31)`
+  y sub = `max(A-B,0)>>half`; "other" = el pixel de subpantalla si
+  `subScreenPriority>0`, si no el `FixedColor` con `half=0` (sin sub, la mitad
+  se anula).  Aplica a las capas con bit en `colorMathEnabled` (0=BG1..4=OBJ)
+  y al fondo con el bit 5.
+- **`FixedColor = 0`** (empirico: k0/k2/k4 con math=49 y subScreen=0 dan 98,5 %
+  sin aplicar math, o sea fijos=0).
+- **OAM stale**: el OAM leido no sirve (no cambia entre pantallas); los OBJ
+  (jugadores, pelota) son el techo de cotejo de ~870 px por captura.
+- `emu.write` no llega al PPU de inmediato: hay que volver a entrar en el
+  vblank (o usar `emu.run`) para que se aplique.
 
-Tampoco sirvio de nada probar la VRAM "a ciegas": recorriendo todo el volcado
-como si cualquier direccion fuera el tilemap, lo mejor son **8,5 %** (ruido de
-fondos planos).
+### 12.5 Las nueve pistas: compuesto final (2026-10-13)
 
-### 12.5 Banco de pruebas y siguiente paso
+`python pista_reconstruye.py <datos> k --pal2=3`, con la receta de 12.4
+(color math incluida, `FixedColor=0`, `halve` leido del snapshot):
 
-- `titul.lua` deja en `LuaScriptData/titul/` la pantalla de titulo con
-  `vram.bin`, `cgram.bin`, `oam.bin`, `ppu.txt` (ya con `colorMathEnabled`,
-  `colorMathAddSubscreen` y `colorMathHalveResult`, que faltaban en
-  `spc_pistas.lua`) y `titulo.png`.
-- `pruebas_capas.lua` esta escrito y balanceado (no ejecutado): para cada capa
-  BG1..BG4 y cada escala (bytes o palabras), escribe un tile solido de color 1
-  y satura el supuesto mapa con esa entrada; la capa que se vea cambiada es la
-  visible y la escala que la cambie es la unidad correcta.
+    k0  98,48 %   k1  97,35 %   k2  98,45 %   k3  97,72 %   k4  98,48 %
+    k5  98,48 %   k6  98,48 %   k7  98,48 %   k8  98,48 %
 
-### 12.6 Puertas en verde (2026-10-12)
+El techo de ~870 px malos por captura son los **OBJ** (jugadores y pelota),
+irrecuperables con el OAM stale.  k1 (1522 malos) y k3 (1308) quedan por
+debajo del techo: k1 tiene bandas oscuras en filas 19-223 sin cerrar del todo
+(probablemente OBJ grandes); k3 en su banda superior, ver 12.7.
+
+### 12.6 Banda superior de k3: BG2 fuera de main y scroll HDMA
+
+Las 12 primeras filas de k3 no las pinta el estado del final del frame
+(vscroll=128 del snapshot).  Medido contra `k3_03_f04259.png`, con la
+composicion `(BG1 + BG2)>>1`:
+
+- **BG2 esta quitado de la pantalla principal** en la banda: con su
+  prioridad real en main (BG2-H=8 > BG1-L=6) las filas 0-6 dan **0/256**;
+  con BG2 solo en subpantalla dan **256/256**.
+- El sub de la banda sale de **`py = y + 96`** (no `y + 128`): el $210E
+  cambia por scanline (HDMA).  Filas 0-6: 256/256 cada una (el rango que
+  tambien sirve es `py=y+[78,96]`, zona azul puro de la paleta 6).
+- Filas 7-8 quedan en **248 y 256 px** con el mismo `py=y+96`.
+- **Filas 9-11 (200/144/72) no las explica ningun scroll estatico** probado:
+  h libre 0..511, py libre 0..511, y las cuatro variantes de math (halve,
+  add, sub, sub/2).  El sub medido ahi alterna negro/transparente con
+  bordes diagonales de ~33 px de periodo: pide un scroll o una paleta que
+  cambie por scanline, que el snapshot no captura.  Quedan a medir.
+
+`BANDAS` en `pista_reconstruye.py` modela lo medido (BG2 fuera de main en
+filas 0-11 + `vscroll=96`): k3 paso de **93,74 % a 97,72 %** y las otras
+ocho pistas no cambian (confirmado, una a una).
+
+### 12.7 Puertas en verde (2026-10-13)
 
     luachequeo.py (26 .lua)          TODO CUADRA
     verificar.gd                     24/24 golpes identicos (tol. 1e-9)
@@ -1665,21 +1712,14 @@ fondos planos).
     cancha_100.py                    100,000 %  (0 px mal)
     test.py (smash-tennis-py)        TODO CORRECTO
 
-### 12.7 Resultado de `pruebas_capas.lua` (ejecutado)
+### 12.8 (historico) Como se destapo la receta
 
-Sobre la pantalla de titulo, saturando cada supuesto mapa con una entrada fija
-cuyo tile es casi transparente y escribiendo ese tile en el chr indicado:
-
-    BG1 escala x1 (mapa 0x4800, chr 0x5400)   434 px  (= el parpadeo: SIN EFECTO)
-    BG1 escala x2 (mapa 0x9000, chr 0x5400) 34778 px  (60,6 %) -> PANTALLA ENTERA A NEGRO
-    BG2/BG3/BG4, ambas escalas                0-434 px (SIN EFECTO)
-
-Y renderizando 0x9000 como si fuera el mapa (32 y 64 de ancho, con chr 0x5000
-y 0x0000): **ruido puro** en las cuatro combinaciones.
-
-Lectura honesta: escribir en 0x9000 desvanece la capa visible entera, que es
-el comportamiento de una region de **CHR** de esa capa (no de un mapa), y
-ninguna direccion de mapa probada (0x3000, 0x4800, 0x6C00, 0x9000) se lee como
-un mapa con las unidades de getState().  Queda pendiente decidir la direccion
-del mapa por otra via (por ejemplo, escribir entradas con un tile NO
-transparente y ver en que posiciones aparece su color).
+- `titul.lua` deja la pantalla de titulo con `vram.bin`, `cgram.bin`, `oam.bin`,
+  `ppu.txt` y `titulo.png`; fue el banco de pruebas: 100,000 % o el fallo.
+- `pruebas_capas.lua` (ejecutado): saturando los supuestos mapas de la
+  pantalla de titulo, solo BG1 escala x2 (mapa 0x9000, chr 0x5400) apaga la
+  capa visible entera (34778 px) — esas direcciones son CHR, no mapa; con
+  `getState()` ya interpretado en palabras, `tilemapAddress` sirve tal cual.
+- El bloqueo previo ("1-2 %, causa sin determinar") se resolvio con el mapa
+  **por bloques de 32x32** (no lineal) y luego con **largeTiles 16x16**;
+  el color math cerro el resto.
