@@ -2259,3 +2259,43 @@ muestreo completo):
      (mejor <75 %) para no extraer poses de ellos: sin el mark, los
      sprites del marcador colarian como poses de jugador y dejarian las
      referencias de lado apuntando a la escena.
+
+### 15.8 Biblioteca de acciones etiquetadas (anim_acciones.py + _valida.py)
+
+`salida/anim/anim_acciones.json` (+ `acciones_png/`): 579 poses en clips
+etiquetados a mano contra tiras de poses a 3x/6x.  Lado = invariant y1
+(`y1_cerca > y1_lejos`, §15.5); cerca = DE ESPALDAS, lejos = DE CARA.
+
+| accion | cerca | lejos | frames/clip | marca |
+|---|---|---|---|---|
+| saque | 13 | 8 | ~104-106 (prep 51 f con la pelota en la mano -> lanzamiento -> contacto brazo extendido -> follow-through por encima) | 60 = aparece la pelota |
+| derecha | 7 | 3 | 49 (viento atras -> golpe -> follow-through con estela) | 32 = frame del golpe |
+| smash | 1 (f8497) | 0 | 49 (raqueta por encima antes del golpe; el lejos no tuvo ninguno) | 32 |
+| buceo | 13 | 6 | 62-79 (salto -> desliz -> tumbado ~27 f -> levantarse) | 16 = inicio del bloque tumbado |
+| alcance | 6 | 10 | 26-37 (zancada estirada 35x27/35x26) | - |
+| espera | ciclo | ciclo | 32 (4 poses x 8 f; cerca 079446f5->7e09ce42->4ce8354f->7e09ce42, lejos 7b4bec33->31028afa->7b4bec33->2acc9615) | bucle |
+| pasos | 1 | 1 | 28-31 (zancadas de 2-4 f alternando con el neutro) | - |
+
+**ANCLAJE (medido, no supuesto).**  El bbox del recorte cambia de ancho
+segun la raqueta (18x30/16x30/14x31 en el mismo ciclo idle): ni el centro
+ni los bordes del bbox sirven de ancla.  El experimento OAM en la ventana
+parada R=8570-8602 (jugador quieto, pose cambiando) muestra que las
+**teselas de las PIERNAS** (idx 21-22, tiles 134/135 en x=107 y x=115,
+y=170) tienen x constante entre poses mientras brazo y raqueta se mueven
+20 px.  Por tanto, por pose: `dx = mediana(x0_recorte - x_piernas)` sobre
+sus usos (el offset es intrinseco: la posicion de pantalla se cancela);
+`dy = 0` porque el borde inferior del recorte ES el suelo (y1 constante
+174 en la ventana parada; no hay saltos: el buceo queda tumbado en el
+suelo).
+
+**VALIDACION (anim_acciones_valida.py).**  Si dx es correcto, colocar el
+recorte en `x = x_piernas + dx` (borde inferior = y1 de la instancia)
+reproduce EXACTAMENTE los pixeles aislados del jugador de ese frame.
+Resultado: **IoU = 1.0000 (min 1.0000) en 711 muestras** repartidas en
+saque cerca/lejos (53+54), buceo cerca (43), derecha cerca (49) y espera
+cerca/lejos (242+270) -> reconstruccion pixel-exacta, no aproximada.
+
+Contaminante conocido: el juez de silla (hashes 89ec490d 14x27 y 952072bf
+15x53, verificados a 8x) roba un lado cuando el jugador real se sale de
+pantalla (~700 frames de cerca, ~100 de lejos de 17231 = 4 %); se filtra
+por prefijo JUNK en la extraccion de clips.
