@@ -25,3 +25,7 @@ salidas/
 # El ROM y las capturas del emulador no se pueden distribuir.
 *.sfc
 *.smc
+# Salida del exportador de animaciones (5945 poses PNG + galeria de 126
+# millones de pixeles).  Regenerable con anim_exporta.py; lo que SI se marca
+# es el anim.json derivado y etiquetado que vaya al Godot.
+salida/anim/

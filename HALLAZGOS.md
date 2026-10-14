@@ -1611,10 +1611,28 @@ blanco por cada uno para restar el parpadeo de "PRESS START BUTTON":
 
 Y que el tipo 1 es la MISMA memoria que el 21 (`tipovram3.lua`): volcados de
 ambos en el mismo frame difieren en **10 de 65536 bytes**, y escribir en el 21
-cambia tambien el 1.  El 1 es un alias de solo lectura; volcar con el 1 (lo que
-hizo `spc_pistas.lua`) es valido.  Los registros del PPU leidos del bus de CPU
-($2105..$2133) devuelven 0: son de solo escritura y no se pueden leer desde
-`emu.read`.
+cambia tambien el 1.  El 1 es un alias de solo lectura.  Los registros del PPU
+leidos del bus de CPU ($2105..$2133) devuelven 0: son de solo escritura y no
+se pueden leer desde `emu.read`.
+
+**CORRECCION (2026-10-13, `tipos_vram.lua`)**: «volcar con el 1 es valido»
+NO se sostiene para reconstruir, y «lo que hizo spc_pistas» tampoco: ese
+script **forzo el 17** (`spc_pistas.lua`: «de 65536 (el 1), por eso aqui se
+Fija a mano el 17» y la cabecera del volcado dice `vram=17 cgram=19
+oam=18`).  Medidos los cuatro candidatos en EL MISMO frame 5000 (titulo):
+
+    tipo 1  vs 17: 63825/65536 distintos     tipo 17 vs 21: 63829/65536
+    tipo 1  vs 21:     10/65536 (el alias)   tipo 20: 65536/65536 a cero
+    swap de bytes de 1 contra 17: 63777 (NO es orden de bytes)
+
+Hay DOS parejas casi disjuntas, {1,21} y {17}.  Con VRAM de tipo 1 la
+reconstruccion de OBJ salia **ruido (1,97 %** contra la captura del
+partido); con la de tipo 17, pelota y sombra casan 12/12 y 11/11 y la
+figura estatica del linier 82/82.  El test de escritura de arriba (21
+escribible, 17 no) sigue siendo una medicion; lo que fallo fue la
+interpretacion («el 1 sirve»).  **Regla: para render, VRAM = tipo 17**, que
+es lo que ya decia 12.4 y lo que rinden pista_reconstruye (97 %+), Example
+(100 %) y anim_jug.
 
 ### 12.3 El volcado esta bien
 
@@ -1662,8 +1680,16 @@ La prueba de fuego fue la pantalla de titulo: con esta receta coteja
   y al fondo con el bit 5.
 - **`FixedColor = 0`** (empirico: k0/k2/k4 con math=49 y subScreen=0 dan 98,5 %
   sin aplicar math, o sea fijos=0).
-- **OAM stale**: el OAM leido no sirve (no cambia entre pantallas); los OBJ
-  (jugadores, pelota) son el techo de cotejo de ~870 px por captura.
+- ~~**OAM stale**: el OAM leido no sirve (no cambia entre pantallas)**~~
+  **CORREGIDO (2026-10-13): el OAM leido SI sirve.**  Medido con
+  `anim_jug.lua`: (a) `oam2.txt` muestra los sprites moviendose +2 px/frame;
+  (b) reconstruir Example/oam6_f1 + cgram512 + vram64k y cotejar contra
+  Example/pantalla6_f1.png da **729/729 = 100,00 %**; (c) oam_k0..k8 eran
+  byte-iguales porque testrunner es determinista y las nueve corridas
+  volcaron el MISMO estado de partido, no porque la lectura este muerta.
+  El techo de ~870 px de las pistas (12.5) venia de volcar la OAM UNA vez
+  por pista y cotejarla contra capturas de OTROS frames: cadencia de
+  volcado, no lectura.  Ver §15 (fase y churreo de tiles incluidos).
 - `emu.write` no llega al PPU de inmediato: hay que volver a entrar en el
   vblank (o usar `emu.run`) para que se aplique.
 
@@ -1675,8 +1701,10 @@ La prueba de fuego fue la pantalla de titulo: con esta receta coteja
     k0  98,48 %   k1  97,35 %   k2  98,45 %   k3  97,72 %   k4  98,48 %
     k5  98,48 %   k6  98,48 %   k7  98,48 %   k8  98,48 %
 
-El techo de ~870 px malos por captura son los **OBJ** (jugadores y pelota),
-irrecuperables con el OAM stale.  k1 (1522 malos) y k3 (1308) quedan por
+El techo de ~870 px malos por captura son los **OBJ** (jugadores y pelota):
+en este volcado salen asi porque la OAM se volco UNA vez por pista (la nota
+«OAM stale» estaba mal, §12.4 corregido; con OAM por frame casan, §15).
+k1 (1522 malos) y k3 (1308) quedan por
 debajo del techo: k1 tiene bandas oscuras en filas 19-223 sin cerrar del todo
 (probablemente OBJ grandes); k3 en su banda superior, ver 12.7.
 
@@ -2082,3 +2110,152 @@ La puerta de render con los interruptores de cotejo (--sinpaneo
 da 96.5%, que es el marcador del frame 400 (~800 px de HUD, error puro
 documentado en Main.gd): no es una regresion, y esta probado con stash
 del cambio (55320 px sin la tira, 55321 con ella).
+
+## 15. ANIMACIONES DE JUGADOR: OAM+CGRAM+VRAM+PNG CADA FRAME (anim_jug)
+
+Objetivo: copiar del ROM los MOVIMIENTOS de los jugadores (saque, derecha,
+reves, volea, carrera, espera, buceo).  Sonido del principio: no basta un
+sprite fijo; hacen falta las poses frame a frame, su duracion y que lado
+(cerca = de espaldas, lejos = de cara) dibuja cada una.
+
+### 15.1 La sonda y sus datos
+
+`romtools/anim_jug.lua` (+ `anim_jug.ps1`, testrunner, ~460 s): navega a
+Com vs Com con la secuencia medida de spc_comvscom y vuelca **30000 frames
+de partido** (partido detectado en el 2149, tam=6000):
+
+    f<NNNNN>.png   captura 256x224 POR frame        (30000/30000)
+    oam.bin        <u32 frame><544> por frame        (30000/30000)
+    cgram.bin      <u32 frame><512> por frame        (30000/30000)
+    vramobj.bin    <u32 frame><4096 de 0x8000> frame (tiles de jugadores)
+    vram_f*.bin    VRAM completa, 11 checkpoints     (tipo 17)
+    vram1_f*.bin   tipo 1 en el mismo checkpoint     (contraste)
+
+Los dos registros binarios estan verificados: 30000 registros cada uno,
+frames contiguos 2150..32149, sin saltos ni desalineacion (548 y 516 bytes
+por registro exactos).
+
+### 15.2 FASE: la captura va a 30 Hz y la OAM a 60 Hz (medido)
+
+Primer calculo (f5000, VRAM del checkpoint 5150 tipo 17):
+
+    k=0    linier 82/82 = 100%   pelota 0/12   sombra 0/11   jugadores ~25%
+    k=-1   linier 82/82 = 100%   pelota 12/12  sombra 11/11  jugadores ~35%
+
+k=-1 (registro r contra el PNG r+1) era correcto EN ESA VENTANA, pero NO
+vale para todo el partido: al validar el exportador la ventana 5000-5100
+daba 99,893 % mientras el principio del partido daba ~90 %.  Medido:
+
+  * Los PNG vienen en **PARES IDENTICOS** (f5000==f5001, f5002==f5003, 0 px
+    de diferencia) mientras la OAM cambia **cada registro** (11-32 bytes):
+    la captura del testrunner avanza a ~30 Hz y la lectura de OAM a 60 Hz.
+  * La OAM es la verdad del juego: reconstruir los registros 4998..5002
+    muestra la pelota y los jugadores moviendose EN CADA registro (montaje
+    r4998_5002.png).  La captura es la parte lossy.
+  * La PARIDAD de los pares de PNG DERIVA en el partido: la regla
+    "F par -> registro F-1" vale hasta ~f8001, entre 15000 y 24001 gana
+    F-2, y a partir de ~30000 vuelve F-1 (medido en 16 frames repartidos;
+    hay zonas estaticas donde empatan).
+
+Por eso `anim_exporta.py` NO usa una fase fija: para cada PNG F
+reconstruye los candidatos F-1 y F-2 y gana el mejor (si el primero da
+100,00 % exactos no molesta al segundo).  Las POSES salen de TODOS los
+registros (linea de tiempo real del juego a 60 Hz); la mitad de los
+registros (los que nunca aparecen en ningun PNG) no se coteja de forma
+directa, pero quedan entre dos validados al 100 % (continuidad).
+
+### 15.3 VRAM: dos parejas de tipos, y el 17 es la del render
+
+Ver §12.2 (correccion).  La primera version de la sonda descubrio el tipo
+por tamano y se quedo con el PRIMERO de cuatro de 65536 (el 1): la
+reconstruccion salia **ruido, 1,97 %** de media (el peor frame, 0,81 %).
+Fuerza bruta de direccionado (base x gap x filas, 24 combos) y de fase
+(+/-150) no ayudaban porque el CONTENIDO era basura.  Con tipo 17 +
+fase -1: linier, pelota y sombra al 100 %.  `tipos_vram.lua` deja la
+medicion cruda (v1/v17/v20/v21 + captura en el mismo frame).
+
+### 15.4 La region 0x8000 CHURREA: hay que volcarla CADA frame
+
+Medido con los checkpoints tipo 17: la region 8 (0x8000-0x8FFF, tiles
+0-127 = cuerpos de jugadores) difiere **535-950 bytes** entre checkpoints
+y el trozo rotatorio la pilló cambiando **37 veces** (cada ~32 frames al
+principio; el cap de 40 logs se alcanzo).  Con los tiles del checkpoint
+mas cercano, los jugadores casaban solo al ~35 %.  En cambio:
+
+  * region 9 (0x9000-0x9FFF, tiles 128-255: pelota, sombra, linier):
+    **0 bytes** de diff entre checkpoints -> sirve la del checkpoint.
+  * region 13 (0xD000) cambia 50-107 bytes pero es BG (HUD), no OBJ.
+  * tile maximo en los 30000 frames: **238**; entradas con tile >= 256: **0**
+    -> nadie usa la pagina 0xC000, no hace falta volcarla.
+
+Por eso la sonda vuelca ahora `vramobj.bin` (solo esas 4096 lecturas por
+frame, el mismo coste que tenia antes el trozo rotatorio, pero utiles).
+
+### 15.5 Clasificacion de instancias (validada contra la captura)
+
+Union-find por proximidad de rectangulos sobre la OAM + mascara de dueno
+(quien pinto cada pixel visible), en f5000:
+
+    cand (jugador lejos)  318 px  (175,28)-(192,60)
+    cand (jugador cerca)  302 px  (68,149)-(88,178)
+    linier                 82 px  (252,79)-(255,120)   -> 100 % con VRAM buena
+    pelota                 12 px  (100,100)-(103,103)  -> 100 % en k=-1
+    sombra                 11 px  (100,125)-(104,127)  -> 100 % en k=-1
+
+Los dos jugadores se asignan a cerca/lejos con memoria temporal (en vista
+lateral nunca cruzan; cerca = y1 mayor).  Los linieres salen por tocar el
+borde (x0<=3 o x1>=252).  Si un lado no encuentra pareja a <=70 px se
+PIERDE la referencia y se rescata por orden de y (imprescindible tras los
+cortes de escena; verificado en la ventana 7400-8400: hueco 7545-7645 en
+CHANGE COURT y ambos lados retoman en f7645/f7646 sin quedarse clavados).
+
+SWAP DE LADOS: el emparejamiento temporal solo cruza cuando la camara
+panora mica junta a los dos jugadores en pantalla (medido: f24980 tenia
+cerca=de cara y lejos=de espaldas, al reves de la captura, y 370 hashes
+de pose compartidos entre lados).  Arreglo: control de invariant por
+frame justo antes de devolver — si y1(cerca) < y1(lejos) se intercambian
+(los MEDIOS de la cancha no se solapan en pantalla nunca: las mitades estan
+separadas por la banda de la red, asi que los pies de cerca siempre tienen
+y1 mayor).  Verificado en la ventana 24900-25100: 0 hashes compartidos y
+f24980 correcto (cerca=espaldas, lejos=cara, igual que la captura).
+
+### 15.6 Estado y puertas
+
+  * `anim_exporta.py --probar`: receta OBJ contra Example = **100,000 %
+    (729/729)**.
+  * Determinismo del testrunner VERIFICADO: las dos corridas (anim_jug_v1
+    y anim_jug) tienen los 30000 registros de OAM y CGRAM byte a byte
+    identicos (30000/30000) y los PNG de la muestra 8/8 identicos.
+  * El exportador tiene PUERTA: valida POR PNG con busqueda de candidato
+    (§15.2) y NO exporta nada si la media de los frames cotejables es
+    menor que --minval (97 %) o si los cotejables bajan del 70 %
+    (medir, no suponer); reintenta todos los checkpoints por frame si el
+    cercano no cuadra.  La puerta temprana (400 frames) solo aborta
+    catastrofes (<60 %).
+  * Salida: poses/ (hash por pose), galeria.png (contacto para
+    etiquetar), anim.json (secuencias RLE + golpes por inversion de vx de
+    la pelota + puntos por presencia), valida.txt.
+  * Muestreo completo de validacion (cada 10o frame, 2155-32149):
+    media 97,990 % sobre cotejables, 99,0 % de los frames cotejables,
+    1,0 % descartados.  Ver §15.7 para lo que NO se puede cotejar.
+
+### 15.7 Lo que la captura NO puede validar (BG tapa OBJ y pantallas de atract)
+
+Dos causas de desacuerdo que NO son errores del pipeline (medidas en el
+muestreo completo):
+
+  1. **Prioridad de BG sobre OBJ (caidas al 85-97 %).**  El panel de
+     marcador ("0 / TOTAL", borde x248-255) y otros HUDs son BG con
+     prioridad: tapan sprites OBJ (p. ej. los linieres de la columna
+     x=252 en f2400-2640, 82 px: TODO el objeto es erroneo porque la
+     captura muestra el panel y nosotros pintamos la piel).  Sin
+     decodificar BG (descompresor sin localizar) es irreproducible; son
+     ~11 % de los frames y bajan la media al 97,99 %.
+  2. **Pantallas del atract (<50 %, ~1 % de los frames).**  CHANGE COURT,
+     el marcador "MIKE/TOTAL" y las intros de lounge son escenas con BG
+     opaco que esconde TODOS los OBJ (f7570-7640, f19070-19080,
+     f27240-27280, f31420-31550; media 1,16 % en esas ventanas).  El
+     exportador los DESCARTA de la media y ademas marca sus registros
+     (mejor <75 %) para no extraer poses de ellos: sin el mark, los
+     sprites del marcador colarian como poses de jugador y dejarian las
+     referencias de lado apuntando a la escena.
