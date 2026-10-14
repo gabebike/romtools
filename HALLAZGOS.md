@@ -1959,3 +1959,126 @@ mueve distinto.
 Sonda nueva: tools/sondea_saque.gd, que imprime golpe, cruce de red,
 rebote, la llamada del arbitro y frame a frame lo que ve el receptor
 (las cinco compuertas: volley, en_mi_campo, viene, altura, alcance).
+
+## 14. EL MURO DEBAJO DE LA LINEA: GEOMETRIA PROFUNDA MEDIDA Y TIRA POR PISTA
+
+### A) QUE HAY DEBAJO DE LA LINEA DE DOBLES
+
+La ley del paneo (§13.7) ya dice que el BG1 es un MAPA de 512x512 que solo
+se desplaza: fila_mapa = fila_pantalla + vscroll.  La zona de juego del
+clon vive en las filas de mapa 334..510, que son el MUNDO 206..382 (mundo
+= mapa - 128, el mundo del paneo-0).  El limite 382 no es una decision:
+es donde acaba el mapa de 512 filas.
+
+A paneo 0 solo asoman 18 filas de esa zona (206..223), y con el relleno
+plano de "abajo" se veian bien.  Pero el barrido del ARRANQUE llega a
+paneo -159 (camera.gd, tabla de 57 valores medidos), y ahi la zona entera
+206..382 esta en pantalla: muro, publico, torii, seto, zocalo... todo de
+un color liso.  Eso es lo que arregla esta seccion.
+
+### B) DE DONDE SALEN LOS DATOS: 300 CAPTURAS DE spc_demo3
+
+La sonda spc_demo3 dejo 300 capturas (parte_kN_f*.png + ppu_kN.txt) del
+modo atraccion, cada una con SU vscroll/hscroll del BG1 leido del PPU.
+46 llegan a vscroll >= 240 (paneos de -112 a -159) y ahi esta el arte.
+
+Para cada pista se clasifico la captura por el color de su superficie
+(filas 20-40) contra la tabla COURTS medida en §13.  Ojo: hay capturas de
+pistas que el demo NO sirve en el menu (una playa profunda, una estadio
+profunda) y solo se ven por ese clasificador.
+
+### C) RECETA DEL EXPORTADOR (romtools/exporta_muros.py)
+
+Coser las capturas por coordenadas de MAPA y votar en espacio 5 bits:
+
+1. Referencia por pista: la captura MAS PROFUNDA con hscroll en
+   [116,140] (las centradas; h=0 recorta media ventana).
+2. Aceptar capturas con solape >= 500 px con la referencia y acuerdo
+   tolerante >= 44%: se corrige primero un offset GLOBAL por canal y se
+   compara con tolerancia <= 2 niveles.  El offset es la MODA de las
+   diferencias, no la mediana: en el estadio la distribucion es bimodal
+   (0 en las filas donde el subscreen esta oscuro, 8 en las demas) y la
+   mediana cae en el valle.  El umbral 44% (no 50) es por k148 del
+   estadio, que da 46.5% por ese mismo offset espacial.
+3. Votacion por pixel, con los votos normalizados por el offset de SU
+   captura.  El voto BASE es el del voto MAS PROFUNDO que cubre el pixel
+   (no el de la referencia: en dura/tierra/playa la referencia es somera).
+4. Los votos pegados al base (<=2) ganan si son la mitad o mas.  Si no,
+   cluster mayoritario con tolerancia 9: el estadio tiene muros que
+   RESTAN y muros que SUMAN segun la escena (8 niveles de diferencia) y
+   con tolerancia 2 no unian nunca.  Dentro del cluster, si la amplitud
+   supera 2 manda el tono de la ESCENA MAS PROFUNDA (la del barrido del
+   clon, que es donde se ve la tira); si no, mediana.
+5. Desempate del HUD: el texto OUT y su barra van a FILA DE PANTALLA
+   FIJA (113-135 medido en k7), o sea que en coordenadas de mapa caen en
+   filas distintas segun el vscroll de cada captura.  En un empate 1-1,
+   si el cluster del base cae ENTERO en la banda 112-137 y hay votos
+   fuera de ella, el HUD es un solape y gana la escena.  Asi se limpia el
+   "OUT" horneado del estadio.
+6. Huecos (columnas/filas que ninguna captura cubre): se repite la
+   ultima fila medida.  Si NINGUNA captura llega a la zona (la noche),
+   no se escribe tira y la pista conserva su relleno plano.
+
+Lo que NO sirvio, medido: discriminar el HUD por paleta OBJ (mitad alta
+de la CGRAM).  El propio tono dither del muro esta a <=2 de una entrada
+OBJ-only (920 de 1840 px de muro), asi que no distingue nada.
+
+### D) RESULTADOS
+
+Tiras de 256x177 en assets/fondos/muro_<pista>.png:
+
+    cesped    26 capturas,    0 px rellenados   (impecable)
+    montana   31 capturas,    0 px rellenados   (impecable)
+    resort     3 capturas,    0 px rellenados
+    templo    ~54 capturas, 1188 px rellenados
+    dura       6 capturas, 2680 px rellenados   (columnas derechas)
+    playa     59 capturas,15104 px rellenados   (bottom repetido)
+    tierra    ~20 capturas,24192 px rellenados  (columnas + bottom)
+    estadio    3 capturas, 7936 px rellenados   (bottom repetido)
+    noche      SIN DATOS -> no se escribe tira
+
+### E) RESIDUOS CONOCIDOS (honestos)
+
+- estadio: queda un fragmento del texto "OUT" (mundo ~241-244, columnas
+  ~256-298).  En esas filas las DOS capturas profundas tienen el texto a
+  la vez (sus bandas de HUD se solapan en el mapa) y no hay un tercer
+  voto que las desmienta.  visible solo en la mitad profunda del
+  barrido de esa pista.
+- estadio/tierra/playa/dura: las ultimas filas (mundo ~354-382) no las
+  cubrio ninguna captura profunda y se repite la ultima fila medida.
+- El muñeco de la cornisa del estadio (fila de mapa ~334-340) esta
+  HORNEADO en la tira porque es arte fijo del mapa, no un sprite: se
+  para sobre el canto del muro en todas las capturas.
+
+### F) INTEGRACION EN EL CLON Y VALIDACION
+
+court_view.gd carga assets/fondos/muro_<backdrop>.png si existe
+(ResourceLoader.exists, igual que fondo/banda) y la pinta en
+(pan.x + k*256, 206 + pan.y) con k en {-1,0,1}, DESPUES de la superficie
+y ANTES de las lineas: la linea de dobles (mundo 205..207) pinta encima
+de las dos primeras filas de la tira, como en el ROM.  La noche no tiene
+imagen y se queda el relleno plano medido.
+
+OJO, paso que no esta en el codigo: un PNG nuevo en assets/ no se dibuja
+hasta que Godot lo importa.  ResourceLoader.exists da false y la tira no
+aparece.  Hay que lanzar una vez
+
+    godot --headless --import
+
+Antes de eso, la tira existia y no se pintaba (medido: los .ctex de
+muro_* no estaban en .godot/imported).
+
+Validacion de colocacion, pixel a pixel contra el ROM: en el frame 25
+de una grabacion con --pista=grass, la linea de dobles del CLON (ancla
+independiente, dibujada por el juego y no por la tira) esta en la fila
+56, o sea pan -149.  El frame real k256 del ROM (v=287, pan -159) predice
+un desplazamiento dy = -10 entre su contenido y el del clon; el maximo
+acuerdo medido esta en dy = -10 (67.7%).  O sea: la tira va en las filas
+exactas, 0 px de error.  El resto del acuerdo es pelota y jugadores, que
+no son comparables.
+
+La puerta de render con los interruptores de cotejo (--sinpaneo
+--sinhud) sigue en 97.9% (56157/57344), IDENTICA a §13.7.  Sin --sinhud
+da 96.5%, que es el marcador del frame 400 (~800 px de HUD, error puro
+documentado en Main.gd): no es una regresion, y esta probado con stash
+del cambio (55320 px sin la tira, 55321 con ella).
