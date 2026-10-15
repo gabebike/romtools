@@ -2329,3 +2329,207 @@ OBSERVADO, no bloqueante: la IA golpea el saque en el paso ~24 tras el
 toss (vy<1,2, ball_y=2,85) frente a s+33 del ROM; la sincronia visual la
 corrige SAQUE_RITMO, el sim no se toca (R4).  Omisiones v1 aceptadas:
 umbral de smash (>=24-25 px) sin implementar, alcance omitido.
+
+## 16. REA SOBRE EL ROM: IDENTIDAD Y LO QUE NO PUDO HACER
+
+El encargo fue "usa REA, que lea el rom y que te agregue lo que haga
+falta".  REA se ejecuto (`npx -y rea-agents@6.4.0`) y este es el
+resultado completo, con lo que hizo y lo que no:
+
+BLOQUEOS MEDIDOS (no supuestos)
+- Puerta de formato: el objetivo `.sfc` es rechazado (`target_unavailable`);
+  REA no acepta ROMs de SNES como entrada.
+- `binwalk` (su sonda habitual de empaquetado) exige Linux: no corre en
+  esta maquina Windows.
+
+LO QUE SI SE SACO: EVIDENCIA DE IDENTIDAD
+Para no quedarse sin nada, el ROM se envolvio en un ZIP
+(`C:\Users\gab3\AppData\Local\Temp\opencode\smash_roma.zip`) y asi REA
+pudo analizar el contenedor.  Evidencia emitida:
+- ROM: 1 048 576 bytes; SHA-256
+  `09fdef0c959e7275563f65d8267d95a20104f054e9438e9ac739ef7f46120a2d`
+- ZIP: sha256 `5bdeb9da417ceb4ff998b602f072cf412bffcf014f4fe96b910575985a88a323`
+- evidencias `ev_3cb996e9...` y `ev_e85e1730...`, manifest `agm_de1ebd75...`
+- `next_probes: []` (el plan de sondas se agoto: no quedan probes que REA
+  pueda correr sobre este artefacto).
+
+LO QUE NO HIZO (honestidad)
+- REA **no desensamblo** el ROM: sin sustituto honesto para el desensamblaje,
+  la ingenieria inversa de codigo sigue siendo Mesen (instrumentacion) +
+  romtools (medicion) + Ghidra headless.  Afirmar lo contrario seria falso.
+- "Lo que haga falta" se concreto, ademas de la identidad, en EL ENTORNO
+  NOCTURNO que faltaba al proyecto: muro, banda alta y juez -> §18.
+
+## 17. PANEOS MEDIDOS POR IMAGEN (m7probe): dx/dy FRAME A FRAME
+
+Fuente de verdad: `romtools/medir_panos.py` -> `salida/panos.csv`
+(frame, dx, dy, fuente_dy, fuente_dx), n=2400, todo medido POR IMAGEN.
+El log `m7scroll.txt` queda solo como cross-check.
+
+dy (tres fuentes, en cascada y por moda): corridas brillantes anchas en
+x40..216 contra las filas base {47, 78, 103, 163, 205}; damero (mundo
+104..117); techo del muro gris (mundo 303).  Resultado n=2400, rango
+[-159, +42].
+
+dx (TRES anclas en cascada, decision de esta ronda):
+1. damero correlado con t00400 (paneo 0), correlacion binaria con solape
+   parcial (r>0,55, solape>=110);
+2. PERFIL DEL MURO (mundo 305..360, media de columna) correlado con el de
+   t01080, r>=0,90 -> da r=1,000 en todos los frames profundos medidos.
+   El muro tiene estructura horizontal persistente: el pilar/costura en
+   MUNDO 248..252 en casi todas las filas 303..366 (ojo: NO es la costura
+   de mundo 128 de spc_demo3, que es de otra pista);
+3. en ultimo caso la linea de servicio (mundo 163), extent medido en
+   t00400 = [19..234], correlacion r>0,45.
+
+El ancla absoluta del muro es t01080 dx=-113, validado A MANO por el
+extent de la linea de 163 en pantalla (no por correlacion), y la
+correlacion mutua muro<->l163 coincide en 149 de 156 frames.
+
+ARTEFACTO ENCONTRADO Y CORREGIDO (t1213..t1219): l163 dio -139..-137
+durante 7 frames mientras la traza iba en -93.  No hay corte (diff de
+190 px entre t1212 y t1213; un corte de verdad son ~42.000): la causa es
+que un ocluyente (figura de pie sobre la linea de fondo) apaga ~10 px de
+la linea y los dos maximos del ajuste quedan empatados (92,6 % vs 92,3 %
+de acuerdo a un px) — un empatado casi degenerado que cualquier cambio de
+un px voltea.  El muro, que no depende de una sola fila, da -93..-91,
+exactamente la continuacion suave de la traza (-93 en t1212, -91 en
+t1219).  Corregido: los 7 frames pasan a "muro" y el minimo de dx deja
+de ser -139 para ser -127 (el pico real del barrido de apertura).
+
+Resultado: dx n=2400 rango [-127, +75] (damero=2244, muro=156,
+l163=0, costura=0).  Regenerado `exporta_noche.py` con el CSV corregido:
+el muro NO cambia (los 7 frames corregidos no alcanzan a voltear ninguna
+moda) — validado 100,0 % otra vez.
+
+Validaciones en CSV (dx, dy): t00400 (0,0); t60 (-20,0); t66 (-35,+12);
+t70 (-46,+23); t76 (-61,+42); t90 (-50,+30); t1044 (-14,-35);
+t1066 (-78,-115); t1080 (-113,-158); t1120 (-119,-129); t1200 (-97,-119);
+t1700 (+71,+31); t1750 (+35,+41); t1900 (+1,+29); t2200 (+1,-17).
+
+TRAMPAS MEDIDAS (para no volver a tropezar)
+- Ley de signos: screen = mundo + dx (mundo = screen - dx).  Col visible 0
+  exige dx>=0; col visible 255 exige dx<=0.
+- El TRAMADO es estatico de PANTALLA (base (57,90,132) con puntos
+  (181,181,198) cada ~8 px, mascara `tramado.bin`): correlaciones por
+  diferencia absoluta NO sirven en su zona.  Tampoco sirve la fila 205:
+  es la banda lavender (181,181,198) solida de borde a borde (std=0).
+- El log no es fuente de verdad: los eventos no son 1:1 con la imagen y la
+  rampa difiere (-3,63 px/frame imagen vs -3,17 log).  Ademas los paneos
+  fuertes no existen en los registros de capa (se re-mapea el tilemap; el
+  mecanismo exacto — tilemap remap, HDMA o $2107 — sigue sin identificar).
+
+PENDIENTE documentado (sin tocar, riesgo de puertas): camera.gd tiene
+PAN_Y clamps (-31, +2) y pan_x +-12, INSUFICIENTES frente al rango medido
+(dy hasta -159 en el arranque y +42 en los tiltos; dx hasta -127/+75).
+La causa de los tiltos (+42) sigue sin resolver (hipotesis: cutscene de
+grada; el detector de pelota amarillo no es fiable en m7probe).
+
+## 18. EL ENTORNO NOCTURNO QUE FALTABA: MURO, BANDA ALTA Y JUEZ
+
+Extractor: `romtools/exporta_noche.py`, sobre m7probe + `salida/panos.csv`.
+Receta heredada de `exporta_muros.py`: voto en espacio 5 bits por frame,
+descarte si <50 % de acuerdo, `coser` con paso (3 en el muro, 6 en la
+banda), huecos rellenados por moda de fila.  Las tres salidas validadas
+contra capturas del emulador, no a ojo:
+
+1. `assets/fondos/muro_noche.png` (256x177, filas de mundo 206..382):
+   - filas 206..302 con alpha 0 (las pinta el relleno de "abajo" + el
+     tramado, igual que en el original) y 303..382 con datos;
+   - VALIDACION: 100,0 % contra t01080 (1 px malo de 11.297);
+   - residuos honestos: 12 columnas de mundo (204..215) no llegan a voto
+     en ningun frame (zona que cambia de contenido frame a frame), se
+     rellenan por moda de fila y la validacion las da correctas; las
+     filas 367..382 solo se cubren hasta mundo ~366 por imagen.
+   - entra en court_view.gd por el mecanismo `muro_<backdrop>.png` ya
+     existente (comentario de "la noche no tiene imagen" actualizado).
+
+2. `assets/fondos/banda_alta_noche.png` (512x42):
+   - ventana medida: mundo x[-83..326], filas -42..-1; solo los frames
+     altos (dy>=8, n=531, dy [8,42], dx [-63,75]) asoman por encima de y=0;
+   - empaquetada en lienzo de 512 (ancho real del mapa BG, que envuelve)
+     anclada a la columna de mundo -128: se dibuja UNA vez en
+     (gx-128, gy-42), sin sidecar, y las columnas de relleno (mundo
+     <-83 y >326) no se ven nunca con dx en [-127,75];
+   - 1320 px sin voto de 17220 (7,7 %), alpha 0 en ellos.
+
+3. `assets/sprites/juez_noche.png` (15x74, ancla de mundo (251,47)):
+   - bbox y47..120: filas 47..67 (palo) salen alpha 0, figura en y68..94,
+     silla en y95..120; PRIMERA FILA OPACA = fila 21 del PNG = mundo 68,
+     que es EXACTAMENTE donde figuraba figura_der (cable-35): el
+     sustituto es compatible al pixel en paneo 0;
+   - 123 huecos de alpha dentro de la figura = la doble linea lateral
+     (148,148,165), que es BG y atraviesa el bbox: esos px los pinta el
+     relleno del clon (la linea es suya), 148 blancos opacos = la camisa
+     del juez (se conservan);
+   - solo existe `juez_<backdrop>.png` para la noche; las ocho de
+     exhibicion siguen con figura_izq/figura_der por el guard `exists`.
+
+Integracion en `court_view.gd`: vars `banda_alta`/`juez` + carga en
+`_init()` con `ResourceLoader.exists`; banda dibujada tras el fondo;
+juez dibujado en `_dibujar_figuras()` por encima de figura_der.
+
+PUERTAS DE LA RONDA
+- `test.py` -> TODO CORRECTO (exit 0).
+- `tools/verificar.gd` -> 24/24, diferencia maxima 0,0, EXIT=0.
+- `comparar_godot.py` (captura frame 400, --sinpaneo --sinhud, 768x672 ->
+  NEAREST 256x224): **97,8 %** (56089 de 57344); sin tramado 98,7 %.
+  La ZONA DEL JUEZ (x251..255, y47..120) sale **0 px malos de 370**, y
+  toda la columna derecha x236..255 tambien: el sprite nuevo no degrada
+  nada.  Los 1255 px malos estan en filas de sprites (36..44 y 173..177):
+  el delta frente al 97,9 % anterior (51 px) lo explica el fix del
+  requisito 1 (ball.step durante PUNTO cambia la posicion de pelota y
+  poses del frame 400), no el entorno.  La banda y el muro no tocan el
+  frame 400 (fuera de pantalla a paneo 0).
+
+## 19. REACCIONES DE OBJETOS A LA PELOTA: MEDIDO Y RESUELTO
+
+Encargo 2 del usuario: "objetos con animaciones distintas ante colision
+de pelota".  Medido con `romtools/entorno_reacciones.py` sobre los 30000
+frames de anim_jug (OAM+CGRAM+VRAM+PNG por frame + track de pelota de
+anim.json), con la linea base calculada en los mismos frames con pelota
+tracked (8616 de 30000; pares, en rango):
+
+    BASELINE  x>200: 12,4 %   x>=250: 0,0 %   y<60: 19,6 %
+
+A. BORDE DERECHO (caja x0>=248, alto>=25): la unica asociacion
+   significativa era la pose `28d2c28cfe28` (21 de 86 frames con pelota
+   a x>200 = 24,4 % vs 12,4 % de linea base, ~3,3 sigma) frente a las
+   poses dominantes con 0/39 y 0/91.  PERO se ha refutado el mecanismo
+   "reaccion" midiendo el paneo (extent de la linea de servicio, borde
+   derecho = 234+dx) en los frames de cada pose:
+
+       pose            x0 caja   dx medio   x0 - dx
+       28d2c28cfe28      251      +0,2       250,8
+       b12660f05643      253      +2,2       250,8
+       9f5d85fa2768      252      +1,0       251,0
+
+   `x0 - dx` es constante: es EL MISMO OBJETO FIJO en mundo x~=251 (el
+   juez/silla; en la noche su sprite es exactamente x251..265).  Los
+   "cambios de pose" son la porcion visible que recorta el borde de
+   pantalla al cambiar el paneo — y el paneo se mueve con la pelota, que
+   es lo que produce la correlacion estadistica.  Nota: por eso la lista
+   de exclusion JUEZ (3 hashes) no los cubria: cada posicion de paneo
+   genera un hash distinto de la misma porcion.
+
+B. ESPECTADORES DE GRADA (y1<=40): NINGUNA pose correlaciona con pelota
+   alta; la mayor (`30e14f382c96`, 35 frames repartidos por todo el
+   volcado) esta 0/35 con y<60 frente al 19,6 % de linea base
+   (p ~= 0,0005): ANTI-correlacionada.  No son reaccion a globos; los
+   bursts (4-35 frames) quedan sin identificar (ciclos propios o
+   eventos de punto).
+
+C. ESQUINAS INFERIORES: apariciones de 3-10 frames, muestras demasiado
+   pequenas -> INCONCLUIDO.
+
+LIMITES HONESTOS: el track de pelota cubre 8616/30000 frames (detector
+con huecos) y `bord_frames` guarda como maximo 200 frames por pose, asi
+que las cifras por pose son muestras pequenas; las conclusiones de arriba
+no descansan en esas cifras sino en (A) el mecanismo medido y en (B) la
+anticorrelacion clara de la pose mas numerosa.  Y la reaccion de la RED
+(ripple de BG) sigue sin ser medible de este volcado: la VRAM solo se
+vuelca cada 3000 frames.
+
+RESULTADO DEL ENCARGO: en 30000 frames NO se ha encontrado ninguna
+animacion de objeto condicionada al choque de pelota.  "No se ha
+encontrado" con estos limites de cobertura, no "no existe".
