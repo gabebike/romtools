@@ -2299,3 +2299,33 @@ Contaminante conocido: el juez de silla (hashes 89ec490d 14x27 y 952072bf
 15x53, verificados a 8x) roba un lado cuando el jugador real se sale de
 pantalla (~700 frames de cerca, ~100 de lejos de 17231 = 4 %); se filtra
 por prefijo JUNK en la extraccion de clips.
+
+### 15.9 Integracion en Godot (court_view.gd) y sus puertas
+
+Los assets (228627 B de JSON + atlas 1024x897, 582 poses) viven en
+`smash-tennis-godot/assets/anim/` y entran por `export_presets.cfg`
+(include_filter).  El renderizador elige pose por reloj de jugador:
+
+| fase | reloj | marca |
+|---|---|---|
+| espera | ciclo 4 poses x 8 f = 32 f | huecos JUNK = SOSTENER |
+| pasos | 28-31 f por zancada | UMBRAL_PASOS = 0,8 m/s (elegido, documentado) |
+| saque: prep | solo si `en_saque && vel <= UMBRAL` | pose 34d3a422e145 |
+| saque: viento | k = 60 + SAQUE_RITMO(33/24) por step, clamp <= 92 | 60 = aparece la pelota (marca del ROM) |
+| saque: remate | k = 93 + (0,30 - swing_t)*60, contacto en k=93 | sincronizado con el golpe del sim |
+| saque: recup | reloj hasta SAQUE_FIN = 160 | luego espera |
+
+Medido con `--animtrace` sobre 301 frames: 0 ESTATICOS, 0 SCRIPT ERROR,
+ambos lados con la biblioteca, 3 saques completos (prep -> viento k83 ->
+contacto/remate k109 -> pasos -> espera) y el 2o saque con reloj nuevo
+(sin arrastre).  Puertas de la ronda: `test.py` exit 0,
+`tools/verificar.gd` 24/24 (dif max 0,0), `comparar_godot.py` 97,9 %.
+
+Bug corregido en `match.gd`: `srv.en_saque = true` estaba ANTES del bucle
+que lo ponía a false en todos, asi que `en_saque` nunca valia true (rompia
+el toss humano y la pose de prep); ahora el bucle va primero.
+
+OBSERVADO, no bloqueante: la IA golpea el saque en el paso ~24 tras el
+toss (vy<1,2, ball_y=2,85) frente a s+33 del ROM; la sincronia visual la
+corrige SAQUE_RITMO, el sim no se toca (R4).  Omisiones v1 aceptadas:
+umbral de smash (>=24-25 px) sin implementar, alcance omitido.

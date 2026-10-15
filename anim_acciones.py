@@ -3,9 +3,10 @@
 
 Etiquetado a mano contra tiras de poses (HALLAZGOS 15.8):
 
-  saque    20 inicios de punto (la pelota aparece en la raqueta del sacador:
+  saque    21 inicios de punto (la pelota aparece en la raqueta del sacador:
            prep ~51 frames con la pelota en la mano -> lanzamiento ->
-           contacto con el brazo extendido -> follow-through por encima).
+           contacto medido a s+33 (cerca) / s+38-41 (lejos) -> follow-through
+           por encima -> recuperacion; ventana hasta s+100 para no cortarla).
   derecha  golpes con vx de signo cambiante; la raqueta se detras a la
            derecha (cerca, de espaldas) o a la izquierda del dibujo (lejos,
            de cara = su derecha, dibujo espejado).  f8497 es un SMASH por
@@ -32,9 +33,11 @@ import time
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import anim_exporta as AE  # noqa: E402
+import ancla_static as AN  # noqa: E402
 
 CAP = Path(r"K:\Documents\Mesen2\LuaScriptData\anim_jug")
 SAL = Path(__file__).parent / "salida" / "anim"
@@ -154,9 +157,35 @@ def main():
                     bloques_buceo.append([R, R + d, lado])
             R += d
 
+    # contacto del saque: tras el techo del lanzamiento, el primer salto
+    # |dy| >= 5 px/frame entre muestras casi continuas (hueco <= 3) es la
+    # pelota saliendo de la raqueta. Medido: cerca s+33, lejos s+39-45; se
+    # busca solo hasta s+65 para no confundirlo con el rebote (s+70 en
+    # adelante) ni con el segundo golpe.
+    tr = {f: (x, y) for f, x, y in track}
+    contactos = {}
+    for f, _lado in inicios:
+        m = [(k, tr[k][1]) for k in range(f, min(f + 66, F_MAX + 1))
+             if k in tr]
+        apex = None
+        for i in range(1, len(m)):
+            if m[i][1] > m[i - 1][1]:
+                apex = i - 1
+                break
+        if apex is None:
+            continue
+        for i in range(apex + 1, len(m)):
+            (k0, y0), (k1, y1) = m[i - 1], m[i]
+            if k1 - k0 <= 3 and abs(y1 - y0) >= 5:
+                contactos[f] = k1
+                break
+
     ventanas = []   # (f0, f1, lado, accion, marca)
     for f, lado in inicios:
-        ventanas.append((f - 60, f + 45, lado, "saque", f))
+        # la marca es el lanzamiento; el contacto cae en s+33..41, y el
+        # follow-through con la recuperacion pasan s+45: la ventana llega
+        # hasta s+100 para no cortar la secuencia a mitad.
+        ventanas.append((f - 60, f + 100, lado, "saque", f))
     for f, lado in golpes:
         ventanas.append((f - 32, f + 16, lado,
                          "smash" if f in SMASH else "derecha", f))
@@ -201,7 +230,21 @@ def main():
         if accion == "rally":
             continue
         frames = hashes_ventana(a, lado, f0, f1)
-        seq = [p for p in rle(frames) if p[0] is not None]
+        # Un hueco JUNK (o un frame sin jugador) no comprime el tiempo: se
+        # SOSTIENE la pose anterior. Si la ventana arranca en hueco, se
+        # adelanta a la primera pose conocida.
+        r = rle(frames)
+        primero = next((h for h, _ in r if h is not None), None)
+        seq = []
+        for h, d in r:
+            if h is None:
+                h = seq[-1][0] if seq else primero
+                if h is None:
+                    continue
+            if seq and seq[-1][0] == h:
+                seq[-1][1] += d
+            else:
+                seq.append([h, d])
         if len(seq) < 3:
             continue
         clipe = {"fotogramas": [[h, d, round(dx.get(h, 0.0), 1)]
@@ -209,9 +252,14 @@ def main():
                  "f0": f0, "f1": f1}
         if marca is not None:
             clipe["marca"] = marca - f0
+            if accion == "saque" and marca in contactos:
+                clipe["contacto"] = contactos[marca] - f0
         lados[lado]["clips"].setdefault(accion, []).append(clipe)
         if accion == "saque":
-            eventos["serves"].append({"f": marca, "lado": lado})
+            ev = {"f": marca, "lado": lado}
+            if marca in contactos:
+                ev["contacto"] = contactos[marca]
+            eventos["serves"].append(ev)
         elif accion in ("derecha", "smash"):
             eventos["golpes"].append({"f": marca, "lado": lado,
                                       "accion": accion})
@@ -276,16 +324,62 @@ def main():
         poses_json[h] = {"png": "acciones_png/p%s.png" % h,
                          "w": p["w"], "h": p["h"], "lado": p["lado"]}
 
+    # atlas: TODOS los recortes en UNA imagen, para cargar desde Godot con
+    # una sola textura en vez de 579. Estanteria (shelf) simple, en orden
+    # fijo de hash -> salida determinista; 1 px de margen entre recortes
+    # para que el filtrado mas cercano no se coma bordes.
+    tams = {}
+    for h in sorted(poses_json):
+        with Image.open(SAL / "poses" / ("p%s.png" % h)) as im:
+            tams[h] = (int(im.size[0]), int(im.size[1]))
+    items = [(h, tams[h][0], tams[h][1]) for h in sorted(tams)]
+    pos = None
+    for lado_atlas in (1024, 2048):
+        pos = {}
+        x = y = fila = 0
+        for h, w, hh in items:
+            if x + w > lado_atlas:
+                x = 0
+                y += fila
+                fila = 0
+            if y + hh > lado_atlas:
+                pos = None
+                break
+            pos[h] = (x, y)
+            x += w + 1
+            fila = max(fila, hh + 1)
+        if pos:
+            ancho_atlas = lado_atlas
+            alto_atlas = y + fila
+            break
+    if pos:
+        atlas = Image.new("RGBA", (ancho_atlas, alto_atlas), (0, 0, 0, 0))
+        for h in sorted(pos):
+            with Image.open(SAL / "poses" / ("p%s.png" % h)) as im:
+                atlas.paste(im.convert("RGBA"), pos[h])
+        atlas.save(SAL / "anim_atlas.png")
+        for h, (x, y) in pos.items():
+            w, hh = tams[h]
+            poses_json[h]["rect"] = [x, y, w, hh]
+        print("atlas: %dx%d, %d poses" % (ancho_atlas, alto_atlas, len(pos)))
+    else:
+        print("  AVISO: las poses no caben en un atlas de 2048; se usan "
+              "PNG sueltos")
+
     doc = {
         "version": 1,
+        "atlas": {"png": "anim_atlas.png"} if pos else None,
         "fuente": "captura Com vs Com 2150-32149 (registros 60 Hz); "
                   "validacion PASO1 97,983 % sobre 29694 cotejables",
         "lado_significado": {"cerca": "jugador de fondo, DE ESPALDAS",
                              "lejos": "jugador de arriba, DE CARA"},
         "anclaje": "dx = mediana(x0_recorte - x_piernas_OAM) por pose; "
                    "dy = 0 (borde inferior del recorte = suelo)",
-        "marcas": "saque: marca = aparicion de la pelota; golpes: marca = "
-                  "frame del golpe; buceo: marca = inicio del bloque tumbado",
+        "anclaje_k": AN.anclas(),
+        "marcas": "saque: marca = lanzamiento (aparicion de la pelota), "
+                  "contacto = frame medido del golpe (s+33 cerca / s+38-41 "
+                  "lejos); golpes: marca = frame del golpe; buceo: marca = "
+                  "inicio del bloque tumbado",
         "lados": lados,
         "poses": poses_json,
         "eventos": eventos,
