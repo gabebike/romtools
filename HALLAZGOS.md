@@ -2419,11 +2419,43 @@ TRAMPAS MEDIDAS (para no volver a tropezar)
   fuertes no existen en los registros de capa (se re-mapea el tilemap; el
   mecanismo exacto — tilemap remap, HDMA o $2107 — sigue sin identificar).
 
-PENDIENTE documentado (sin tocar, riesgo de puertas): camera.gd tiene
-PAN_Y clamps (-31, +2) y pan_x +-12, INSUFICIENTES frente al rango medido
-(dy hasta -159 en el arranque y +42 en los tiltos; dx hasta -127/+75).
-La causa de los tiltos (+42) sigue sin resolver (hipotesis: cutscene de
-grada; el detector de pelota amarillo no es fiable en m7probe).
+RESUELTO (2026-10-15): EL BARRIDO DEL ARRANQUE, IMPLEMENTADO Y CON PUERTA
+- `camera.gd` tiene DOS tablas `_PANEO_ARRANQUE_X/_Y` (185 valores cada
+  una = las parejas mismo-frame de los frames 1035..1219 de panos.csv;
+  generadas por `romtools/tabla_arranque.py` desde el CSV, y verificadas
+  programaticamente: 185/185 identicas). Arranca en reposo (1,-2) SIN
+  salto inicial, baja a los suelos (-127,-159), se recupera lenta hasta
+  (-91,-117).
+- El arranque NO pasa por `set_pan` por paso: sus suelos superan los
+  clamps de seguimiento (-12, -31), que SI estan medidos para gameplay.
+  Solo entran por `set_pan` el arranque inicial (1,-2) y el corte.
+- CORTE: al agotarse la tabla, el paso siguiente salta EN UN FRAME a
+  (1,0) — panos.csv frame 1220 = (1,0), aguantado hasta >=1269 — y
+  desactiva el arranque; ahi toma el seguimiento de la pelota.
+- PUERTA DEL DIP (nueva, SCRIPT: `romtools/puerta_dip.py`, exit 0):
+  `--captura=N` guarda el frame del PASO N de
+  fisica.  Dos fixes de reloj medidos por la propia puerta: (1) el
+  contador cuenta PASOS, no frames de render — con frames, el pacing
+  del motor (monitor, vsync, --fixed-fps) hacia que la captura saliera
+  en un paso distinto en cada maquina; (2) hay que esperar a
+  `RenderingServer.frame_post_draw`, porque `get_image()` dentro de
+  `_process` devuelve el framebuffer del frame ANTERIOR y la captura
+  salia UN PASO ATRAS del pan que imprimia (medido: pan -147 en vez de
+  -146 en el paso 60).  Alineacion empirica confirmada en cuatro
+  puntos: paso N <-> frame 1034+N de panos.csv.  Cotejo en la ventana
+  del muro (la zona sin sprites ni HUD):
+      paso  48  pan (-118,-159) -> t01082: 100,0 % (20224/20224)
+      paso  60  pan (-127,-146) -> t01094: 100,0 % (16896/16896)
+      paso 150  pan (-101,-121) -> t01184: 100,0 % (10496/10496)
+      paso 185  pan ( -91,-117) -> t01219: 100,0 % (9472/9472)
+  con controles a +-2 y +-6 frames por debajo (62..97 %): el pico es
+  EXACTAMENTE el frame esperado, sin ambiguedad.  Y el CORTE con puerta:
+  paso 186 contra t01220 = 84,6 % de imagen completa (antes del fix del
+  corte a (1,0): 71,8 %; los 12 puntos eran el paneo del frame del
+  corte).  El resto de diferencias son sprites/HUD/estado de partido.
+- El seguimiento tras el corte es legitimo: con nuestra pelota profunda
+  va al clamp medido -31; el ROM se queda en (1,0) con LA SUYA (estado
+  de partido distinto, no comparable frame a frame).
 
 ## 18. EL ENTORNO NOCTURNO QUE FALTABA: MURO, BANDA ALTA Y JUEZ
 
@@ -2433,16 +2465,31 @@ descarte si <50 % de acuerdo, `coser` con paso (3 en el muro, 6 en la
 banda), huecos rellenados por moda de fila.  Las tres salidas validadas
 contra capturas del emulador, no a ojo:
 
-1. `assets/fondos/muro_noche.png` (256x177, filas de mundo 206..382):
+1. `assets/fondos/muro_noche.png` (383x177, filas de mundo 206..382,
+   columnas de mundo 0..382):
    - filas 206..302 con alpha 0 (las pinta el relleno de "abajo" + el
      tramado, igual que en el original) y 303..382 con datos;
-   - VALIDACION: 100,0 % contra t01080 (1 px malo de 11.297);
-   - residuos honestos: 12 columnas de mundo (204..215) no llegan a voto
-     en ningun frame (zona que cambia de contenido frame a frame), se
-     rellenan por moda de fila y la validacion las da correctas; las
-     filas 367..382 solo se cubren hasta mundo ~366 por imagen.
+   - la ventana es [0..382] y no [0..255] porque el suelo medido del
+     barrido es dx=-127: en pantalla la columna mas a la derecha es
+     255+127=382, y el mapa BG de 512 acaba ahi (MURO_X1=382);
+   - VALIDACION contra DOS frames: 100,0 % contra t01080 (1 px malo de
+     11.297, dx=-113 -> columnas 113..368) y 100,0 % contra t01087
+     (0 de 9.804, dx=-127 -> hasta la 382);
+   - residuos honestos: las columnas de mundo 0..51 no llegan a voto
+     (con dx<=-52, los unicos dy<=-80 del CSV, lo visible empieza en la
+     52); se rellenan por moda de fila y nunca se ven en pantalla;
    - entra en court_view.gd por el mecanismo `muro_<backdrop>.png` ya
-     existente (comentario de "la noche no tiene imagen" actualizado).
+     existente; las copias laterales se dibujan con el ANCHO PROPIO de
+     la textura (383 aqui, 256 en el resto), no con 256 fijo.
+
+   FALLO REAL ENCONTRADO POR LA PUERTA DEL DIP: los TRES PNG de la
+   noche (muro_noche, banda_alta_noche, juez_noche) NO TENIAN FICHERO
+   `.import` — el motor no los importo nunca, `ResourceLoader.exists`
+   devolvia false y el juego los ignoraba: el muro de la noche NUNCA se
+   habia dibujado en el clon (la puerta del frame 400 no lo ve porque a
+   paneo 0 las filas 303+ estan fuera de pantalla).  Arreglado con
+   `godot --headless --path . --import`.  Leccion: una puerta que solo
+   mira paneo 0 no valida nada que solo exista con paneo fuerte.
 
 2. `assets/fondos/banda_alta_noche.png` (512x42):
    - ventana medida: mundo x[-83..326], filas -42..-1; solo los frames
@@ -2469,18 +2516,21 @@ Integracion en `court_view.gd`: vars `banda_alta`/`juez` + carga en
 `_init()` con `ResourceLoader.exists`; banda dibujada tras el fondo;
 juez dibujado en `_dibujar_figuras()` por encima de figura_der.
 
-PUERTAS DE LA RONDA
+PUERTAS DE LA RONDA (relanzadas 2026-10-15 tras el dip y el fix de imports)
 - `test.py` -> TODO CORRECTO (exit 0).
 - `tools/verificar.gd` -> 24/24, diferencia maxima 0,0, EXIT=0.
 - `comparar_godot.py` (captura frame 400, --sinpaneo --sinhud, 768x672 ->
-  NEAREST 256x224): **97,8 %** (56089 de 57344); sin tramado 98,7 %.
-  La ZONA DEL JUEZ (x251..255, y47..120) sale **0 px malos de 370**, y
-  toda la columna derecha x236..255 tambien: el sprite nuevo no degrada
-  nada.  Los 1255 px malos estan en filas de sprites (36..44 y 173..177):
-  el delta frente al 97,9 % anterior (51 px) lo explica el fix del
-  requisito 1 (ball.step durante PUNTO cambia la posicion de pelota y
-  poses del frame 400), no el entorno.  La banda y el muro no tocan el
-  frame 400 (fuera de pantalla a paneo 0).
+  NEAREST 256x224): **97,8 %** (56076 de 57344); sin tramado 98,6 %.
+  El contador de captura ahora cuenta pasos de fisica y espera a
+  frame_post_draw (ver §17), de ahi los 13 px de diferencia contra la
+  cifra historica (56089): el frame capturado es el paso exacto.
+- PUERTA DEL DIP (nueva, ver §17): ventana del muro 100,0 % exacto en
+  los cuatro puntos medidos (pasos 48/60/150/185 contra t01082/t01094/
+  t01184/t01219) y corte (paso 186) 84,6 % de imagen completa contra
+  t01220.
+- `comparar_godot.py` admite ahora origen alternativo y `--filas=y0:y1`
+  (la ventana del muro es lo unico cotejable exacto: sin sprites ni
+  HUD).
 
 ## 19. REACCIONES DE OBJETOS A LA PELOTA: MEDIDO Y RESUELTO
 

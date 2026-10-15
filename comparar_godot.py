@@ -17,6 +17,15 @@ Que dos imagenes que puntuen parecido NO significa que esten bien: dos imagenes
 distintas puntúan parecido si el original tiene mucho cesped de un solo color. Lo
 que separa un acierto de una casualidad es que ademas el error se concentrate
 donde tiene que concentrarse. Por eso se imprime tambien la fila peor.
+
+USO:
+    python comparar_godot.py <captura.png> [origen.png] [--filas=y0:y1]
+
+El origen por defecto es orig400.png (frame 400 del original).  Con
+origen.png se coteja contra CUALQUIER frame de 256x224 (p. ej. los de
+m7probe, para la puerta del arranque).  --filas restringe la metrica a
+una ventana de filas: sirve para medir solo el muro, que es la zona que
+NO lleva sprites ni HUD y por eso se puede cotejar exacta.
 """
 
 from __future__ import annotations
@@ -41,11 +50,13 @@ def cargar(p: Path) -> Image.Image:
     return im
 
 
-def comparar(a: Image.Image, b: Image.Image) -> None:
+def comparar(a: Image.Image, b: Image.Image,
+             filas: tuple[int, int] | None = None) -> None:
     pa = a.load()
     pb = b.load()
 
-    total = 256 * 224
+    y0, y1 = filas if filas is not None else (0, 224)
+    total = 256 * (y1 - y0)
     iguales = 0
     # el tramado del original son pixeles que no son ni cesped claro ni oscuro
     # ni linea. Si los excluimos, la comparacion es "de lo que depende de la
@@ -55,7 +66,7 @@ def comparar(a: Image.Image, b: Image.Image) -> None:
 
     filas_iguales = [0] * 224
 
-    for y in range(224):
+    for y in range(y0, y1):
         for x in range(256):
             ca = pa[x, y]
             cb = pb[x, y]
@@ -75,7 +86,8 @@ def comparar(a: Image.Image, b: Image.Image) -> None:
                 if ok:
                     iguales_sin_tramado += 1
 
-    print(f"  resolucion: 256x224, {total} pixeles")
+    print(f"  resolucion: 256x224, filas {y0}..{y1 - 1}, "
+          f"{total} pixeles")
     print("")
     print(f"  coincidencia exacta, pixel a pixel: "
           f"{100.0 * iguales / total:.1f}%  ({iguales} de {total})")
@@ -92,17 +104,17 @@ def comparar(a: Image.Image, b: Image.Image) -> None:
     acum = [0] * 225
     for i in range(224):
         acum[i + 1] = acum[i] + filas_iguales[i]
-    for y0 in range(0, 224, 16):
-        y1 = min(224, y0 + 16)
-        m = acum[y1] - acum[y0]
-        n = 256 * (y1 - y0)
+    for y0b in range(y0, y1, 16):
+        y1b = min(y1, y0b + 16)
+        m = acum[y1b] - acum[y0b]
+        n = 256 * (y1b - y0b)
         pct = 100.0 * m / n
         barra = "#" * int(round(pct / 100.0 * 40.0))
-        print(f"     {y0:3d}-{y1 - 1:3d}   {pct:5.1f}%  {barra}")
+        print(f"     {y0b:3d}-{y1b - 1:3d}   {pct:5.1f}%  {barra}")
     print("")
 
-    peor = min(range(224), key=lambda y: filas_iguales[y])
-    mejor = max(range(224), key=lambda y: filas_iguales[y])
+    peor = min(range(y0, y1), key=lambda y: filas_iguales[y])
+    mejor = max(range(y0, y1), key=lambda y: filas_iguales[y])
     print(f"  la fila que peor coincide: y={peor}  "
           f"({100.0 * filas_iguales[peor] / 256:.1f}%)")
     print(f"  la fila que mejor coincide: y={mejor}  "
@@ -117,19 +129,29 @@ def comparar(a: Image.Image, b: Image.Image) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
-        raise SystemExit("uso: python comparar_godot.py <captura.png>")
-    cap = Path(sys.argv[1])
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    filas: tuple[int, int] | None = None
+    for a in sys.argv[1:]:
+        if a.startswith("--filas="):
+            ry = a[8:].split(":")
+            filas = (int(ry[0]), int(ry[1]))
+    if not args:
+        raise SystemExit("uso: python comparar_godot.py <captura.png> "
+                         "[origen.png] [--filas=y0:y1]")
+    cap = Path(args[0])
     if not cap.is_file():
         raise SystemExit(f"no existe {cap}")
+    orig = Path(args[1]) if len(args) > 1 else ORIG
+    if not orig.is_file():
+        raise SystemExit(f"no existe {orig}")
     print("=" * 66)
     print("  COTEJO DEL RENDER DE GODOT CONTRA EL FRAME DEL ORIGINAL")
     print("=" * 66)
     print("")
-    print(f"  original: {ORIG}")
+    print(f"  original: {orig}")
     print(f"  clon:     {cap}")
     print("")
-    comparar(cargar(ORIG), cargar(cap))
+    comparar(cargar(orig), cargar(cap), filas)
 
 
 if __name__ == "__main__":

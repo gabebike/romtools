@@ -20,7 +20,8 @@
 # validacion contra la captura decide si hace falta corregirlo).
 #
 # Salidas:
-#   assets/fondos/muro_noche.png          (256 x 177, filas mundo 206..382)
+#   assets/fondos/muro_noche.png          (383 x 177, filas mundo 206..382,
+#                                          columnas de mundo 0..382)
 #   assets/fondos/banda_alta_noche.png    (448 x 42,  filas mundo -42..-1,
 #                                          columnas de mundo medidas)
 #   assets/sprites/juez_noche.png         (bbox medido + alpha)
@@ -42,6 +43,10 @@ TEMP = r"C:\Users\gab3\AppData\Local\Temp\opencode"
 N = 2400
 MUNDO_MURO = 303          # fila donde empieza el muro gris
 MURO_MIN, MURO_MAX = 206, 382     # filas de la tira que pinta court_view
+MURO_X1 = 382            # ultima columna de mundo del muro: 255 - (-127), el
+                         # suelo dx medido del barrido (panos.csv). El mapa BG
+                         # de 512 acaba en 382 (14.1), asi que no se puede medir
+                         # mas alla aunque el paneo siguiera mas lejos.
 BANDA_MIN, BANDA_MAX = -42, -1    # filas de la banda superior
 BANDA_X0_MUNDO = -128             # columna de mundo de la col. 0 del lienzo 512
 
@@ -113,7 +118,7 @@ def coser(frames: list[int], panos: dict, wmin, wmax, ymin, ymax,
             for xx in range(sub.shape[1]):
                 fila[xx][c5(sub[yy, xx])] += 1
         for xx in range(x0, x1 + 1):
-            cobertura[xx - wmin] += 1
+            cobertura[xx - dx - wmin] += 1
     rgb = np.zeros((alto, ancho, 3), dtype=np.uint8)
     alpha = np.zeros((alto, ancho), dtype=np.uint8)
     faltan = 0
@@ -154,7 +159,7 @@ def main() -> None:
         len(prof),
         min(panos[n][1] for n in prof), max(panos[n][1] for n in prof),
         min(panos[n][0] for n in prof), max(panos[n][0] for n in prof)))
-    rgb, alpha, faltan, cob = coser(prof, panos, 0, 255, MURO_MIN, MURO_MAX,
+    rgb, alpha, faltan, cob = coser(prof, panos, 0, MURO_X1, MURO_MIN, MURO_MAX,
                                     solo_mundo=(MUNDO_MURO, MURO_MAX), paso=3)
     # filas 206..302 SIN arte (superficie+tramado del clon) => alpha 0
     alpha[:MUNDO_MURO - MURO_MIN, :] = 0
@@ -164,22 +169,26 @@ def main() -> None:
         faltan, rellenados, [c for c, k in enumerate(cob) if k == 0][:12]))
     Image.fromarray(np.dstack([rgb, alpha]), "RGBA").save(
         os.path.join(SALIDA, "muro_noche.png"))
-    # validacion: reconstruir t1080 (dx=-113, dy=-158) en las filas del muro
-    a = cargar(1080)
-    dx, dy = panos[1080]
-    malos = tot = 0
-    for y in range(MUNDO_MURO + dy, 224):
-        for x in range(max(0, dx), min(256, 256 + dx)):
-            wy, wx = y - dy, x - dx
-            ref = tuple(int(v) for v in a[y, x])
-            if ref in ((57, 90, 132), (49, 82, 123), (181, 181, 198)):
-                continue      # tramado/plano: no es del muro
-            mine = tuple(int(v) for v in rgb[wy - MURO_MIN, wx])
-            tot += 1
-            if mine != ref:
-                malos += 1
-    print("validacion muro vs t1080: %d px, %d malos (%.1f%% ok)" % (
-        tot, malos, 100.0 * (tot - malos) / max(1, tot)))
+    # validacion: reconstruir frames profundos con su (dx, dy) medido. t1080
+    # (dx=-113) cubre las columnas de mundo 113..368 y t1087 (dx=-127) las
+    # ultimas, hasta la 382: entre los dos tapan toda la anchura del muro.
+    for nf in (1080, 1087):
+        a = cargar(nf)
+        dx, dy = panos[nf]
+        malos = tot = 0
+        for y in range(MUNDO_MURO + dy, 224):
+            for x in range(max(0, dx), min(256, 256 + dx)):
+                wy, wx = y - dy, x - dx
+                ref = tuple(int(v) for v in a[y, x])
+                if ref in ((57, 90, 132), (49, 82, 123), (181, 181, 198)):
+                    continue      # tramado/plano: no es del muro
+                mine = tuple(int(v) for v in rgb[wy - MURO_MIN, wx])
+                tot += 1
+                if mine != ref:
+                    malos += 1
+        print("validacion muro vs t%05d (dx=%d, dy=%d): %d px, %d malos "
+              "(%.1f%% ok)" % (nf, dx, dy, tot, malos,
+                               100.0 * (tot - malos) / max(1, tot)))
     # copia de control
     Image.fromarray(np.dstack([rgb, alpha]), "RGBA").save(os.path.join(TEMP, "noche_muro_tira.png"))
 
