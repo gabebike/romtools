@@ -2552,12 +2552,23 @@ pista). Color base (90,90,90). VALIDACION: re-render de los 185 frames
 del dip = **100,0 % exacto** (747797 de 747797) -> la cuña es rigida y
 estatica, la misma conclusion que el muro.
 - Cobertura (lo contrario: donde la textura es TRANSPARENTE, que pone el
-  ROM?): solo ~75 posiciones, todas del PUBLICO de la esquina superior
-  (mundo x367..382, filas 127..163, colores (206,214,231)/(74,132,239)/
-  (24,66,140)): hay frames en los que ese pixel parpadea y el 60 % no lo
-  alcanza. Pendiente menor: bajar el umbral solo para pixeles con pocas
-  vistas. El filo NEGRO del borde si esta votado (no es "azul"): lo que
-  se veia de "filo rojo" en el cotejo no era la cuña, eran los bugs 4 y 5.
+  ROM?): la ronda 2 hallo 75 posiciones del PUBLICO de la esquina
+  superior (mundo x367..382, filas 127..163) y la causa NO era el
+  parpadeo: era la REGLA DEL AZUL (`b > g+15`) descartando de paso los
+  azules del publico con acuerdo del 100 % ((206,214,231) 57/57, porque
+  231 > 229; (74,132,239) 13/13; (24,66,140) 15/15).  Arreglado: el
+  relleno se reconoce ahora por sus cuatro tonos EXACTOS, no por "ser
+  azul".  La textura sube de 8659 a 8734 px opacos, el re-render de los
+  185 frames sigue al 100,0 % (749314/749314) y la cobertura queda sin
+  huecos con el criterio de >=3 vistas.  Las 211 celdas que siguen
+  fuera son las mismas 205 de minoria mas algunas, y TODAS tienen cuota
+  1,00 con UNA sola vista: es el filo oscuro (0,33,24) de la propia
+  cuña en la parte alta, donde la ventana de visibilidad del barrido es
+  de un frame; 1 px por frame no compensa arriesgar un guess.
+  Efecto en el cotejo: el paso 60 gana 32 px y la franja 0-15 pasa de
+  99,2 % a 99,8 %.  El filo NEGRO del borde si estaba votado (no es
+  "azul"): lo que se veia de "filo rojo" en el cotejo no era la cuña,
+  eran los bugs 4 y 5.
 
 **2) LA VALLA Y EL DIAGONAL SON EL BORDE DEL PLANO, FIJO DE MUNDO.**
 La tabla de filas 48..81 mas la formula `xd = roundf(250.0 + (ym-46.0)*
@@ -2633,10 +2644,14 @@ esta en 250-251).
   `verificar.gd` 24/24, dif 0,0; puerta del dip 100,0 % x4; corte paso
   186 **86,0 %** (sube del 84,8 % gracias al pan.x de las lineas);
   historica paso 400 97,8 %, intacta.
-- El scoreboard "40 15" del dip: miradas las filas 135..165 de t01094,
-  NO hay barra ahi (los 18 px (90,90,90) de las filas 148-150 son la
-  cuña, en x231..246). Queda por localizar en que frames concretos
-  aparece; no afecta a los tres cotejos anteriores.
+- El scoreboard "40 15" del dip: RESUELTO, y no era un scoreboard.  Es
+  la PELOTA: 12 px amarillos (189,173,0) en bloque 4x3 que la camara
+  sigue (en t01040..t01065 se queda en pantalla x213..216 mientras el
+  paneo barre, y la fila vaga 166..185 con el rebote); visible en los
+  frames del barrido y no en los de la position neutra.  Confirmado ademas
+  por las franjas 144-159 de los tres cotejos, todas al 100,0 %: si
+  hubiera una barra de HUD ahi, saldria llena de errores.  Nada que
+  replicar: el clon dibuja su propia pelota de su propia partida.
 
 ## 19. REACCIONES DE OBJETOS A LA PELOTA: MEDIDO Y RESUELTO
 

@@ -27,10 +27,21 @@
 #
 # COLOR: voto por pixel y por frame en RGB exacto (sin color math en BG1 en
 # esta escena: comprobado con la validacion de re-render de abajo).  Reglas:
-#   * el AZUL del relleno (b > g+15) se vota TRANSPARENTE, porque esas
-#     posiciones las pinta el relleno + el tramado del clon;
+#   * el RELLENO se vota TRANSPARENTE, porque esas posiciones las pinta el
+#     relleno + el tramado del clon.  Y el relleno se reconoce por los cuatro
+#     tonos EXACTOS medidos (49,82,123)/(57,90,132) lisos y (66,82,99)/
+#     (74,90,107) tramados), NO por "azul" (b > g+15): esa heuristica
+#     descartaba de paso los azules del PUBLICO con acuerdo del 100%, y eran
+#     celdas buenas.  Medido en la ronda 2: (206,214,231) se iba por
+#     231 > 229 con 57/57 votos iguales, y (74,132,239) y (24,66,140) con
+#     13/13 y 15/15; los tres son gente de la grada, fija y estatica;
 #   * sin mayoria clara (n < max(3, 60% de los votos del pixel)) tampoco:
 #     menos de 3 frames la ven, y ahi preferimos el relleno a un guess.
+#     En la ronda 2 se comprobo que estas 205 celdas descartadas tienen
+#     TODAS cuota 1,00 con UNA sola vista: son el filo oscuro (0,33,24) de
+#     la propia cuña, en la parte alta donde la ventana de visibilidad del
+#     barrido es de un frame.  Se quedan fuera igual: 1 px por frame en un
+#     par de frames no compensa arriesgar un guess.
 #
 # SALIDA:
 #   assets/fondos/cuna_noche.png  (95 x 255, ancla de mundo x=288 y=48)
@@ -52,6 +63,12 @@ SALIDA = r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos
 # ventana de la textura, en MUNDO
 X0, X1 = 288, 383      # [288, 383)
 W0, W1 = 48, 303       # [48, 303)
+
+# Los cuatro tonos EXACTOS del relleno (los mismos que genera_tramado.py):
+# lo que el ROM pinta aqui con estos colores lo pinta tambien el clon (los
+# rectangulos de superficie + el tramado), asi que esas celdas son
+# transparentes en la cuña.
+RELLENO = {(49, 82, 123), (57, 90, 132), (66, 82, 99), (74, 90, 107)}
 
 
 def pans():
@@ -90,8 +107,8 @@ def vota(frames):
     for (wx, wy), cnt in votos.items():
         color, n = cnt.most_common(1)[0]
         total = sum(cnt.values())
-        if color[2] > color[1] + 15:          # azul del relleno
-            desc["azul"] += 1
+        if color in RELLENO:                  # lo pinta el relleno del clon
+            desc["relleno"] += 1
             continue
         if n < max(3, total * 0.60):          # sin mayoria clara
             desc["minoria"] += 1
