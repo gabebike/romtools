@@ -80,16 +80,25 @@ sustituye esta funcion por la transformada y no hay que tocar nada mas.
 
 ESTRUCTURA DEL FICHERO: EL MUNDO, NO LA PANTALLA
 =================================================
-tramado.bin es una rejilla de MUNDO de 383 columnas x 303 filas (1 byte por
-celda: 0 = limpio, 1 = punto lejano, 2 = punto cercano), con el MISMO formato
-de antes pero mas grande, porque orig400.png solo ve las filas 0..223 y las
+tramado.bin es una rejilla de MUNDO de 458 columnas x 303 filas (1 byte por
+celda: 0 = limpio, 1 = punto lejano, 2 = punto cercano), con columnas de
+mundo x=-75 a x=382, porque orig400.png solo ve las filas 0..223 y las
 columnas 0..255 de ese mundo:
 
   * filas   0..223, columnas   0..255   -> orig400.png (paneo 0), medida pixel
                                            a pixel, la referencia validada;
   * el resto de filas 0..302 y columnas 0..382 -> VOTADA de los 185 frames del
                                            dip del arranque (m7probe t01035..
-                                           t01219 con salida/panos.csv).
+                                           t01219 con salida/panos.csv);
+  * columnas -75..-1, todas las filas    -> VOTADA de los 229 frames dx>0
+                                           (gameplay t0355..t0382 y barrido
+                                           t1650..t1850): el margen izquierdo
+                                           solo se ve con paneo derecho, y el
+                                           tope del gameplay medido es +28
+                                           (panos.csv, racha t0360..t0377,
+                                           verificado por alineacion de
+                                           t00365 contra t00401 a 100,0% en
+                                           la ventana del muro).
 
 El voto es exacto, comprobado: en las filas 207..223, donde las DOS fuentes
 dan datos, el jaccard contra la mascara de orig400 es 1.000 (310/310). Y el
@@ -148,9 +157,17 @@ CORTE = 119
 
 # La rejilla de MUNDO: el mapa BG del ROM mide 512x512, pero el suelo medido
 # del barrido llega hasta la columna 382 (dx=-127 -> 255+127) y el muro empieza
-# en la fila 303, que ya es otra textura.
-MUNDO_W = 383
+# en la fila 303, que ya es otra textura.  Las columnas NEGATIVAS (-75..-1)
+# estan para el margen izquierdo, que solo asoma con paneo derecho (tope del
+# gameplay medido +28, y mas alla solo el barrido, que llega a dx=+75).
+MUNDO_X0 = -75
+MUNDO_W = 383 - MUNDO_X0   # 458 columnas: mundo x=-75..382
 MUNDO_H = 303
+
+
+def idx(wx: int, wy: int) -> int:
+    """Indice de la celda de MUNDO. wx puede ser negativo (MUNDO_X0)."""
+    return wy * MUNDO_W + (wx - MUNDO_X0)
 
 
 def pans() -> dict[int, tuple[int, int]]:
@@ -173,10 +190,10 @@ def fase1_orig400(mascara: bytearray) -> tuple[int, int]:
         for x in range(256):
             c = px[x, y]
             if c == TRAMADO_LEJOS:
-                mascara[y * MUNDO_W + x] = 1
+                mascara[idx(x, y)] = 1
                 n_lejos += 1
             elif c == TRAMADO_CERCA:
-                mascara[y * MUNDO_W + x] = 2
+                mascara[idx(x, y)] = 2
                 n_cerca += 1
     return n_lejos, n_cerca
 
@@ -199,9 +216,9 @@ def fase2_voto_dip(mascara: bytearray, frames: dict[int, tuple[int, int]]) -> Co
             ys = wy + dy
             if not 0 <= ys < 224:
                 continue
-            for wx in range(MUNDO_W):
+            for wx in range(MUNDO_X0, MUNDO_X0 + MUNDO_W):
                 # la zona de orig400 no se toca: ya esta medida y validada
-                if wx < 256 and wy < 224:
+                if 0 <= wx < 256 and wy < 224:
                     continue
                 xs = wx + dx
                 if not 0 <= xs < 256:
@@ -215,7 +232,7 @@ def fase2_voto_dip(mascara: bytearray, frames: dict[int, tuple[int, int]]) -> Co
     for pos, nd in dot.items():
         if nd > liso.get(pos, 0):
             wx, wy = pos
-            mascara[wy * MUNDO_W + wx] = 1 if wy < CORTE else 2
+            mascara[idx(wx, wy)] = 1 if wy < CORTE else 2
             n += 1
     return Counter({"votos_punto": sum(dot.values()),
                     "votos_liso": sum(liso.values()),
@@ -247,15 +264,15 @@ def fase3_valida(mascara: bytearray, frames: dict[int, tuple[int, int]]) -> None
             ys = wy + dy
             if not 0 <= ys < 224:
                 continue
-            for wx in range(MUNDO_W):
-                if wx < 256 and wy < 224:
+            for wx in range(MUNDO_X0, MUNDO_X0 + MUNDO_W):
+                if 0 <= wx < 256 and wy < 224:
                     continue            # zona de orig400, no añadida
                 if (wx, wy) in tapa:
                     continue            # la cuña lo tapa
                 xs = wx + dx
                 if not 0 <= xs < 256:
                     continue
-                hay_nosotros = mascara[wy * MUNDO_W + wx] != 0
+                hay_nosotros = mascara[idx(wx, wy)] != 0
                 hay_rom = p[xs, ys][:3] in PUNTOS
                 if hay_nosotros:
                     nuestros += 1
@@ -275,6 +292,124 @@ def fase3_valida(mascara: bytearray, frames: dict[int, tuple[int, int]]) -> None
           f"mejor {peores[-1][0]:.1f}%")
     if peores[0][0] < 97.0:
         raise SystemExit("FALLO: la zona añadida no coteja contra el ROM")
+
+
+def frames_dx_positivo() -> dict[int, tuple[int, int]]:
+    """Los 229 frames dx>0: gameplay t0355..t0382 y barrido t1650..t1850.
+
+    Son los mismos que votan el juez izquierdo (romtools/exporta_juez_izq.py):
+    los unicos que enseñan el margen de mundo x<0.
+    """
+    d: dict[int, tuple[int, int]] = {}
+    with open(PANOS, newline="", encoding="utf-8") as f:
+        for fila in csv.reader(f):
+            if fila and fila[0].isdigit():
+                n = int(fila[0])
+                if 355 <= n <= 382 or 1650 <= n <= 1850:
+                    dx, dy = int(fila[1]), int(fila[2])
+                    if dx > 0:
+                        d[n] = (dx, dy)
+    return d
+
+
+def fase4_voto_izq(mascara: bytearray,
+                   frames: dict[int, tuple[int, int]]) -> Counter:
+    """Vota las columnas de MUNDO -75..-1 con los frames dx>0.
+
+    Misma regla que la fase 2: punto si hay mas vistas de punto que de
+    relleno liso (el tono por fila de MUNDO, igual que en todas partes).
+    Lo que el ROM pinta con otra cosa (la grada gris de la esquina, el
+    oficial, las lineas, la red) no vota, y donde no hay votos no hay punto.
+    """
+    dot: Counter = Counter()
+    liso: Counter = Counter()
+    for frame in sorted(frames):
+        dx, dy = frames[frame]
+        im = Image.open(M7 / f"t{frame:05d}.png").convert("RGB")
+        p = im.load()
+        for wy in range(MUNDO_H):
+            ys = wy + dy
+            if not 0 <= ys < 224:
+                continue
+            for wx in range(MUNDO_X0, 0):
+                xs = wx + dx
+                if not 0 <= xs < 256:
+                    continue
+                c = p[xs, ys][:3]
+                if c in PUNTOS:
+                    dot[(wx, wy)] += 1
+                elif c in RELLENO_LISOS:
+                    liso[(wx, wy)] += 1
+    n = 0
+    for pos, nd in dot.items():
+        if nd > liso.get(pos, 0):
+            wx, wy = pos
+            mascara[idx(wx, wy)] = 1 if wy < CORTE else 2
+            n += 1
+    return Counter({"votos_punto": sum(dot.values()),
+                    "votos_liso": sum(liso.values()),
+                    "celdas_con_punto": n})
+
+
+def fase4_valida(mascara: bytearray,
+                 frames: dict[int, tuple[int, int]]) -> None:
+    """Re-dibuja las columnas x<0 de la mascara en cada frame dx>0 y coteja.
+
+    Precision (de lo nuestro, cuanto hay en el ROM) y recall (de lo del ROM,
+    cuanto hemos puesto).
+
+    SE SALTA LAS CELDAS QUE EL ROM PINTA CON OTRA COSA, igual que la fase 3
+    salta las que tapa la cuña: si en ese frame ahi hay el oficial, la
+    pelota, su sombra o una linea, el pixel del ROM no dice nada de la
+    superficie de debajo (nuestra mascara ahi esta tapada por el mismo arte
+    en el render, ver _dibujar_tramado: se pinta antes que lineas, red y
+    figuras).  Medido: los falsos positivos que quitan eran 4 celdas bajo el
+    oficial (votadas punto por los frames con lag de sprite, donde se asoma
+    el cesped de debajo) y 3 con la sombra de la pelota encima.
+
+    Lo que NO se puede cotejar aqui es la deformacion del plano (Modo 7) en
+    las celdas x<0 que caen dentro del mode 7 (a la derecha del borde
+    diagonal, filas ~57..206): ahi el tramado del original se remuestrea al
+    panear y el voto rigido no lo puede seguir, ya dicho.
+    """
+    peores = []
+    for frame in sorted(frames):
+        dx, dy = frames[frame]
+        im = Image.open(M7 / f"t{frame:05d}.png").convert("RGB")
+        p = im.load()
+        aciertos = nuestros = del_rom = 0
+        for wy in range(MUNDO_H):
+            ys = wy + dy
+            if not 0 <= ys < 224:
+                continue
+            for wx in range(MUNDO_X0, 0):
+                xs = wx + dx
+                if not 0 <= xs < 256:
+                    continue
+                c = p[xs, ys][:3]
+                if c not in PUNTOS and c not in RELLENO_LISOS:
+                    continue        # otra arte ahi: el pixel no es del cesped
+                hay_nosotros = mascara[idx(wx, wy)] != 0
+                hay_rom = c in PUNTOS
+                if hay_nosotros:
+                    nuestros += 1
+                    if hay_rom:
+                        aciertos += 1
+                if hay_rom:
+                    del_rom += 1
+        prec = 100.0 * aciertos / nuestros if nuestros else 100.0
+        rec = 100.0 * aciertos / del_rom if del_rom else 100.0
+        peores.append((min(prec, rec), frame, prec, rec, nuestros, del_rom))
+    peores.sort()
+    print("  validacion del margen izquierdo (columnas -75..-1, %d frames):"
+          % len(frames))
+    for _, frame, prec, rec, nn, nr in peores[:5]:
+        print(f"    t{frame:05d}: precision {prec:5.1f}% ({nn} nuestros) "
+              f"recall {rec:5.1f}% ({nr} del ROM)")
+    print(f"    peor {peores[0][0]:.1f}%   "
+          f"mejor {peores[-1][0]:.1f}%")
+    if peores[0][0] < 97.0:
+        raise SystemExit("FALLO: el margen izquierdo no coteja contra el ROM")
 
 
 def main() -> None:
@@ -301,6 +436,15 @@ def main() -> None:
     print(f"    vistas de liso:    {est['votos_liso']}")
     print(f"    celdas con punto:  {est['celdas_con_punto']}")
 
+    frames_izq = frames_dx_positivo()
+    print(f"")
+    print(f"  fase 4, voto de los {len(frames_izq)} frames dx>0 "
+          f"para las columnas -75..-1:")
+    est = fase4_voto_izq(mascara, frames_izq)
+    print(f"    vistas de punto:   {est['votos_punto']}")
+    print(f"    vistas de liso:    {est['votos_liso']}")
+    print(f"    celdas con punto:  {est['celdas_con_punto']}")
+
     destino = PROY / "tramado.bin"
     destino.write_bytes(bytes(mascara))
     print("")
@@ -310,17 +454,18 @@ def main() -> None:
     print("")
 
     fase3_valida(mascara, frames)
+    fase4_valida(mascara, frames_izq)
 
     png = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode\tramado_mascara.png")
     vista = Image.new("RGB", (MUNDO_W, MUNDO_H), (0, 0, 0))
     vp = vista.load()
     for y in range(MUNDO_H):
-        for x in range(MUNDO_W):
-            v = mascara[y * MUNDO_W + x]
+        for x in range(MUNDO_X0, MUNDO_X0 + MUNDO_W):
+            v = mascara[idx(x, y)]
             if v == 1:
-                vp[x, y] = (255, 40, 40)
+                vp[x - MUNDO_X0, y] = (255, 40, 40)
             elif v == 2:
-                vp[x, y] = (40, 120, 255)
+                vp[x - MUNDO_X0, y] = (40, 120, 255)
     vista.resize((MUNDO_W * 2, MUNDO_H * 2), Image.NEAREST).save(png)
     print("")
     print(f"  la mascara de MUNDO vista, 2x, en {png}")
