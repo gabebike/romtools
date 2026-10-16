@@ -2532,6 +2532,112 @@ PUERTAS DE LA RONDA (relanzadas 2026-10-15 tras el dip y el fix de imports)
   (la ventana del muro es lo unico cotejable exacto: sin sprites ni
   HUD).
 
+### 18.4 RONDA 2 (2026-10-15, tarde): LA CUÑA, EL DIAGONAL, LAS LINEAS CON PANEo Y EL TRAMADO DEL RELLENO
+
+Cifra de salida: el cotejo COMPLETO del paso 60 (t01094, pan -127,-146,
+--sinhud) pasa de 90,8 % a **98,7 %** (56595 de 57344), con las filas
+64..223 al **100,0 %**. Todo medido; los cambios estan en
+`court_view.gd`, `exporta_cuna.py` (nuevo) y `generar_tramado.py`
+(reescrito).
+
+**1) LA CUÑA EXISTE COMO TEXTURA PROPIA Y ES FIJA DE MUNDO.**
+Extractor nuevo `romtools/exporta_cuna.py`: ventana de MUNDO x288..382,
+filas 48..302, votada igual que el muro (por frame, 5 bits, descarte de
+azul `b>g+15` y de minoria <max(3,60 %)), sin copias laterales (en los
+dos bordes el azul descartado deja la textura transparente). 8659 px
+opacos de 18729 votados; el bbox de lo opaco es mundo x306..382,
+filas 90..302, con el borde izquierdo recto: `x(F) = 346 + (F-246)*0,2545`
+(pendiente 0,2545 col/fila, la misma pendiente que el diagonal de la
+pista). Color base (90,90,90). VALIDACION: re-render de los 185 frames
+del dip = **100,0 % exacto** (747797 de 747797) -> la cuña es rigida y
+estatica, la misma conclusion que el muro.
+- Cobertura (lo contrario: donde la textura es TRANSPARENTE, que pone el
+  ROM?): solo ~75 posiciones, todas del PUBLICO de la esquina superior
+  (mundo x367..382, filas 127..163, colores (206,214,231)/(74,132,239)/
+  (24,66,140)): hay frames en los que ese pixel parpadea y el 60 % no lo
+  alcanza. Pendiente menor: bajar el umbral solo para pixeles con pocas
+  vistas. El filo NEGRO del borde si esta votado (no es "azul"): lo que
+  se veia de "filo rojo" en el cotejo no era la cuña, eran los bugs 4 y 5.
+
+**2) LA VALLA Y EL DIAGONAL SON EL BORDE DEL PLANO, FIJO DE MUNDO.**
+La tabla de filas 48..81 mas la formula `xd = roundf(250.0 + (ym-46.0)*
+0.1592)` para la fila 47 y las 82..206. Y EL BUG: los draw_rect no
+sumaban `pan.x` (0 px de acierto sin el, 55/37/8 con el a paneo fuerte).
+
+**3) BUG DE FONDO: TODAS LAS LINEAS DE LA PISTA SE DIBUJABAN SIN pan.x.**
+`cam.proyectar()` y `cam.y_de_z()` SI llevan el paneo (`+ _pan_px()`),
+pero `_laterales()` (los laterales), `_horizontales()` (servicio y
+fondos) y `_central()` (la central) usaban `cam.cx` a secas, y el fondo
+lejano estaba en un `Rect2(2.0, ...)` fijo. A paneo 0 es identico (por
+eso ninguna puerta lo veia); con dx=-127 la linea de servicio salia 127
+px a la derecha: medido, las filas 17-18 tenian 161/158 px malos, que es
+EXACTAMENTE lo que pisan dos lineas de ~107 px desfasadas 127 (aciertan
+42+34 y fallan 14+127+18). Arreglado sumando `+ px` en las cuatro
+funciones (el fondo lejano `2.0 + px`; el cercano ya iba con el corte de
+276 del punto 4). La red ya lo llevaba (`_dibujar_red`).
+
+**4) LAS LINEAS ACABAN DONDE ACABA EL PLANO.**
+La linea de dobles (banda) y el fondo CERCANO acaban en la columna de
+MUNDO 276, que es el canto del plano en la fila 206 (medido en t01094 y
+t01050: fin de mundo 276 en ambos). `fin = 276.0 + pan.x + 1.0`. La
+linea lejana sigue midiendo 2..251 (su fila, la 47, es donde el canto
+esta en 250-251).
+
+**5) EL TRAMADO: DOS BUGS Y UNA MASCARA QUE AHORA ES DE MUNDO ENTERO.**
+- Bug A, el ENVUELTO: `_dibujar_tramado` pintaba con `%224` en fila y
+  `%256` en columna. Con el barrido (dy=-146) eso reciclaba las filas
+  0..145 del plano sobre el relleno (mundo 224+) y dejaba fantasmas de
+  las columnas 0..126 sobre la zona de la cuña. Era el error DOMINANTE
+  del cotejo (filas 78..156 con el tramado cambiado de sitio).
+- Bug B, el TONO: el corte lejano/cercano se hacia por la fila FINAL de
+  PANTALLA (`yy < 119`). El corte 119 es una fila del MAPA (medido), asi
+  que viaja con el mundo, igual que ya hacia el relleno ("EL CORTE DE
+  TONOS VIAJA CON EL MUNDO"). En t01094 las filas 0..60 de pantalla son
+  mundo 146..206, ya cercanas: el tono de pantalla les ponia puntos
+  lejanos (66,82,99) donde el ROM pone (74,90,107), solo en la franja
+  0-15 eran 148 px.
+- La verdad medida del relleno: su tramado es **100 % FIJO DE MUNDO**.
+  El voto de los 185 frames reproduce EXACTAMENTE la mascara de orig400
+  en las filas 207..223, donde las dos fuentes dan datos: jaccard 1,000
+  (310/310). En coordenadas de PANTALLA el mismo contenido da 0,020
+  (azar). Los colores del relleno son exactos en todos los frames (sin
+  variacion de color math dentro del dip).
+- NUEVO tramado.bin: rejilla de MUNDO de 383x303, 1 byte por celda
+  (0/1/2). Filas 0..223 con columnas 0..255 = orig400, intactas y
+  validadas. El resto (filas 0..302 x columnas 256..382 y filas 224..302
+  x columnas 0..382) = VOTADO del dip por `generar_tramado.py` fase 2:
+  punto si hay mas votos de punto que de liso; las celdas que el ROM
+  pinta con otra cosa (cuña, publico, sprites) no votan; sin votos, sin
+  punto. Salen 2662 celdas nuevas. VALIDACION fase 3, los 185 frames, en
+  la zona anadida sin tapar por la cuña: precision 99,7-100 % y recall
+  100 %.
+- `_dibujar_tramado` ya no envuelve NADA: cada celda va a (celda+pan) y
+  solo si cae dentro; el tono sale de la fila de MUNDO de la celda. A
+  paneo 0 es identico al comportamiento viejo (las celdas anadidas caen
+  fuera, y y==yy), que es por lo que las puertas no se mueven.
+
+**6) RESULTADOS Y PUERTAS.**
+- Cotejo paso 60 (t01094, imagen completa, sin HUD): 90,8 % -> **98,7 %**.
+  Franjas: 0-15: 99,2 %, 16-31: 91,2 %, 32-47: 92,8 %, 48-63: 98,5 %,
+  64-223: **100,0 %**.
+- Paso 48 (t01082, el paneo mas profundo, dy=-159): 98,7 %. Paso 150
+  (t01184): 97,4 %.
+- Lo que queda (749 px en el paso 60) es, por pares de color: SPRITES
+  (camisetas del clon (24,90,140)/(165,0,0)/(132,0,0) y del ROM
+  (132,107,115)/(99,74,90)/(16,57,16)/... ), que por definicion no se
+  pueden comparar (el frame del original es de otra partida); los ~75 px
+  del publico de la cuña (punto 1); y 13 px del tramado del PLANO, que
+  es el limite ya dicho: modo 7 remuestrea el tile y al panear se
+  deforma, y la mascara rigida no lo sigue.
+- Puertas relanzadas tras los cambios: `test.py` TODO CORRECTO;
+  `verificar.gd` 24/24, dif 0,0; puerta del dip 100,0 % x4; corte paso
+  186 **86,0 %** (sube del 84,8 % gracias al pan.x de las lineas);
+  historica paso 400 97,8 %, intacta.
+- El scoreboard "40 15" del dip: miradas las filas 135..165 de t01094,
+  NO hay barra ahi (los 18 px (90,90,90) de las filas 148-150 son la
+  cuña, en x231..246). Queda por localizar en que frames concretos
+  aparece; no afecta a los tres cotejos anteriores.
+
 ## 19. REACCIONES DE OBJETOS A LA PELOTA: MEDIDO Y RESUELTO
 
 Encargo 2 del usuario: "objetos con animaciones distintas ante colision
