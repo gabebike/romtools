@@ -6,10 +6,14 @@
 #     t00150 "30 / 0"  <- --captura=150  --panfuerza=-15:0 --marcador=2:0
 #     t00750 "40 / 0"  <- --captura=750  --panfuerza=1:0  --marcador=3:0
 #     t01220 "40 / 15" <- --captura=1220 --panfuerza=1:0  --marcador=3:1
+#     s56998 "DEUCE"    <- --captura=150  --marcador=3:3   (sin panfuerza)
+#     s57918 "40 / Adv" <- --captura=150  --marcador=3:4   (sin panfuerza)
+#     s70115 "Adv / 40" <- --captura=150  --marcador=4:3   (sin panfuerza)
+# OJO: SIN --headless (con el renderer dummy se cuelga antes de guardar).
 #
 # Metricas (medir, no suponer):
 #   * fidelidad: % de pixeles de TEXTO (blanco 231,231,231 / sombra 41,0,0
-#     en filas 7..21) y de SUBRAYADA (los 5 spans medidos) del native que el
+#     en filas 7..22) y de SUBRAYADA (los 5 spans medidos) del native que el
 #     clon reproduce con RGB identico.  Puerta: >= 99%.
 #   * tinta extra: pixeles de texto del clon donde el native no lo tiene
 #     (texto desplazado, de mas o doblado).  Puerta: 0.
@@ -32,14 +36,25 @@ SOMBRA = (41, 0, 0)
 SUB = [(23, 11, 84), (24, 10, 85), (25, 9, 86), (26, 8, 87), (27, 8, 87)]
 
 CASOS = [
-    ("cap_t150.png", 150, "30 / 0"),
-    ("cap_t750.png", 750, "40 / 0"),
-    ("cap_t1220.png", 1220, "40 / 15"),
+    ("cap_t150.png", "t", 150, "30 / 0"),
+    ("cap_t750.png", "t", 750, "40 / 0"),
+    ("cap_t1220.png", "t", 1220, "40 / 15"),
+    # natives de BUFFER (volcados de sonda_marcador, etiquetados por WRAM):
+    # el compuesto DEUCE (grupo identico f56998/f60491/f61722) y el
+    # compuesto "Adv" (grupo f57918/f61118/f61200).  Sin panfuerza: el
+    # contexto de la cancha no ha de cuadrar, solo el texto.
+    ("cap_s56998.png", "s", 56998, "DEUCE"),
+    ("cap_s57918.png", "s", 57918, "40 / Adv"),
+    # s70115 "Adv / 40": la variante izquierda de la ventaja.  El frame
+    # tiene basura fuera de la banda (cols > 96), pero el texto es limpio
+    # y el bloque "Adv" izquierdo (prediccion del modelo: x0=10) cuadra
+    # al 100% con el clon.
+    ("cap_s70115.png", "s", 70115, "Adv / 40"),
 ]
 
 
-def cargar_native(n):
-    return np.asarray(Image.open(M7 / ("t%05d.png" % n)).convert("RGB"))
+def cargar_native(pref, n):
+    return np.asarray(Image.open(M7 / ("%s%05d.png" % (pref, n))).convert("RGB"))
 
 
 def cargar_cap(nombre):
@@ -62,13 +77,13 @@ def mascara_texto(nat):
 
 def main():
     ok = True
-    for cap_nom, frame, texto in CASOS:
+    for cap_nom, pref, frame, texto in CASOS:
         ruta = CAP / cap_nom
         if not ruta.exists():
             print("FALLA  falta la captura %s (ver la cabecera)" % cap_nom)
             ok = False
             continue
-        nat = cargar_native(frame)
+        nat = cargar_native(pref, frame)
         clo = cargar_cap(cap_nom)
         m = mascara_texto(nat)
         total = int(m.sum())
