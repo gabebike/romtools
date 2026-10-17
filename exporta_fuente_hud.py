@@ -11,24 +11,39 @@
 #     los strings "30 / 0" y "40 / 0" tienen la misma firma de segmentos y el
 #     voto los mezclaria.  Los frames con sprites encima cambian de firma y
 #     quedan en grupos de 1 frame, que se ignoran.
-#   * Tres strings son CONOCIDOS por medicion directa de los recortes:
+#   * Seis strings son CONOCIDOS por medicion directa de los recortes:
 #       t00150 -> "30 / 0"   t00750 -> "40 / 0"   t01220 -> "40 / 15"
+#       q00001 -> "0 / 15"   q00530 -> "15 / 15"  q01019 -> "15 / 30"
 #     Con ellos (primero) se etiquetan los glifos; el resto de grupos se
 #     descifran con esos glifos y lo que no case se avisa y se recorta.
-#   * Modelo de avances medido (ver medir_avances): valor izquierdo
-#     secuencial con avance por digito (3,4 -> 14; 1 -> 12), cadena
-#     (0, espacio, /) = 18 y valor derecho CENTRADO en la columna 73.
-#     Round-trip EXACTO obligatorio sobre los tres strings observados; si
-#     algo no casa, se aborta (no se inventa metrica).
+#   * Modelo medido (ver medir_avances): AMBOS valores se CENTRAN, el
+#     izquierdo en la columna 25 y el derecho en la 73 (ancho = avances
+#     de los digitos menos el ultimo + ancho de caja del ultimo, x0 =
+#     centro - ancho//2).  El '/' esta en columna FIJA (44).  El modelo
+#     viejo "el izquierdo empieza siempre en la col 12" solo acertaba
+#     porque "30"/"40" (ancho 26) dan x0=12=25-13 por casualidad; los
+#     natives q00001 ("0" -> x0=19) y q00530 ("15" -> x0=14) lo
+#     desmienten y obligan al centrado.  Round-trip EXACTO obligatorio
+#     sobre los SEIS strings observados; si algo no casa, se aborta
+#     (no se inventa metrica).
 #   * La subrayada (filas 23..27) se mide de los natives por la raya mas
 #     larga de cada fila (las sombras de sprite son manchas cortas) y se
 #     exige identica en los tres frames conocidos.
 #   * Banda de llamadas (filas 172..197): se agrupa exigiendo ademas sombra
 #     (41,0,0) junto al blanco, que es lo que distingue texto de camisetas.
+#   * 63 frames de BUFFER (prefijo s, volcados por sonda_marcador.lua con
+#     la direccion del score en WRAM $0130/$0132) amplian el vocabulario
+#     a "DEUCE", "40 / Adv" y "Adv / 40" (letras D,E,U,C y el bloque
+#     fusionado "Adv" = A,d,v pegados).  Un frame por ventana: sin voto,
+#     asi que los glifos NUEVOS se toman por MAYORIA entre todos los
+#     frames que los contienen (fase 2c) y las muestras unicas que
+#     chocan con un glifo ya votado se ignoran (procedencia: votada
+#     gana a unica).
 #
 # SALIDA: smash-tennis-godot/src/render/hud_fuente.gd (GENERADO, no editar)
 #         recortes en Temp para revisar a ojo.
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -39,13 +54,42 @@ GODOT = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot")
 OUT = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 SALIDA = GODOT / "src" / "render" / "hud_fuente.gd"
 
-# Medido por ventanas_marcador.py (tres ventanas de exactamente 153 frames).
-VENTANAS = [(135, 287), (666, 818), (1127, 1279)]
+# Medido por ventanas_marcador.py (t: tres ventanas de 153 frames; q:
+# q1..103 con fragmentos de sprite, q530..682 y q1019..1171 de 153).
+# s: 63 frames de BUFFER (uno por ventana, PNG row k = buffer row k+7),
+# etiquetados por la direccion del score en WRAM $0130/$0132 (difunde_score.py):
+S_STRINGS = {
+    4896: "0 / 15", 5295: "15 / 15", 5652: "30 / 15", 6114: "40 / 15",
+    7324: "40 / 30", 10864: "15 / 0", 11896: "15 / 15", 13386: "15 / 30",
+    13814: "30 / 30", 15112: "30 / 40", 20634: "0 / 15", 21242: "15 / 15",
+    22906: "30 / 15", 23306: "40 / 15", 24450: "40 / 30", 28039: "0 / 15",
+    31474: "0 / 30", 34372: "0 / 40", 36169: "15 / 40", 41928: "0 / 15",
+    42346: "15 / 15", 42924: "15 / 30", 44122: "15 / 40", 47335: "0 / 15",
+    47740: "0 / 30", 48306: "0 / 40", 51666: "15 / 0", 52490: "15 / 15",
+    53208: "30 / 15", 54401: "30 / 30", 55566: "30 / 40", 55866: "DEUCE",
+    56236: "40 / Adv", 56998: "DEUCE", 57918: "40 / Adv", 58302: "DEUCE",
+    58672: "40 / Adv", 60491: "DEUCE", 61118: "40 / Adv", 61200: "40 / Adv",
+    61722: "DEUCE", 62110: "40 / Adv", 66010: "0 / 15", 66728: "15 / 15",
+    67609: "30 / 15", 68397: "30 / 30", 69014: "40 / 30", 69626: "DEUCE",
+    70115: "Adv / 40", 73242: "15 / 0", 74376: "15 / 15", 75473: "15 / 30",
+    75998: "15 / 40", 79051: "15 / 0", 79685: "15 / 15", 80692: "15 / 30",
+    81656: "15 / 40", 85478: "15 / 0", 86176: "30 / 0", 86572: "30 / 15",
+    87110: "30 / 30", 88074: "40 / 30", 91658: "0 / 15",
+}
+VENTANAS = [("t", 135, 287), ("t", 666, 818), ("t", 1127, 1279),
+            ("q", 1, 103), ("q", 530, 682), ("q", 1019, 1171)]
+VENTANAS += [("s", n, n) for n in sorted(S_STRINGS)]
 
 # Strings conocidos por medicion directa de los recortes (NO supuestos).
-CONOCIDOS = {150: "30 / 0", 750: "40 / 0", 1220: "40 / 15"}
+CONOCIDOS = {("t", 150): "30 / 0", ("t", 750): "40 / 0", ("t", 1220): "40 / 15",
+             ("q", 1): "0 / 15", ("q", 17): "0 / 15",
+             ("q", 530): "15 / 15", ("q", 1019): "15 / 30"}
+CONOCIDOS.update({("s", n): s for n, s in S_STRINGS.items()})
 
-FILA_Y0, FILA_Y1 = 7, 22   # filas del texto del marcador (exclusive y1)
+# filas del texto del marcador (exclusive y1): 7..22 inclusive; la fila
+# 22 es el borde inferior de la SOMBRA (offset +1,+1 de la tinta, que
+# termina en la 21).  La subrayada empieza en la 23, sin solaparse.
+FILA_Y0, FILA_Y1 = 7, 23
 COLS_MAX = 170
 BLANCO = (231, 231, 231)
 SOMBRA = (41, 0, 0)
@@ -71,8 +115,8 @@ def segmentos(cols, hueco_min=3):
     return [tuple(s) for s in segs]
 
 
-def cargar(n):
-    return np.asarray(Image.open(M7 / ("t%05d.png" % n)).convert("RGB"))
+def cargar(pref, n):
+    return np.asarray(Image.open(M7 / ("%s%05d.png" % (pref, n))).convert("RGB"))
 
 
 def firma_de(b, s):
@@ -84,7 +128,7 @@ def firma_de(b, s):
         return None
     segs = segmentos(list(cols))
     x0, x1 = int(cols.min()), int(cols.max())
-    if not (4 <= len(segs) <= 5 and x0 <= 16 and x1 <= 90):
+    if not (4 <= len(segs) <= 5 and x0 <= 20 and x1 <= 90):
         return None
     contenido = bytearray()
     for a, bcol in segs:
@@ -93,41 +137,50 @@ def firma_de(b, s):
 
 
 def grupos_marcador():
-    grupos = defaultdict(list)
+    grupos = {}
     descartes = 0
-    for a, b in VENTANAS:
+    for pref, a, b in VENTANAS:
         for n in range(a, b + 1):
-            img = cargar(n)
+            img = cargar(pref, n)
             bl, so = mascara(img)
             f = firma_de(bl, so)
             if f is None:
                 descartes += 1
                 continue
-            grupos[f].append(n)
+            # clave (pref, firma): el mismo string en dos probes NO se
+            # fusiona (los frames de votar pertenecen a un solo native).
+            grupos.setdefault((pref, f), [pref, []])[1].append(n)
     print("marcador: %d grupos, %d frames descartados (sprite/fuera de patron)"
           % (len(grupos), descartes))
     return grupos
 
 
-def votar(frames, y0=FILA_Y0, y1=FILA_Y1, ancho=COLS_MAX):
+def votar(pref, frames, y0=FILA_Y0, y1=FILA_Y1, ancho=COLS_MAX):
     nb = np.zeros((y1 - y0, ancho), dtype=np.int32)
     ns = np.zeros((y1 - y0, ancho), dtype=np.int32)
     for n in frames:
-        img = cargar(n)
+        img = cargar(pref, n)
         bl, so = mascara(img)
         nb += bl[y0:y1, 0:ancho]
         ns += so[y0:y1, 0:ancho]
-    um = max(3, len(frames) // 2)
+    um = max(1, len(frames) // 2)
     return nb >= um, ns >= um
 
 
-def extraer_glifos(vb, vs, etiqueta, grupo_n):
+def extraer_glifos(vb, vs, etiqueta, grupo_n, conocidos_w=None):
+    """Recorta cajas por segmento y las reparte entre los visibles de la
+    etiqueta.  Si hay mas visibles que segmentos (letras pegadas, p.ej.
+    el bloque "Adv" de "40 / Adv") se reparte por composicion; si no hay
+    reparto valido (mas segmentos que visibles = basura en la banda, o
+    un ancho conocido que no casa) se descarta la cadena ENTERA: no se
+    inventa nada.  Devuelve [(token, caja)]; token = el char o el
+    substring fusionado."""
     v = vb | vs
     cols = np.where(v.any(axis=0))[0]
     if len(cols) == 0:
         return []
     segs = segmentos(list(cols))
-    glifos = []
+    cajas = []
     for x0, x1 in segs:
         sub = v[:, x0:x1 + 1]
         filas = np.where(sub.any(axis=1))[0]
@@ -141,101 +194,176 @@ def extraer_glifos(vb, vs, etiqueta, grupo_n):
                     px.append(2)
                 else:
                     px.append(0)
-        glifos.append((int(x0), int(x1), y0, y1, px))
-    print("  [%s] %d frames, %d glifos, cajas %s dy=%s"
-          % (etiqueta, grupo_n, len(glifos), [(g[0], g[1]) for g in glifos],
-             [g[2] for g in glifos]))
-    return glifos
+        cajas.append((int(x0), int(x1), y0, y1, px))
+    if etiqueta == "?":
+        # descifrado (fase 2b): una caja por segmento, sin etiqueta
+        print("  [%s] %d frames, %d cajas, cajas %s dy=%s"
+              % (etiqueta, grupo_n, len(cajas),
+                 [(g[0], g[1]) for g in cajas], [g[2] for g in cajas]))
+        return [("", g) for g in cajas]
+    vis = [c for c in etiqueta if c != " "]
+    if len(vis) == len(segs):
+        grupos = [(c, i) for i, c in enumerate(vis)]
+    else:
+        grupos = _repartir(vis, segs, cajas, conocidos_w or {})
+        if grupos is None:
+            print("  [%s] %d visibles vs %d segmentos sin reparto valido,"
+                  " se ignora" % (etiqueta, len(vis), len(segs)))
+            return []
+    sal = []
+    for t, i in grupos:
+        g = cajas[i]
+        if len(t) > 1:
+            print("  [%s] compuesto %r fusionado en caja %d..%d"
+                  % (etiqueta, t, g[0], g[1]))
+        sal.append((t, g))
+    print("  [%s] %d frames, %d cajas, cajas %s dy=%s"
+          % (etiqueta, grupo_n, len(sal), [(g[0], g[1]) for _, g in sal],
+             [g[2] for _, g in sal]))
+    return sal
+
+
+def _repartir(vis, segs, cajas, conocidos_w):
+    """Reparte `vis` chars contiguos entre len(segs) cajas, en orden.
+    Reglas (medir, no suponer):
+      * un grupo de UN char CONOCIDO debe medir exactamente su ancho;
+      * un grupo de VARIOS chars solo vale si NINGUNO es conocido (los
+        conocidos nunca se fusionan: '/' y digitos no se tocan);
+      * primera composicion valida en orden lexicografico de cortes
+        (la fusion tiende al FINAL, como "40 / Adv"); si ninguna
+        valida, se descarta la cadena."""
+    n, m = len(vis), len(segs)
+    for cortes in combinations(range(1, n), m - 1):
+        bordes = (0,) + cortes + (n,)
+        grupos = []
+        for k in range(m):
+            grupos.append(("".join(vis[bordes[k]:bordes[k + 1]]), k))
+        valido = True
+        for chars, k in grupos:
+            ancho = cajas[k][1] - cajas[k][0] + 1
+            if len(chars) == 1:
+                if chars[0] in conocidos_w and ancho != conocidos_w[chars[0]]:
+                    valido = False
+                    break
+            elif any(c in conocidos_w for c in chars):
+                valido = False
+                break
+        if valido:
+            return [(t, k) for t, k in grupos]
+    return None
 
 
 # ---------------------------------------------------------------------------
-# Avances y centrado: TODO medido de las tres cadenas conocidas.
-#   * Valor IZQUIERDO: empieza en la col 12 y los digitos se encadenan con su
-#     avance propio (3 y 4 -> 14, 1 -> 12: proporcional, no monoespaciado).
-#   * El '/' va tras el ultimo digito izquierdo con la cadena (0, espacio, /)
-#     = 18, medida en las tres cadenas.  Cualquier otro digito antes del '/'
-#     (p. ej. la '5' de una izquierda "15") NO se ha observado en 40 s de
-#     probe: av_slash=-1 y el render FALLA a proposito (el caller cae a la
-#     fuente de Godot; no se inventa la posicion).
-#   * Valor DERECHO: CENTRADO en una columna fija.  Medido: "0" (ancho 12)
-#     -> x0=67=73-6 ; "15" (ancho 12+11=23) -> x0=62=73-11 (floor de la
-#     mitad).  ancho del bloque = avances de los digitos menos el ultimo,
-#     mas el ancho de tinta del ultimo.
-#   * Round-trip EXACTO obligatorio sobre los tres strings; si algo no casa,
-#     se aborta (no se inventa metrica).
+# Avances y centrado: TODO medido de las SEIS cadenas conocidas.
+#   * AMBOS valores se CENTRAN en una columna fija: izquierdo en la 25 y
+#     derecho en la 73.  ancho del bloque = avances de los digitos menos
+#     el ultimo, mas el ancho de caja (tinta+sombra) del ultimo; y
+#     x0 = centro - ancho//2.  Medido: izq "30"/"40" (ancho 26) ->
+#     x0=12=25-13, "15" (12+11=23) -> x0=14=25-11, "0" (12) -> x0=19=25-6;
+#     der "0" -> 67, "15" -> 62, "30" -> 60 (los tres 73-ancho//2).
+#   * El '/' esta en columna FIJA (x0=44 en las seis cadenas): NO se
+#     encadena del digito izquierdo.  El modelo viejo de cadena
+#     (0, espacio, /) = 18 solo acertaba porque la unica izquierda
+#     observada era "30"/"40", que termina en '0' a x0=26; con "0 / 15"
+#     (izq x0=19) la cadena daria 37 y el native mide 44.
+#   * Round-trip EXACTO obligatorio sobre las seis cadenas; si algo no
+#     casa, se aborta (no se inventa metrica).
 # ---------------------------------------------------------------------------
 def medir_avances(strings_obs):
     visibles = {s: [c for c in s if c != " "] for s, _ in strings_obs}
     cajas_de = {s: cajas for s, cajas in strings_obs}
     avdig = {}
-    avslash = {}
-    centros = {}
+    slash = None
+    centros_izq = {}
+    centros_der = {}
     for s, _ in strings_obs:
         vis = visibles[s]
         cajas = cajas_de[s]
         print("  %r x0=%s" % (s, [c[0] for c in cajas]))
-        for k in range(len(vis) - 1):
-            if "/" in (vis[k], vis[k + 1]):
+        if "/" not in vis:
+            print("FALLO: cadena sin '/'")
+            return None
+        ks = vis.index("/")
+        # avances digito->digito DENTRO de cada bloque (sin cruzar el '/')
+        for ini, fin in ((0, ks), (ks + 1, len(vis))):
+            for k in range(ini, fin - 1):
+                d = cajas[k + 1][0] - cajas[k][0]
+                if vis[k] in avdig and avdig[vis[k]] != d:
+                    print("FALLO: avance de %r inconsistente: %d vs %d"
+                          % (vis[k], avdig[vis[k]], d))
+                    return None
+                avdig[vis[k]] = d
+        # '/' en columna fija
+        if slash is not None and slash != cajas[ks][0]:
+            print("FALLO: el '/' no esta en columna fija")
+            return None
+        slash = cajas[ks][0]
+        # centro de cada bloque: x0 del bloque + ancho//2
+        for lado, bloque in (("izq", list(range(0, ks))),
+                             ("der", list(range(ks + 1, len(vis))))):
+            if not bloque:
                 continue
-            d = cajas[k + 1][0] - cajas[k][0]
-            if vis[k] in avdig and avdig[vis[k]] != d:
-                print("FALLO: avance de %r inconsistente: %d vs %d"
-                      % (vis[k], avdig[vis[k]], d))
+            ancho = 0
+            for j in range(len(bloque) - 1):
+                ancho += avdig[vis[bloque[j]]]
+            ult = bloque[-1]
+            ancho += cajas[ult][1] - cajas[ult][0] + 1
+            centro = cajas[bloque[0]][0] + ancho // 2
+            d = centros_izq if lado == "izq" else centros_der
+            if s in d:
+                print("FALLO: bloque repetido")
                 return None
-            avdig[vis[k]] = d
-        if "/" in vis:
-            k = vis.index("/")
-            assert vis[k - 1] == "0", "antes del '/' hay un digito no medible"
-            d = cajas[k][0] - cajas[k - 1][0]
-            if "0" in avslash and avslash["0"] != d:
-                print("FALLO: cadena 0->'/' inconsistente")
-                return None
-            avslash["0"] = d
-            ancho_der = cajas[-1][1] - cajas[k + 1][0] + 1
-            centros[s] = cajas[k + 1][0] + ancho_der // 2
+            d[s] = centro
     print("avances digito->digito:", avdig)
-    print("cadena 0->'/' (espacio plegado):", avslash)
-    print("centro del bloque derecho (abs):", centros)
-    if len(set(centros.values())) != 1:
-        print("FALLO: el bloque derecho no se centra en una columna fija")
+    print("columna del '/':", slash)
+    print("centro bloque izquierdo:", centros_izq)
+    print("centro bloque derecho:", centros_der)
+    if len(set(centros_izq.values())) != 1 or len(set(centros_der.values())) != 1:
+        print("FALLO: un bloque no se centra en una columna fija")
         return None
-    centro = list(centros.values())[0]
-    # round-trip: reconstruir las tres cadenas como lo hara el GDScript
+    cizq = list(centros_izq.values())[0]
+    cder = list(centros_der.values())[0]
+    # round-trip: reconstruir las seis cadenas como lo hara el GDScript
     for s, cajas in strings_obs:
         vis = visibles[s]
         ks = vis.index("/")
-        x = 12
         pos = []
-        for k in range(ks + 1):
-            pos.append(x)
-            if k < ks:
-                if vis[k + 1] == "/":
-                    x += avslash[vis[k]]
-                else:
-                    x += avdig[vis[k]]
-        der = vis[ks + 1:]
+        bloque = list(range(0, ks))
+        if bloque:
+            ancho = 0
+            for j in range(len(bloque) - 1):
+                ancho += avdig[vis[bloque[j]]]
+            ancho += cajas[bloque[-1]][1] - cajas[bloque[-1]][0] + 1
+            x = cizq - ancho // 2
+            for j in bloque:
+                pos.append(x)
+                if j != bloque[-1]:
+                    x += avdig[vis[j]]
+        pos.append(slash)
+        bloque = list(range(ks + 1, len(vis)))
         ancho = 0
-        for j in range(len(der) - 1):
-            ancho += avdig[der[j]]
-        ancho += cajas[-1][1] - cajas[-1][0] + 1
-        x = centro - ancho // 2
-        for j, ch in enumerate(der):
+        for j in range(len(bloque) - 1):
+            ancho += avdig[vis[bloque[j]]]
+        ancho += cajas[bloque[-1]][1] - cajas[bloque[-1]][0] + 1
+        x = cder - ancho // 2
+        for j in bloque:
             pos.append(x)
-            if j < len(der) - 1:
-                x += avdig[ch]
+            if j != bloque[-1]:
+                x += avdig[vis[j]]
         medido = [c[0] for c in cajas]
         if pos != medido:
             print("FALLO RT %r predicho=%s medido=%s" % (s, pos, medido))
             return None
         print("  RT %r exacto: %s" % (s, pos))
-    return {"avdig": avdig, "avslash": avslash, "centro": centro}
+    return {"avdig": avdig, "slash": slash,
+            "centro_izq": cizq, "centro_der": cder}
 
 
 # ---------------------------------------------------------------------------
 # Subrayada
 # ---------------------------------------------------------------------------
-def medir_subrayada(n):
-    img = cargar(n)
+def medir_subrayada(pref, n):
+    img = cargar(pref, n)
     filas = []
     for y in range(22, 30):
         linea = [x for x in range(0, 96)
@@ -266,7 +394,7 @@ def medir_subrayada(n):
 def grupos_llamadas():
     grupos = defaultdict(list)
     for n in range(1, 2401):
-        img = cargar(n)
+        img = cargar("t", n)
         bl, so = mascara(img)
         zonab = bl[172:197, 0:256]
         zonas = so[172:197, 0:256]
@@ -290,25 +418,37 @@ def grupos_llamadas():
 
 
 # ---------------------------------------------------------------------------
-def generar_gd(glifos, med, sub):
+def generar_gd(glifos, med, sub, centros):
     L = []
     L.append("# hud_fuente.gd - GENERADO por romtools/exporta_fuente_hud.py")
-    L.append("# NO EDITAR A MANO: se regenera votando m7probe (los tres")
-    L.append("# strings conocidos: t00150 '30 / 0', t00750 '40 / 0',")
-    L.append("# t01220 '40 / 15').  Colores: blanco (231,231,231) con")
-    L.append("# sombra (41,0,0), texto en filas 7..21 col inicio 12.")
+    L.append("# NO EDITAR A MANO: se regenera votando m7probe (seis strings")
+    L.append("# numericos de referencia + 63 frames de buffer etiquetados por")
+    L.append("# WRAM, con 'DEUCE' y el compuesto 'Adv').  Colores: blanco")
+    L.append("# (231,231,231) con sombra (41,0,0), texto en filas 7..22.")
+    L.append("# AMBOS valores se centran (izq col %d, der col %d) y el '/'"
+             % (med["centro_izq"], med["centro_der"]))
+    L.append("# es fijo (col %d)." % med["slash"])
     L.append("extends RefCounted")
     L.append("")
     L.append("const BLANCO := Color8(231, 231, 231)")
     L.append("const SOMBRA := Color8(41, 0, 0)")
-    L.append("const TEXTO_X := 12")
+    L.append("const TEXTO_X := 12  # ancla del fallback con fuente de Godot")
     L.append("const TEXTO_Y := 7")
-    L.append("const CENTRO_DER := %d  # columna medida del centro del valor"
-             % med["centro"])
-    L.append("# derecho (\"0\" -> x0=67, \"15\" -> x0=62)")
+    L.append("const CENTRO_IZQ := %d  # centro medido del valor izquierdo"
+             % med["centro_izq"])
+    L.append("# (\"30\"/\"40\" -> x0=12, \"15\" -> x0=14, \"0\" -> x0=19)")
+    L.append("const CENTRO_DER := %d  # centro medido del valor derecho"
+             % med["centro_der"])
+    L.append("# (\"0\" -> x0=67, \"15\" -> x0=62, \"30\" -> x0=60)")
+    L.append("const SLASH_X := %d  # columna fija del '/' (las seis cadenas)"
+             % med["slash"])
+    if "DEUCE" in centros:
+        L.append("const CENTRO_DEUCE := %d  # medido: DEUCE (bloque unico"
+                 % centros["DEUCE"])
+        L.append("# sin '/') ocupa x0=12..84 en los 5 frames limpios)")
     L.append("")
-    L.append("# subrayada FIJA: filas 23..27, identica en t00150/t00750/")
-    L.append("# t01220 (no depende del texto).  [fila, x0, x1, color]")
+    L.append("# subrayada FIJA: filas 23..27, identica en los seis frames")
+    L.append("# conocidos (no depende del texto).  [fila, x0, x1, color]")
     L.append("const SUBRAYADA := [")
     for y, x0, x1, col in sub:
         rgb = COLS_GD[col]
@@ -316,18 +456,21 @@ def generar_gd(glifos, med, sub):
                  % (y, x0, x1, rgb[0], rgb[1], rgb[2]))
     L.append("]")
     L.append("")
-    L.append("# GLIFOS[ch]: av = avance digito->digito medido (-1 = sin")
-    L.append("# medir: el render falla y se cae a Godot), av_slash = avance")
-    L.append("# al '/' con el espacio plegado (solo medido desde '0'),")
-    L.append("# dy = fila relativa al borde superior del texto, w, h,")
-    L.append("# px = w*h con 0=vacio, 1=blanco, 2=sombra, de arriba abajo.")
+    L.append("# GLIFOS[token]: av = avance digito->digito medido (-1 = sin")
+    L.append("# medir: el render falla y se cae a Godot), dy = fila")
+    L.append("# relativa al borde superior del texto, w, h, px = w*h")
+    L.append("# con 0=vacio, 1=blanco, 2=sombra, de arriba abajo.")
+    L.append("# Las claves de VARIOS caracteres son compuestos medidos:")
+    L.append("# 'Adv' = bloque de las letras A,d,v pegadas (se centra en")
+    L.append("# su bloque como cualquier valor); 'DEUCE' = la palabra")
+    L.append("# completa (bloque unico centrado en CENTRO_DEUCE).")
     L.append("const GLIFOS := {")
     for ch in sorted(glifos.keys()):
         g = glifos[ch]
         px = ",".join(str(v) for v in g["px"])
         clave = '\\"' if ch == '"' else ch
-        L.append('\t"%s": {"av": %d, "av_slash": %d, "dy": %d, "w": %d, "h": %d, "px": [%s]},'
-                 % (clave, med["avdig"].get(ch, -1), med["avslash"].get(ch, -1),
+        L.append('\t"%s": {"av": %d, "dy": %d, "w": %d, "h": %d, "px": [%s]},'
+                 % (clave, med["avdig"].get(ch, -1),
                     g["dy"], g["w"], g["h"], px))
     L.append("}")
     L.append("")
@@ -336,6 +479,8 @@ def generar_gd(glifos, med, sub):
     L.append("## digitos menos el ultimo, mas el ancho de tinta del ultimo.")
     L.append("## -1 si falta un glifo o hay que usar un avance sin medir.")
     L.append("static func ancho_num(txt: String) -> int:")
+    L.append("\tif txt.length() > 1 and GLIFOS.has(txt):")
+    L.append("\t\treturn int(GLIFOS[txt][\"w\"])  # compuesto medido")
     L.append("\tvar vis := []")
     L.append("\tfor ch in txt:")
     L.append("\t\tif ch != \" \":")
@@ -357,27 +502,30 @@ def generar_gd(glifos, med, sub):
     L.append("\treturn -1")
     L.append("")
     L.append("")
-    L.append("## Dibuja una cadena encadenando avances desde x.  Si el")
-    L.append("## siguiente visible es '/' usa av_slash (medido solo desde")
-    L.append("## '0').  Devuelve false (y no dibuja NADA) si falta un glifo")
-    L.append("## o hay que usar un avance sin medir: el caller cae a Godot.")
-    L.append("static func pinta_izq(cd: CanvasItem, x: int, y: int, txt: String) -> bool:")
+    L.append("## Dibuja un numero centrado en la columna `centro` (medido:")
+    L.append("## AMBOS valores del marcador se centran en columna fija,")
+    L.append("## no se encadenan desde un borde).  false = no dibuja nada.")
+    L.append("static func pinta_num(cd: CanvasItem, centro: int, y: int, txt: String) -> bool:")
+    L.append("\tif txt.length() > 1 and GLIFOS.has(txt):")
+    L.append("\t\t# compuesto medido (p.ej. \"Adv\"): se centra en su")
+    L.append("\t\t# bloque como cualquier valor")
+    L.append("\t\t_pinta_glifo(cd, centro - (int(GLIFOS[txt][\"w\"]) >> 1), y, txt)")
+    L.append("\t\treturn true")
+    L.append("\tvar a := ancho_num(txt)")
+    L.append("\tif a < 0:")
+    L.append("\t\treturn false")
     L.append("\tvar vis := []")
     L.append("\tfor ch in txt:")
     L.append("\t\tif ch != \" \":")
     L.append("\t\t\tvis.append(ch)")
-    L.append("\tif vis.is_empty():")
-    L.append("\t\treturn false")
     L.append("\tvar pos := []")
-    L.append("\tvar cx := x")
+    L.append("\tvar cx := centro - (a >> 1)  # a >> 1 = floor(a/2)")
     L.append("\tfor i in vis.size():")
     L.append("\t\tif not GLIFOS.has(vis[i]):")
     L.append("\t\t\treturn false")
-    L.append("\t\tvar g: Dictionary = GLIFOS[vis[i]]")
     L.append("\t\tpos.append(cx)")
     L.append("\t\tif i < vis.size() - 1:")
-    L.append("\t\t\tvar sig: String = vis[i + 1]")
-    L.append("\t\t\tvar av: int = g[\"av_slash\"] if sig == \"/\" else g[\"av\"]")
+    L.append("\t\t\tvar av: int = GLIFOS[vis[i]][\"av\"]")
     L.append("\t\t\tif av < 0:")
     L.append("\t\t\t\treturn false")
     L.append("\t\t\tcx += av")
@@ -386,14 +534,40 @@ def generar_gd(glifos, med, sub):
     L.append("\treturn true")
     L.append("")
     L.append("")
-    L.append("## Dibuja un numero centrado en la columna `centro` (medido: el")
-    L.append("## valor derecho del marcador se centra, no se encadena).")
-    L.append("static func pinta_num(cd: CanvasItem, centro: int, y: int, txt: String) -> bool:")
-    L.append("\tvar a := ancho_num(txt)")
-    L.append("\tif a < 0:")
+    L.append("## Marcador completo: valor izquierdo centrado en CENTRO_IZQ,")
+    L.append("## '/' en columna fija SLASH_X y valor derecho centrado en")
+    L.append("## CENTRO_DER.  Valida TODO antes de tocar el CanvasItem:")
+    L.append("## si falta un glifo o un avance sin medir, devuelve false")
+    L.append("## sin pintar NADA (el caller cae a la fuente de Godot).")
+    L.append("static func pinta_marcador(cd: CanvasItem, izq: String, der: String) -> bool:")
+    if "DEUCE" in centros:
+        L.append("\tif izq == \"DEUCE\" and der == \"\" and GLIFOS.has(\"DEUCE\"):")
+        L.append("\t\t# DEUCE reemplaza al marcador completo (bloque unico")
+        L.append("\t\t# medido, centrado en CENTRO_DEUCE)")
+        L.append("\t\t_pinta_glifo(cd, CENTRO_DEUCE")
+        L.append("\t\t\t\t- (int(GLIFOS[\"DEUCE\"][\"w\"]) >> 1), TEXTO_Y, \"DEUCE\")")
+        L.append("\t\treturn true")
+    L.append("\tif not GLIFOS.has(\"/\"):")
     L.append("\t\treturn false")
-    L.append("\t# a >> 1 = floor(a/2), igual que el entero del ROM")
-    L.append("\treturn pinta_izq(cd, centro - (a >> 1), y, txt)")
+    L.append("\tvar a1 := ancho_num(izq)")
+    L.append("\tvar a2 := ancho_num(der)")
+    L.append("\tif a1 < 0 or a2 < 0:")
+    L.append("\t\treturn false")
+    L.append("\tfor txt in [izq, der]:")
+    L.append("\t\tif txt.length() > 1 and GLIFOS.has(txt):")
+    L.append("\t\t\tcontinue  # compuesto medido (p.ej. \"Adv\")")
+    L.append("\t\tvar vis := []")
+    L.append("\t\tfor ch in txt:")
+    L.append("\t\t\tif ch != \" \":")
+    L.append("\t\t\t\tvis.append(ch)")
+    L.append("\t\tfor i in vis.size():")
+    L.append("\t\t\tif not GLIFOS.has(vis[i]):")
+    L.append("\t\t\t\treturn false")
+    L.append("\t\t\tif i < vis.size() - 1 and int(GLIFOS[vis[i]][\"av\"]) < 0:")
+    L.append("\t\t\t\treturn false")
+    L.append("\t_pinta_glifo(cd, SLASH_X, TEXTO_Y, \"/\")")
+    L.append("\treturn pinta_num(cd, CENTRO_IZQ, TEXTO_Y, izq) \\")
+    L.append("\t\tand pinta_num(cd, CENTRO_DER, TEXTO_Y, der)")
     L.append("")
     L.append("")
     L.append("static func _pinta_glifo(cd: CanvasItem, x: int, y: int, ch: String) -> void:")
@@ -427,58 +601,111 @@ if __name__ == "__main__":
     print("=== Fase 1: grupos del marcador ===")
     grupos = grupos_marcador()
     etiqueta_de = {}
-    for firma, frames in grupos.items():
-        conocidos = [CONOCIDOS[n] for n in frames if n in CONOCIDOS]
+    for clave, (pref, frames) in grupos.items():
+        conocidos = [CONOCIDOS[(pref, n)] for n in frames
+                     if (pref, n) in CONOCIDOS]
         if conocidos:
             if len(set(conocidos)) > 1:
                 print("FALLO: grupo con dos strings conocidos distintos:",
                       set(conocidos))
                 raise SystemExit(1)
-            etiqueta_de[firma] = conocidos[0]
-    orden = sorted(grupos.items(), key=lambda kv: -len(kv[1]))
+            etiqueta_de[clave] = conocidos[0]
+    orden = sorted(grupos.items(), key=lambda kv: -len(kv[1][1]))
 
     glifos = {}
     strings_obs = []
+    pendientes = {}     # token -> [(glifo_nuevo, etiqueta)] sin confirmar
+    centros_comp = {}   # compuesto sin '/' -> [centro de bloque medido]
 
-    def procesa(firma, frames, etq):
-        vb, vs = votar(frames)
-        gs = extraer_glifos(vb, vs, etq, len(frames))
+    def procesa(pref, frames, etq):
+        vb, vs = votar(pref, frames)
+        conocidos_w = {t: g["w"] for t, g in glifos.items()}
+        gs = extraer_glifos(vb, vs, etq, len(frames), conocidos_w)
         if not gs or etq == "?":
             return gs
         visibles = [c for c in etq if c != " "]
-        if len(visibles) != len(gs):
-            print("  FALLO: %r tiene %d visibles y %d glifos"
-                  % (etq, len(visibles), len(gs)))
-            return gs
-        strings_obs.append((etq, [(g[0], g[1]) for g in gs]))
-        for ch, g in zip(visibles, gs):
+        if (all(len(t) == 1 for t, _ in gs) and len(gs) == len(visibles)
+                and "/" in visibles):
+            # round-trip SOLO con cadenas numericas 1:1 (el modelo mide
+            # digitos); el mismo string en dos ventanas se exige IDENTICO
+            cajas = [(g[0], g[1]) for _, g in gs]
+            previo = [c for s2, c in strings_obs if s2 == etq]
+            if previo:
+                if previo[0] != cajas:
+                    print("  FALLO: %r con cajas distintas entre frames:"
+                          " %s vs %s" % (etq, previo[0], cajas))
+                return gs
+            strings_obs.append((etq, cajas))
+        if len(visibles) > 1 and "/" not in visibles:
+            # cadena completa sin '/': DEUCE y similares.  Ademas del
+            # glifo por letra (ya en gs) se guarda el bloque ENTERO
+            # como compuesto, que es como lo pinta el ROM.
+            xs0 = min(g[0] for _, g in gs)
+            xs1 = max(g[1] for _, g in gs)
+            ys0 = min(g[2] for _, g in gs)
+            ys1 = max(g[3] for _, g in gs)
+            px = []
+            for dy in range(ys0, ys1 + 1):
+                for dx in range(xs0, xs1 + 1):
+                    if vb[dy, dx]:
+                        px.append(1)
+                    elif vs[dy, dx]:
+                        px.append(2)
+                    else:
+                        px.append(0)
+            gs.append((etq, (xs0, xs1, ys0, ys1, px)))
+        for t, g in gs:
             w = g[1] - g[0] + 1
             h = g[3] - g[2] + 1
             # dy es relativo a la banda (vb ya viene cortado en filas 7..22)
-            nuevo = {"w": w, "h": h, "px": g[4], "dy": g[2]}
-            if ch in glifos and (glifos[ch]["px"] != g[4]
-                                 or glifos[ch]["dy"] != g[2]):
-                print("  FALLO: glifo '%s' inconsistente entre strings" % ch)
-            glifos[ch] = nuevo
+            nuevo = {"w": w, "h": h, "px": g[4], "dy": g[2], "nf": len(frames)}
+            if len(t) > 1 and "/" not in visibles:
+                # solo el compuesto SIN '/' (DEUCE) tiene centro propio;
+                # "Adv" se centra en su bloque como cualquier valor
+                centros_comp.setdefault(t, []).append(g[0] + w // 2)
+            prev = glifos.get(t)
+            if prev is None:
+                if len(frames) >= 20:
+                    # grupo votado (>=20 frames): se fija YA; ademas
+                    # alimenta los anchos de _repartir para el resto
+                    glifos[t] = nuevo
+                else:
+                    pendientes.setdefault(t, []).append((nuevo, etq))
+            elif prev["px"] != g[4] or prev["dy"] != g[2]:
+                # procedencia: una muestra votada (>=20 frames) gana a
+                # una unica (posible contaminacion por pelota/sprite);
+                # dos votadas que chocan = fallo real.
+                if len(frames) >= 20 and prev.get("nf", 0) < 20:
+                    print("  glifo %r actualizado desde grupo votado (%s)"
+                          % (t, etq))
+                    glifos[t] = nuevo
+                elif len(frames) >= 20:
+                    print("  FALLO: glifo %r inconsistente entre strings"
+                          " votadas" % t)
+                else:
+                    print("  aviso: %r de %s ignorado (muestra unica)"
+                          % (t, etq))
         return gs
 
     print("=== Fase 2a: grupos CONOCIDOS (etiquetan glifos) ===")
-    for firma, frames in orden:
-        if etiqueta_de.get(firma) and len(frames) >= 20:
-            procesa(firma, frames, etiqueta_de[firma])
+    for clave, (pref, frames) in orden:
+        # los s son un frame por ventana (captura de buffer a mitad de
+        # overlay, estable por construccion): se aceptan desde 1 frame.
+        if etiqueta_de.get(clave) and (len(frames) >= 20 or pref == "s"):
+            procesa(pref, frames, etiqueta_de[clave])
     print("=== Fase 2b: resto de grupos (descifrado) ===")
-    for firma, frames in orden:
-        if firma in etiqueta_de or len(frames) < 20:
-            if len(frames) >= 20 and firma not in etiqueta_de:
-                print("  grupo de %d frames sin etiquetar, se ignora"
-                      % len(frames))
+    for clave, (pref, frames) in orden:
+        if clave in etiqueta_de or len(frames) < 20:
+            if len(frames) >= 20 and clave not in etiqueta_de:
+                print("  %s: grupo de %d frames sin etiquetar, se ignora"
+                      % (pref, len(frames)))
             continue
-        vb, vs = votar(frames)
+        vb, vs = votar(pref, frames)
         gs = extraer_glifos(vb, vs, "?", len(frames))
         if not gs:
             continue
         cadena, desconocidos = [], []
-        for g in gs:
+        for _, g in gs:
             match = None
             for ch, gl in glifos.items():
                 if (gl["w"] == g[1] - g[0] + 1
@@ -490,8 +717,8 @@ if __name__ == "__main__":
                 desconocidos.append((g[0], g[1] - g[0] + 1, g[3] - g[2] + 1))
             else:
                 cadena.append(match)
-        print("  %d frames (t%05d..t%05d) descifrado=%r desconocidos=%s"
-              % (len(frames), frames[0], frames[-1], "".join(cadena),
+        print("  %s %d frames (%05d..%05d) descifrado=%r desconocidos=%s"
+              % (pref, len(frames), frames[0], frames[-1], "".join(cadena),
                  desconocidos))
         if desconocidos:
             lienzo = Image.new("RGB", (170, 15), (30, 30, 30))
@@ -503,19 +730,55 @@ if __name__ == "__main__":
                     elif vs[yy, xx]:
                         px[xx, yy] = SOMBRA
             lienzo = lienzo.resize((170 * 4, 15 * 4), Image.NEAREST)
-            lienzo.save(OUT / ("desconocido_t%05d.png" % frames[0]))
+            lienzo.save(OUT / ("desconocido_%s%05d.png" % (pref, frames[0])))
 
     if " " not in glifos:
-        glifos[" "] = {"w": 0, "h": 0, "px": [], "dy": 0}
+        glifos[" "] = {"w": 0, "h": 0, "px": [], "dy": 0, "nf": 0}
+    print("=== Fase 2c: glifos nuevos por mayoria de frames ===")
+    # Los s son un frame por ventana (sin voto): los glifos NUEVOS
+    # (D,E,U,C y el compuesto "Adv") se confirman por mayoria entre
+    # todos los frames que los contienen.  Los que ya estaban (votados
+    # en t/q) NO se tocan (procedencia).
+    for t in sorted(pendientes):
+        if t in glifos:
+            continue
+        cuenta = {}
+        for nuevo, etq in pendientes[t]:
+            k = (tuple(nuevo["px"]), nuevo["dy"], nuevo["w"], nuevo["h"])
+            e = cuenta.setdefault(k, [nuevo, 0, []])
+            e[1] += nuevo["nf"]   # ponderado por frames, no por entradas
+            e[2].append(etq)
+        mejor = max(cuenta.values(), key=lambda e: e[1])
+        total = sum(e[1] for e in cuenta.values())
+        if len(cuenta) > 1:
+            print("  %r con %d variantes; gana la mayoria" % (t, len(cuenta)))
+        glifos[t] = mejor[0]
+        print("  glifo nuevo %r mayoria %d/%d frames (%s)"
+              % (t, mejor[1], total, " ".join(mejor[2])))
+    centros = {}
+    for t, cs in sorted(centros_comp.items()):
+        if len(set(cs)) != 1:
+            print("FALLO: compuesto %r con centros distintos: %s"
+                  % (t, sorted(set(cs))))
+            raise SystemExit(1)
+        centros[t] = cs[0]
+        print("compuesto %r centrado en la columna %d" % (t, cs[0]))
     print("=== Fase 3: avances y centrado medidos ===")
     med = medir_avances(strings_obs)
     if med is None:
         raise SystemExit(1)
     print("=== Fase 4: subrayada ===")
-    subs = {n: medir_subrayada(n) for n in (150, 750, 1220)}
-    for n, sub in subs.items():
-        print("  t%05d: %s" % (n, sub))
-    if not (subs[150] == subs[750] == subs[1220]):
+    pares4 = [("t", 150), ("t", 750), ("t", 1220),
+              ("q", 1), ("q", 530), ("q", 1019)]
+    subs = {}
+    for pref, n in pares4:
+        if not (M7 / ("%s%05d.png" % (pref, n))).exists():
+            print("FALLO: falta el native %s%05d" % (pref, n))
+            raise SystemExit(1)
+        subs[(pref, n)] = medir_subrayada(pref, n)
+        print("  %s%05d: %s" % (pref, n, subs[(pref, n)]))
+    claves = set(tuple(tuple(fila) for fila in s) for s in subs.values())
+    if len(claves) != 1:
         print("FALLO: la subrayada cambia entre frames (no es fija)")
         raise SystemExit(1)
     print("=== Fase 5: banda de llamadas ===")
@@ -525,7 +788,7 @@ if __name__ == "__main__":
     for firma, frames in orden2[:12]:
         if len(frames) < 15:
             continue
-        vb, vs = votar(frames, 172, 197, 256)
+        vb, vs = votar("t", frames, 172, 197, 256)
         cols = np.where((vb | vs).any(axis=0))[0]
         filas = np.where((vb | vs).any(axis=1))[0]
         print("  llamada %3d frames  t%05d..t%05d  filas %d..%d cols %d..%d segs=%d"
@@ -559,5 +822,5 @@ if __name__ == "__main__":
         montana.save(OUT / "llamadas_montana.png")
         print("montana de llamadas:", OUT / "llamadas_montana.png")
     print("=== Fase 6: generar hud_fuente.gd ===")
-    generar_gd(glifos, med, subs[150])
+    generar_gd(glifos, med, subs[("t", 150)], centros)
     print("glifos:", sorted(glifos.keys()))

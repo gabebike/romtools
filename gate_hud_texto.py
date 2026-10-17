@@ -49,10 +49,11 @@ def cargar_cap(nombre):
 
 def mascara_texto(nat):
     """Pixeles que el native dedica al HUD: texto blanco/sombra en filas
-    7..21 cols 8..95, mas TODAS las celdas de los spans de la subrayada."""
+    7..22 cols 8..95 (la 22 es el borde de la sombra), mas TODAS las
+    celdas de los spans de la subrayada."""
     m = np.zeros(nat.shape[:2], bool)
-    banda = nat[7:22, 8:96]
-    m[7:22, 8:96] = (np.all(banda == np.array(BLANCO), axis=-1)
+    banda = nat[7:23, 8:96]
+    m[7:23, 8:96] = (np.all(banda == np.array(BLANCO), axis=-1)
                      | np.all(banda == np.array(SOMBRA), axis=-1))
     for fila, x0, x1 in SUB:
         m[fila, x0:x1 + 1] = True
