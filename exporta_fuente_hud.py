@@ -86,6 +86,15 @@ CONOCIDOS = {("t", 150): "30 / 0", ("t", 750): "40 / 0", ("t", 1220): "40 / 15",
              ("q", 530): "15 / 15", ("q", 1019): "15 / 30"}
 CONOCIDOS.update({("s", n): s for n, s in S_STRINGS.items()})
 
+# Llamadas del arbitro: frame l* de la cosecha -> texto, rotulado
+# leyendo cada recorte ampliado (se rellena con la cosecha larga).
+# La fase 5b las mide como compuesto centrado en x=128; cualquier
+# string sin rotular se queda con fallback a la fuente de Godot.
+S_LLAMADAS = {1829: "FINAL SET", 1830: "FINAL SET",
+              10160: "FINAL SET", 27610: "FINAL SET",
+              40764: "FINAL SET", 46898: "FINAL SET",
+              51446: "FINAL SET"}
+
 # filas del texto del marcador (exclusive y1): 7..22 inclusive; la fila
 # 22 es el borde inferior de la SOMBRA (offset +1,+1 de la tinta, que
 # termina en la 21).  La subrayada empieza en la 23, sin solaparse.
@@ -418,7 +427,82 @@ def grupos_llamadas():
 
 
 # ---------------------------------------------------------------------------
-def generar_gd(glifos, med, sub, centros):
+# Fase 5b: llamadas -> compuestos medidos (texto centrado en x=128)
+# ---------------------------------------------------------------------------
+def extraer_llamada(pref, n, texto):
+    """Compuesto de una llamada + su subrayada, medidos.  El texto es el
+    grupo de segmentos contiguo (hueco <= 20 px: el espacio medido en
+    FINAL SET mide 15 y lo ajeno >= 30) con mas tinta; el sprite del
+    juez queda fuera por hueco (ademas su ropa no pasa la mascara).
+    El centro se exige en 128..130 (FINAL SET: x0=67, x1=188 -> 128)."""
+    img = cargar(pref, n)
+    bl, so = mascara(img)
+    zonab = bl[172:197, :]
+    zonas = so[172:197, :]
+    v = zonab | zonas
+    cols = np.where(v.any(axis=0))[0]
+    if len(cols) == 0:
+        return None
+    segs = segmentos(list(cols))
+    grupos, actual = [], [segs[0]]
+    for a, z in segs[1:]:
+        if a - actual[-1][1] <= 20:
+            actual.append((a, z))
+        else:
+            grupos.append(actual)
+            actual = [(a, z)]
+    grupos.append(actual)
+    texto_segs = max(grupos, key=lambda g: sum(int(v[:, a:z + 1].sum())
+                                               for a, z in g))
+    xs0, xs1 = int(texto_segs[0][0]), int(texto_segs[-1][1])
+    centro = xs0 + (xs1 - xs0 + 1) // 2
+    if not 126 <= centro <= 130:
+        return None
+    subzona = v[:, xs0:xs1 + 1]
+    filas = np.where(subzona.any(axis=1))[0]
+    ys0, ys1 = int(filas.min()), int(filas.max())
+    px = []
+    for dy in range(ys0, ys1 + 1):
+        for dx in range(xs0, xs1 + 1):
+            if zonab[dy, dx]:
+                px.append(1)
+            elif zonas[dy, dx]:
+                px.append(2)
+            else:
+                px.append(0)
+    # subrayada: filas 191..196 del PNG, la raya mas larga contigua por
+    # fila (mismo criterio que medir_subrayada), recortada a lo que
+    # toca el texto (+-4) y relativa a su x0.
+    sub = []
+    for y in range(191, 197):
+        linea = [x for x in range(256)
+                 if tuple(int(c) for c in img[y, x]) in COLS_GD.values()]
+        if not linea:
+            continue
+        mejor, act = [], [linea[0]]
+        for x in linea[1:]:
+            if x - act[-1] == 1:
+                act.append(x)
+            else:
+                if len(act) > len(mejor):
+                    mejor = act
+                act = [x]
+        if len(act) > len(mejor):
+            mejor = act
+        mejor = [x for x in mejor if xs0 - 4 <= x <= xs1 + 4]
+        if not mejor:
+            continue
+        colores = [tuple(int(c) for c in img[y, x]) for x in mejor]
+        rep = max(set(colores), key=colores.count)
+        nombre = [k for k, c2 in COLS_GD.items() if c2 == rep][0]
+        sub.append((y - 172, mejor[0] - xs0, mejor[-1] - xs0, nombre))
+    return {"x0": xs0, "x1": xs1, "y0": ys0, "y1": ys1, "centro": centro,
+            "w": xs1 - xs0 + 1, "h": ys1 - ys0 + 1, "px": px,
+            "dy": ys0, "sub": sub}
+
+
+# ---------------------------------------------------------------------------
+def generar_gd(glifos, med, sub, centros, llam):
     L = []
     L.append("# hud_fuente.gd - GENERADO por romtools/exporta_fuente_hud.py")
     L.append("# NO EDITAR A MANO: se regenera votando m7probe (seis strings")
@@ -455,6 +539,28 @@ def generar_gd(glifos, med, sub, centros):
         L.append("\t[%d, %d, %d, Color8(%d, %d, %d)],"
                  % (y, x0, x1, rgb[0], rgb[1], rgb[2]))
     L.append("]")
+    L.append("")
+    L.append("# Llamadas del arbitro: mismo texto que el marcador, en la")
+    L.append("# banda de filas 172.. del frame (PNG), centradas en")
+    L.append("# LLAM_CENTRO y con subrayada propia 2 filas mas abajo.")
+    L.append("const LLAM_Y := 172  # base de la banda de llamadas")
+    if llam:
+        L.append("const LLAM_CENTRO := %d  # medido en: %s"
+                 % (sorted(set(r["centro"] for r in llam.values()))[0],
+                    ", ".join(sorted(llam))))
+        L.append("# subrayada por llamada, relativa al borde izquierdo")
+        L.append("# de su texto: [fila, x0, x1, Color8(r,g,b)]")
+        L.append("const SUB_LLAM := {")
+        for t in sorted(llam):
+            filas = ", ".join(
+                "[%d, %d, %d, Color8(%d, %d, %d)]"
+                % (fy, fx0, fx1, COLS_GD[col][0], COLS_GD[col][1],
+                   COLS_GD[col][2]) for fy, fx0, fx1, col in llam[t]["sub"])
+            L.append('\t"%s": [%s],' % (t, filas))
+        L.append("}")
+    else:
+        L.append("const LLAM_CENTRO := 128  # sin llamadas medidas aun")
+        L.append("const SUB_LLAM := {}")
     L.append("")
     L.append("# GLIFOS[token]: av = avance digito->digito medido (-1 = sin")
     L.append("# medir: el render falla y se cae a Godot), dy = fila")
@@ -593,6 +699,21 @@ def generar_gd(glifos, med, sub, centros):
     L.append("\t\t\t\t\tBLANCO if v == 1 else SOMBRA)")
     L.append("\t\t\ti += x1 - dx")
     L.append("\t\t\tdx = x1")
+    L.append("")
+    L.append("")
+    L.append("## Llamada del arbitro: compuesto medido (texto + subrayada")
+    L.append("## propia) centrado en LLAM_CENTRO.  false = no medido: el")
+    L.append("## caller cae a la fuente de Godot.")
+    L.append("static func pinta_llamada(cd: CanvasItem, texto: String) -> bool:")
+    L.append("\tif not GLIFOS.has(texto) or not SUB_LLAM.has(texto):")
+    L.append("\t\treturn false")
+    L.append("\tvar g: Dictionary = GLIFOS[texto]")
+    L.append("\tvar x0 := LLAM_CENTRO - (int(g[\"w\"]) >> 1)")
+    L.append("\t_pinta_glifo(cd, x0, LLAM_Y, texto)")
+    L.append("\tfor fila in SUB_LLAM[texto]:")
+    L.append("\t\tcd.draw_rect(Rect2(x0 + fila[1], LLAM_Y + fila[0],")
+    L.append("\t\t\t\tfila[2] - fila[1] + 1, 1), fila[3])")
+    L.append("\treturn true")
     SALIDA.write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
     print("escrito:", SALIDA)
 
@@ -821,6 +942,43 @@ if __name__ == "__main__":
             x += im.width
         montana.save(OUT / "llamadas_montana.png")
         print("montana de llamadas:", OUT / "llamadas_montana.png")
+    print("=== Fase 5b: llamadas (compuesto medido + subrayada) ===")
+    por_texto = {}
+    for n, texto in sorted(S_LLAMADAS.items()):
+        if not (M7 / ("l%05d.png" % n)).exists():
+            print("  falta l%05d de %r: se ignora (fallback Godot)"
+                  % (n, texto))
+            continue
+        r = extraer_llamada("l", n, texto)
+        if r is None:
+            print("FALLO: la llamada %r (l%05d) no cuadra (centro/grupo)"
+                  % (texto, n))
+            raise SystemExit(1)
+        por_texto.setdefault(texto, []).append((n, r))
+    llam = {}
+    for texto, rs in sorted(por_texto.items()):
+        grupos = {}
+        for n, r in rs:
+            k = (tuple(r["px"]), r["centro"], tuple(r["sub"]))
+            grupos.setdefault(k, []).append((n, r))
+        mejor = max(grupos.values(), key=len)
+        if len(mejor) * 2 <= len(rs):
+            print("FALLO: %r sin mayoria (%d variantes en %d frames)"
+                  % (texto, len(grupos), len(rs)))
+            raise SystemExit(1)
+        if len(grupos) > 1:
+            fuera = [n for g in grupos.values() if g is not mejor
+                     for n, _ in g]
+            print("  %r: %d variantes; gana la mayoria %d/%d frames"
+                  " (fuera: %s, posible pelota sobre el texto)"
+                  % (texto, len(grupos), len(mejor), len(rs), fuera))
+        n0, r = mejor[0]
+        llam[texto] = r
+        glifos.setdefault(texto, {"w": r["w"], "h": r["h"], "px": r["px"],
+                                  "dy": r["dy"], "nf": 1})
+        print("  %r l%05d: x=%d..%d y=%d..%d centro=%d sub=%s"
+              % (texto, n0, r["x0"], r["x1"], r["y0"], r["y1"],
+                 r["centro"], r["sub"]))
     print("=== Fase 6: generar hud_fuente.gd ===")
-    generar_gd(glifos, med, subs[("t", 150)], centros)
+    generar_gd(glifos, med, subs[("t", 150)], centros, llam)
     print("glifos:", sorted(glifos.keys()))
