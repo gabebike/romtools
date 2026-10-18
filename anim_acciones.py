@@ -61,6 +61,20 @@ def empieza_con(h, prefijos):
     return any(h.startswith(p) for p in prefijos)
 
 
+def hash_completo(a, pref):
+    """Prefijo de 8 hex (anotado a mano en las notas viejas) -> hash de 12.
+
+    Los 'poses' del JSON son de 12 caracteres y el juego indexa el atlas
+    por esa clave larga: si un clip lleva el prefijo corto, el lookup
+    del rect FALLA SIEMPRE y el jugador entero cae al sprite estatico
+    (pasaba con todo el ciclo de espera).
+    """
+    cands = [k for k in a["poses"] if k.startswith(pref)]
+    if len(cands) != 1:
+        raise SystemExit("prefijo %s no unico en poses: %s" % (pref, cands))
+    return cands[0]
+
+
 def cargar():
     a = json.loads((SAL / "anim.json").read_text(encoding="utf-8"))
     oams = AE.leer_registros(CAP / "oam.bin", 544)
@@ -270,7 +284,7 @@ def main():
     # verificado en el RLE del intro y de los rallies); los pasos, la racha
     # mas larga de las ventanas rally.
     for lado in ("cerca", "lejos"):
-        espera_h = CICLO_ESPERA[lado]
+        espera_h = tuple(hash_completo(a, h) for h in CICLO_ESPERA[lado])
         lados[lado]["clips"]["espera"] = {
             "fotogramas": [[h, 8, round(dx.get(h, 0.0), 1)]
                            for h in espera_h],
@@ -303,7 +317,8 @@ def main():
     # ------------------------------------------------------------ salida
     referencias = set()
     for lado in ("cerca", "lejos"):
-        lados[lado]["espera_ciclo"] = list(CICLO_ESPERA[lado])
+        lados[lado]["espera_ciclo"] = [hash_completo(a, h)
+                                       for h in CICLO_ESPERA[lado]]
         for accion, clipes in lados[lado]["clips"].items():
             for clipe in (clipes if isinstance(clipes, list) else [clipes]):
                 for h, _, _ in clipe["fotogramas"]:

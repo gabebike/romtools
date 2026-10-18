@@ -2325,6 +2325,20 @@ Bug corregido en `match.gd`: `srv.en_saque = true` estaba ANTES del bucle
 que lo ponía a false en todos, asi que `en_saque` nunca valia true (rompia
 el toss humano y la pose de prep); ahora el bucle va primero.
 
+Bug corregido en `anim_acciones.py` (2026-10-18): el ciclo de espera se
+generaba con los hashes de 8 hex de las notas viejas (`CICLO_ESPERA`), pero
+`poses` se indexa por hash de 12 y el juego busca `anim_rects[fr[0]]` con
+esa clave larga; el lookup FALLABA en los 4 fotogramas de espera de ambos
+lados y TODO el tiempo sin golpe (espera/saque-prep/entre puntos) caia al
+sprite estatico de perfil — el "cruce" de orientaciones que se veia en los
+crops tras el punto era ese fallback, no una pose del atlas.  Ademas
+`dx.get(prefijo8)` devolvia 0.0, perdiendo el anclaje medido.  Solucion:
+`hash_completo()` resuelve cada prefijo contra `poses` (14 prefijos, todos
+unicos; error explicito si falta o hay ambiguedad) al generar los clips;
+regenerado, la espera sale con dx medido (cerca -7/-5/-3, lejos -4) y los
+sprites ya son los del atlas: arriba DE CARA, abajo DE ESPALDAS, verificado
+pixel a pixel contra `poses/p*.png` con `compara_pose.py` y `test_vista.py`.
+
 OBSERVADO, no bloqueante: la IA golpea el saque en el paso ~24 tras el
 toss (vy<1,2, ball_y=2,85) frente a s+33 del ROM; la sincronia visual la
 corrige SAQUE_RITMO, el sim no se toca (R4).  Omisiones v1 aceptadas:
