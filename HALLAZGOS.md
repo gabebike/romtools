@@ -2828,3 +2828,47 @@ espectadores.  Pano: (+5, 0) (damero filas 104..117, cable 0..249).
     segmentos_banda.py   segmentos de color por fila (post/cable)
     linea_izq.py         runs blancos por fila buf vs grab -> deltas
     compara_juezes.py    cotejo de la caja del oficial contra el recorte
+
+### 20.6 SUELO DEL ESTADIO: DAMERO Mode7 implementado y validado (cerrado)
+
+El suelo del estadio NO es un relleno plano de dos tonos (como la noche),
+sino un DAMERO Mode7.  Medido fila a fila en `comp_k1.png` y confirmado en el
+frame real `buf_6128.png` (cols 40..216):
+
+    filas de MUNDO 51..69   tono liso "lejos"  (107,156,132) + franjas
+    filas de MUNDO 72..99   DAMERO 50/50 lejos/dentro, por PIXEL (x+y)
+    filas de MUNDO 120..180 tono liso "dentro" (90,132,115) + franjas
+    filas de MUNDO 183..204 damero oscuro/darker (fuera de linea de dobles)
+
+La paridad del damero es DEGENERADA para buscar el scroll: al ser periodico de
+2, coincide al 100 % con cualquier dx PAR (bateo con numpy: 255 desplazamientos
+>98 %).  NO sirve para fijar el desplazamiento del suelo; el scroll por CABLE y
+POSTE (20.1) sigue siendo el del paneo medible.  Lo que SI se puede es
+reproducirlo como patron world-locked: la camara solo panea (matriz Mode7
+identidad, sin zoom, solo scroll), asi que el damero se TRASLADA con el paneo.
+
+Implementado en `court_view.gd` (`_draw` + `_damero()`, gated a
+`backdrop=="estadio"`):
+
+    * tono liso "lejos" hasta la fila de mundo SUELO_CHK_INI = 70
+      (la 69 es lisa, la 72 ya es damero 50/50, medido);
+    * DAMERO lejos/dentro entre SUELO_CHK_INI y el corte (119), dibujado con
+      una textura 2x2 en parada cuya fase viaja con el MUNDO:
+      `draw_texture_rect` con el origen corregido por `-(pan.x & 1)` y la
+      banda empezando en `SUELO_CHK_INI + pan.y`;
+    * tono liso "dentro" por debajo del corte.
+
+La noche queda igual (camino `else` con los dos rect planos que ya validan las
+puertas).  Validacion (Temp/opencode/piso_0.png, grab del clon a pan (0,0)):
+
+    paridad del damero vs comp_k1, filas 70..99  -> 97.9 % igual (fase correcta)
+    paridad del damero vs comp_k1, filas 100..118 -> 100 % igual
+    world-lock bajo pan (20,-15)                 -> 93 % fase correcta
+      (el resto es oclusion de lineas/red/jugadores)
+
+Las diferencias que quedan son las FRANJAS de color-math (las bandas
+diagonales claras que el color-math genera y que la comp no captura: fila 60,
+el clon es liso lejos y la comp trae lejos+franjas) — gap documentado, no el
+damero.  Con esto el "suelo" del item 4 de 20.3 queda cubierto en su parte de
+damero; siguen abiertos el marron de fuera, la linea de simples pintada, la
+geometria propia y la trama diagonal.
