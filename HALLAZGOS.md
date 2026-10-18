@@ -2471,6 +2471,17 @@ RESUELTO (2026-10-15): EL BARRIDO DEL ARRANQUE, IMPLEMENTADO Y CON PUERTA
   va al clamp medido -31; el ROM se queda en (1,0) con LA SUYA (estado
   de partido distinto, no comparable frame a frame).
 
+Dos límites de clamp ajustados con la medida (2026-10-18):
+- PAN_X_MIN: de -12 a **-23**.  La formula de la propia ley explica el
+  valor: dead zone 87 px, ganancia 1,2 -> (106-87)*1,2 = 22,8, y ningun
+  frame de gameplay medido baja de -23 (la ventana [1092,1141] del clone
+  llega a -11 solo).  Con -12 la camara izquierda se quedaba corta.
+- PAN_Y_MAX: el ROM DESCANSA en +29 entre puntos (t01900 = (1,+29) con
+  la pelota parada, t1811..2120), pero los rallies PREVIOS no pasan de
+  +2 (rango dy [-11,+2] en t200..1034).  Discrepancia DOCUMENTADA, no
+  implementada: una ley simétrica (+31) romperia lo medido en rally y
+  aun no esta claro que el +29 sea seguimiento y no pose de descanso.
+
 ## 18. EL ENTORNO NOCTURNO QUE FALTABA: MURO, BANDA ALTA Y JUEZ
 
 Extractor: `romtools/exporta_noche.py`, sobre m7probe + `salida/panos.csv`.
