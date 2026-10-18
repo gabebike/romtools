@@ -104,6 +104,21 @@ BLANCO = (231, 231, 231)
 SOMBRA = (41, 0, 0)
 COLS_GD = {"negro": (0, 0, 0), "gris": (66, 66, 66), "violeta": (115, 115, 255)}
 
+# --- Fase 5c: banda MEDIA de llamadas (filas 14..16 del mapa 0xD000) ---
+# Medida del LAYER en VRAM (dumps FL13; su renderer 2bpp esta verificado
+# pixel a pixel contra el framebuffer en revisa_fuente_big.py: IoU=1.000
+# en NET f4848 y OUT f5600) y ademas verificada aqui contra los PNG de
+# FL15 (buf_*.png).  Calibracion: fila del mapa R -> PNG 8R-1..8R+6, asi
+# que la fila 14 = PNG 111: texto en 111..126 (filas 14-15) y subrayada
+# en 127..131 (fila 16, mismos 5 colores que la banda inferior).
+FL13 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+FL15 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+PAL_LLAM = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9\pal_llam.bin")
+S_LLAM_MEDIA = {4848: "NET", 5600: "OUT", 7264: "OUT"}
+FILA_MEDIA = 14      # fila del mapa 0xD000
+N_FILAS_MEDIA = 24   # filas 14..16 (2 de texto + 1 con subrayada)
+Y_MEDIA = 111        # PNG de la fila 0 de la banda (8*14-1)
+
 
 def mascara(a):
     b = (a[:, :, 0] > 200) & (a[:, :, 1] > 200) & (a[:, :, 2] > 200)
@@ -498,7 +513,199 @@ def extraer_llamada(pref, n, texto):
         sub.append((y - 172, mejor[0] - xs0, mejor[-1] - xs0, nombre))
     return {"x0": xs0, "x1": xs1, "y0": ys0, "y1": ys1, "centro": centro,
             "w": xs1 - xs0 + 1, "h": ys1 - ys0 + 1, "px": px,
-            "dy": ys0, "sub": sub}
+            "dy": ys0, "sub": sub, "base": 172}
+
+
+# ---------------------------------------------------------------------------
+# Fase 5c: llamadas medias (NET/OUT) medidas del LAYER en VRAM
+# ---------------------------------------------------------------------------
+def cargar_vram(n):
+    return np.frombuffer((FL13 / ("vram_%04d.bin" % n)).read_bytes(),
+                         dtype=np.uint8)
+
+
+def _tile_m(V, i):
+    """Matriz 8x8 de valores 0..3 de un tile 2bpp en VRAM (base 0xA000).
+    MISMA forma que el renderer verificado de analiza_banda_media.py."""
+    off = 0xA000 + i * 16
+    m = np.zeros((8, 8), dtype=np.uint8)
+    for y in range(8):
+        lo, hi = V[off + y * 2], V[off + y * 2 + 1]
+        for x in range(8):
+            bit = 7 - x
+            m[y, x] = ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1)
+    return m
+
+
+def _cgram_rgb(pal, i):
+    """Color exacto de CGRAM: (v<<3)|(v>>2) por canal de 5 bits."""
+    v = int(pal[i * 2]) | (int(pal[i * 2 + 1]) << 8)
+
+    def c(x):
+        return ((x & 31) << 3) | ((x & 31) >> 2)
+    return np.array([c(v), c(v >> 5), c(v >> 10)], dtype=np.uint8)
+
+
+def render_banda_media(V, pal):
+    """Compone las filas FILA_MEDIA..+2 del mapa 0xD000 (24x256) con el
+    renderer 2bpp verificado.  Devuelve (rgb, tinta): rgb uint8 y
+    tinta = hay tinta de la capa (v != 0)."""
+    rgb = np.zeros((N_FILAS_MEDIA, 256, 3), dtype=np.uint8)
+    tinta = np.zeros((N_FILAS_MEDIA, 256), dtype=bool)
+    for i_f, fila in enumerate(range(FILA_MEDIA, FILA_MEDIA + N_FILAS_MEDIA)):
+        off = 0xD000 + fila * 64
+        for col in range(32):
+            t, a = int(V[off + col * 2]), int(V[off + col * 2 + 1])
+            tile = t | ((a & 3) << 8)
+            p = (a >> 2) & 7
+            m = _tile_m(V, tile)
+            if a & 0x80:
+                m = m[::-1]
+            if a & 0x40:
+                m = m[:, ::-1]
+            for y in range(8):
+                for x in range(8):
+                    v = int(m[y, x])
+                    if v:
+                        rgb[i_f * 8 + y, col * 8 + x] = _cgram_rgb(pal,
+                                                                   p * 4 + v)
+                        tinta[i_f * 8 + y, col * 8 + x] = True
+    return rgb, tinta
+
+
+def extraer_llamada_media(n, texto):
+    """Compuesto de una llamada de la banda media, medido del LAYER (VRAM)
+    y verificado pixel a pixel contra el framebuffer de FL15.  Mismo
+    modelo que extraer_llamada: texto = grupo contiguo (hueco <= 20) con
+    mas tinta, centro exigido en 126..130, px 0/1/2 = vacio/blanco/
+    sombra; subrayada = por fila, TODOS los tramos contiguos (en la capa
+    no hay sprites que cortar), relativos al x0 del texto.  base = 111
+    (PNG de la fila 14).  None = no cuadra; un FALLO medicion invalida
+    la exportacion entera (no se inventa nada)."""
+    if not PAL_LLAM.exists():
+        print("FALLO: falta la paleta del texto:", PAL_LLAM)
+        raise SystemExit(1)
+    V = cargar_vram(n)
+    pal = np.frombuffer(PAL_LLAM.read_bytes(), dtype=np.uint8)
+    rgb, tinta = render_banda_media(V, pal)
+    # verificacion A: el LAYER render debe ser IDENTICO al framebuffer
+    pfb = FL15 / ("buf_%d.png" % n)
+    if pfb.exists():
+        fb = np.asarray(Image.open(pfb).convert("RGB"))
+        seg = fb[Y_MEDIA:Y_MEDIA + N_FILAS_MEDIA]
+        dif = int((rgb[tinta] != seg[tinta]).any(axis=1).sum())
+        if dif:
+            print("FALLO: el LAYER de f%d no cuadra con el framebuffer"
+                  " (%d px distintos)" % (n, dif))
+            raise SystemExit(1)
+    else:
+        print("  aviso: falta %s (verificacion vs framebuffer omitida)"
+              % pfb.name)
+    # tinta de texto: solo blanco (231,231,231) y sombra (41,0,0)
+    bl, so = mascara(rgb)
+    v = bl | so
+    filas_sub0 = 8 * 2   # 16: relativo a la banda, filas de subrayada
+    malas_txt = tinta[:filas_sub0] & ~v[:filas_sub0]
+    if malas_txt.any():
+        yy, xx = np.where(malas_txt)
+        print("FALLO: f%d tinta de color raro en filas de texto (px %d,%d"
+              " = %s)" % (n, int(xx[0]), int(yy[0]),
+                          tuple(int(c) for c in rgb[yy[0], xx[0]])))
+        raise SystemExit(1)
+    # la subrayada y su hueco: en filas 16..23 solo puede haber COLS_GD
+    cols_gd = set(COLS_GD.values())
+    for yy in range(filas_sub0, N_FILAS_MEDIA):
+        for xx in np.where(tinta[yy])[0]:
+            c = tuple(int(k) for k in rgb[yy, xx])
+            if c not in cols_gd:
+                print("FALLO: f%d color raro %s en la subrayada"
+                      " (px %d,%d)" % (n, c, int(xx), yy))
+                raise SystemExit(1)
+    # el texto: grupo contiguo (hueco <= 20) con mas tinta; en la capa
+    # NO hay sprites, asi que lo que quede fuera del grupo es contenido
+    # del mapa desconocido -> FALLO, no se descarta en silencio
+    cols = np.where(v.any(axis=0))[0]
+    if len(cols) == 0:
+        return None
+    segs = segmentos(list(cols))
+    grupos, actual = [], [segs[0]]
+    for a, z in segs[1:]:
+        if a - actual[-1][1] <= 20:
+            actual.append((a, z))
+        else:
+            grupos.append(actual)
+            actual = [(a, z)]
+    grupos.append(actual)
+    texto_segs = max(grupos, key=lambda g: sum(int(v[:, a:z + 1].sum())
+                                               for a, z in g))
+    if len(grupos) > 1:
+        print("FALLO: f%d hay %d grupos de tinta en el LAYER (texto=%r)"
+              " -> contenido sin modelar" % (n, len(grupos), texto))
+        raise SystemExit(1)
+    xs0, xs1 = int(texto_segs[0][0]), int(texto_segs[-1][1])
+    centro = xs0 + (xs1 - xs0 + 1) // 2
+    if not 126 <= centro <= 130:
+        print("FALLO: f%d centro %d fuera de 126..130 (%r)"
+              % (n, centro, texto))
+        return None
+    subzona = v[:, xs0:xs1 + 1]
+    filas = np.where(subzona.any(axis=1))[0]
+    ys0, ys1 = int(filas.min()), int(filas.max())
+    if ys1 >= filas_sub0:
+        print("FALLO: f%d el texto invade la fila de subrayada (ys1=%d)"
+              % (n, ys1))
+        raise SystemExit(1)
+    px = []
+    for dy in range(ys0, ys1 + 1):
+        for dx in range(xs0, xs1 + 1):
+            if bl[dy, dx]:
+                px.append(1)
+            elif so[dy, dx]:
+                px.append(2)
+            else:
+                px.append(0)
+    # subrayada: TODOS los tramos contiguos por fila (sin recortar: en
+    # el LAYER no hay nada mas), x relativo al x0 del texto, y relativo
+    # a la base de la banda (111).
+    sub = []
+    for y in range(filas_sub0, N_FILAS_MEDIA):
+        tramos, act = [], None
+        for x in range(256):
+            c = tuple(int(k) for k in rgb[y, x]) if tinta[y, x] else None
+            if c is None:
+                act = None
+                continue
+            if act is not None and act[2] == c and x == act[1] + 1:
+                act[1] = x
+            else:
+                act = [x, x, c]
+                tramos.append(act)
+        for x0, x1, c in tramos:
+            nombre = [k for k, c2 in COLS_GD.items() if c2 == c][0]
+            sub.append((y, x0 - xs0, x1 - xs0, nombre))
+    if not sub:
+        print("FALLO: f%d sin subrayada (se exige la de 5 filas)" % n)
+        raise SystemExit(1)
+    # verificacion B: reconstruccion exacta desde px+sub == LAYER
+    rec = np.zeros((N_FILAS_MEDIA, 256, 3), dtype=np.uint8)
+    w = xs1 - xs0 + 1
+    for dy in range(ys1 - ys0 + 1):
+        for dx in range(w):
+            val = px[dy * w + dx]
+            if val:
+                rec[ys0 + dy, xs0 + dx] = BLANCO if val == 1 else SOMBRA
+    for fy, fx0, fx1, nombre in sub:
+        c = COLS_GD[nombre]
+        for xx in range(xs0 + fx0, xs0 + fx1 + 1):
+            rec[fy, xx] = c
+    malo = int(((rec != rgb).any(axis=2) & (tinta | rec.any(axis=2))).sum())
+    if malo:
+        print("FALLO: f%d la reconstruccion no cuadra con el LAYER"
+              " (%d px)" % (n, malo))
+        raise SystemExit(1)
+    return {"x0": xs0, "x1": xs1, "y0": ys0, "y1": ys1, "centro": centro,
+            "w": xs1 - xs0 + 1, "h": ys1 - ys0 + 1, "px": px,
+            "dy": ys0, "sub": sub, "base": Y_MEDIA}
 
 
 # ---------------------------------------------------------------------------
@@ -540,14 +747,27 @@ def generar_gd(glifos, med, sub, centros, llam):
                  % (y, x0, x1, rgb[0], rgb[1], rgb[2]))
     L.append("]")
     L.append("")
-    L.append("# Llamadas del arbitro: mismo texto que el marcador, en la")
-    L.append("# banda de filas 172.. del frame (PNG), centradas en")
-    L.append("# LLAM_CENTRO y con subrayada propia 2 filas mas abajo.")
-    L.append("const LLAM_Y := 172  # base de la banda de llamadas")
+    L.append("# Llamadas del arbitro: cada una en SU banda medida")
+    L.append("# (LLAM_BASE[texto]: 172 = filas 22-24 del mapa, banda")
+    L.append("# inferior; 111 = filas 14-16, banda media con la que el")
+    L.append("# ROM anuncia NET/OUT en mitad del juego) y en su columna")
+    L.append("# x0 medida (LLAM_X[texto]); subrayada propia relativa al")
+    L.append("# borde izquierdo del texto.")
+    L.append("const LLAM_Y := 172  # base por defecto (banda inferior)")
     if llam:
-        L.append("const LLAM_CENTRO := %d  # medido en: %s"
-                 % (sorted(set(r["centro"] for r in llam.values()))[0],
-                    ", ".join(sorted(llam))))
+        L.append("const LLAM_BASE := {  # base medida por llamada")
+        for t in sorted(llam):
+            L.append('\t"%s": %d,' % (t, llam[t]["base"]))
+        L.append("}")
+        L.append("const LLAM_X := {  # x0 medido por llamada")
+        for t in sorted(llam):
+            L.append('\t"%s": %d,' % (t, llam[t]["x0"]))
+        L.append("}")
+        L.append("const LLAM_CENTRO := %d  # centro minimo medido:"
+                 % sorted(set(r["centro"] for r in llam.values()))[0])
+        L.append("# %s"
+                 % ", ".join("%s=%d" % (t, r["centro"])
+                             for t, r in sorted(llam.items())))
         L.append("# subrayada por llamada, relativa al borde izquierdo")
         L.append("# de su texto: [fila, x0, x1, Color8(r,g,b)]")
         L.append("const SUB_LLAM := {")
@@ -559,6 +779,8 @@ def generar_gd(glifos, med, sub, centros, llam):
             L.append('\t"%s": [%s],' % (t, filas))
         L.append("}")
     else:
+        L.append("const LLAM_BASE := {}")
+        L.append("const LLAM_X := {}")
         L.append("const LLAM_CENTRO := 128  # sin llamadas medidas aun")
         L.append("const SUB_LLAM := {}")
     L.append("")
@@ -702,16 +924,19 @@ def generar_gd(glifos, med, sub, centros, llam):
     L.append("")
     L.append("")
     L.append("## Llamada del arbitro: compuesto medido (texto + subrayada")
-    L.append("## propia) centrado en LLAM_CENTRO.  false = no medido: el")
-    L.append("## caller cae a la fuente de Godot.")
+    L.append("## propia) en su base (LLAM_BASE) y su x0 (LLAM_X)")
+    L.append("## medidos.  false = no medido: el caller cae a la fuente")
+    L.append("## de Godot.")
     L.append("static func pinta_llamada(cd: CanvasItem, texto: String) -> bool:")
     L.append("\tif not GLIFOS.has(texto) or not SUB_LLAM.has(texto):")
     L.append("\t\treturn false")
     L.append("\tvar g: Dictionary = GLIFOS[texto]")
-    L.append("\tvar x0 := LLAM_CENTRO - (int(g[\"w\"]) >> 1)")
-    L.append("\t_pinta_glifo(cd, x0, LLAM_Y, texto)")
+    L.append("\tvar base := int(LLAM_BASE.get(texto, LLAM_Y))")
+    L.append("\tvar x0 := int(LLAM_X.get(texto,")
+    L.append("\t\t\tLLAM_CENTRO - (int(g[\"w\"]) >> 1)))")
+    L.append("\t_pinta_glifo(cd, x0, base, texto)")
     L.append("\tfor fila in SUB_LLAM[texto]:")
-    L.append("\t\tcd.draw_rect(Rect2(x0 + fila[1], LLAM_Y + fila[0],")
+    L.append("\t\tcd.draw_rect(Rect2(x0 + fila[1], base + fila[0],")
     L.append("\t\t\t\tfila[2] - fila[1] + 1, 1), fila[3])")
     L.append("\treturn true")
     SALIDA.write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
@@ -979,6 +1204,50 @@ if __name__ == "__main__":
         print("  %r l%05d: x=%d..%d y=%d..%d centro=%d sub=%s"
               % (texto, n0, r["x0"], r["x1"], r["y0"], r["y1"],
                  r["centro"], r["sub"]))
+    print("=== Fase 5c: llamadas medias de VRAM (NET/OUT) ===")
+    # NET solo existe compuesta (la cadena "NET" NO esta en el ROM como
+    # ASCII: busca_net.py, 0 hits); su texto vive en el LAYER de las
+    # filas 14-16 del mapa, precargado en VRAM tras la carga de escena.
+    # Se mide del dump FL13 del frame y se exige IDENTICA al
+    # framebuffer FL15 (verificacion A) y a la reconstruccion px+sub
+    # (verificacion B).  Misma mayoria por texto que en la 5b.
+    por_media = {}
+    for n, texto in sorted(S_LLAM_MEDIA.items()):
+        if not (FL13 / ("vram_%04d.bin" % n)).exists():
+            print("  falta vram_%04d de %r: se ignora (fallback Godot)"
+                  % (n, texto))
+            continue
+        r = extraer_llamada_media(n, texto)
+        if r is None:
+            print("FALLO: la llamada media %r (f%d) no cuadra"
+                  " (centro/grupo)" % (texto, n))
+            raise SystemExit(1)
+        por_media.setdefault(texto, []).append((n, r))
+        print("  %r f%d LAYER: x=%d..%d y=%d..%d centro=%d sub=%s"
+              % (texto, n, r["x0"], r["x1"], r["y0"], r["y1"],
+                 r["centro"], r["sub"]))
+    for texto, rs in sorted(por_media.items()):
+        grupos = {}
+        for n, r in rs:
+            k = (tuple(r["px"]), r["centro"], tuple(r["sub"]))
+            grupos.setdefault(k, []).append((n, r))
+        mejor = max(grupos.values(), key=len)
+        if len(mejor) * 2 <= len(rs):
+            print("FALLO: %r sin mayoria (%d variantes en %d frames)"
+                  % (texto, len(grupos), len(rs)))
+            raise SystemExit(1)
+        if len(grupos) > 1:
+            fuera = [n for g in grupos.values() if g is not mejor
+                     for n, _ in g]
+            print("  %r: %d variantes; gana la mayoria %d/%d frames"
+                  " (fuera: %s)" % (texto, len(grupos), len(mejor),
+                                    len(rs), fuera))
+        n0, r = mejor[0]
+        llam[texto] = r
+        glifos.setdefault(texto, {"w": r["w"], "h": r["h"], "px": r["px"],
+                                  "dy": r["dy"], "nf": 1})
+        print("  %r mayoria f%d: base=%d x0=%d" % (texto, n0,
+                                                   r["base"], r["x0"]))
     print("=== Fase 6: generar hud_fuente.gd ===")
     generar_gd(glifos, med, subs[("t", 150)], centros, llam)
     print("glifos:", sorted(glifos.keys()))

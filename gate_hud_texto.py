@@ -10,6 +10,14 @@
 #     s57918 "40 / Adv" <- --captura=150  --marcador=3:4   (sin panfuerza)
 #     s70115 "Adv / 40" <- --captura=150  --marcador=4:3   (sin panfuerza)
 #     l01829 "FINAL SET" <- --captura=350 --llamada="FINAL SET" --sinpaneo
+#     buf_4848 "NET"     <- --captura=350 --llamada=NET --sinpaneo
+#     buf_5600 "OUT"     <- --captura=350 --llamada=OUT --sinpaneo
+#   Los dos ultimos (banda MEDIA de llamadas, filas 111..134) usan como
+#   native el framebuffer FL15 del demo (fl15_pantalla/png/buf_*.png),
+#   donde el LAYER de VRAM renderizado coincide IoU=1.000 (fase 5c de
+#   exporta_fuente_hud.py).  Solo se compara la tinta medida: texto
+#   blanco/sombra en la bbox 111..126 x 106..151 y su subrayada propia
+#   en 127..131 (el resto de escena difiere: camara del demo vs clon).
 # OJO: SIN --headless (con el renderer dummy se cuelga antes de guardar).
 # OJO2: --llamada lleva espacio; en PowerShell hay que entrecomillarlo
 #       entero o PowerShell lo parte y llega "FINAL".
@@ -31,6 +39,7 @@ import numpy as np
 from PIL import Image
 
 M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+FL15 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
 CAP = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 
 BLANCO = (231, 231, 231)
@@ -56,6 +65,11 @@ CASOS = [
     # llamada del arbitro (cosecha larga: 7 frames votados, compuesto
     # + subrayada propia medidos en la fase 5b del extractor).
     ("cap_l01829.png", "l", 1829, "FINAL SET"),
+    # llamadas de la banda MEDIA (fase 5c): el native es el framebuffer
+    # FL15 del demo; el texto esta medido del LAYER en VRAM y verificado
+    # IoU=1.000 contra este mismo framebuffer.
+    ("cap_llam_NET.png", "m", 4848, "NET"),
+    ("cap_llam_OUT.png", "m", 5600, "OUT"),
 ]
 
 # subrayada de la llamada FINAL SET medida (x0 del texto = 67): filas
@@ -63,8 +77,19 @@ CASOS = [
 SUB_L = [(191, 67, 188), (192, 66, 189), (193, 65, 190), (194, 64, 191),
          (195, 64, 191)]
 
+# subrayada de las llamadas medias NET/OUT (x0 del texto = 106, base
+# 111): filas 127..131, mismos 5 colores con escalonado +-2.
+SUB_M = [(127, 107, 148), (128, 106, 149), (129, 105, 150), (130, 104, 151),
+         (131, 104, 151)]
+# bbox del texto de la banda media (medida del LAYER: 106..151 x
+# 111..126, la sombra ya esta dentro)
+Caja_M = (111, 127, 106, 152)
+
 
 def cargar_native(pref, n):
+    if pref == "m":
+        # framebuffer FL15 del demo (256x224 ya)
+        return np.asarray(Image.open(FL15 / ("buf_%d.png" % n)).convert("RGB"))
     return np.asarray(Image.open(M7 / ("%s%05d.png" % (pref, n))).convert("RGB"))
 
 
@@ -80,6 +105,16 @@ def mascara_texto(nat, pref="t"):
     bbox medido del texto (filas 175..190, cols 67..188; la sombra
     baja a 190 y corre +1,+1) mas las celdas de su subrayada propia."""
     m = np.zeros(nat.shape[:2], bool)
+    if pref == "m":
+        # banda media: la bbox medida del texto (blanco/sombra) mas las
+        # 5 filas de su subrayada propia
+        y0, y1, x0, x1 = Caja_M
+        banda = nat[y0:y1, x0:x1]
+        m[y0:y1, x0:x1] = (np.all(banda == np.array(BLANCO), axis=-1)
+                           | np.all(banda == np.array(SOMBRA), axis=-1))
+        for fila, a, z in SUB_M:
+            m[fila, a:z + 1] = True
+        return m
     if pref == "l":
         banda = nat[175:191, 67:189]
         m[175:191, 67:189] = (np.all(banda == np.array(BLANCO), axis=-1)
@@ -123,12 +158,21 @@ def main():
             # jugadores) puede meter blancos: la tinta extra se mide
             # solo con la sombra, que la escena nunca produce
             extra = int((sombra_familia(clo) & ~m).sum())
+        elif pref == "m":
+            # igual que en "l" (sombra, no blanco), pero acotado a la
+            # vecindad de la llamada: la escena del demo y la del clon
+            # difieren en el resto de la pantalla
+            zona = np.zeros(nat.shape[:2], bool)
+            zona[111:132, 100:158] = True
+            extra = int((sombra_familia(clo) & zona & ~m).sum())
         else:
             m_clo = mascara_texto(clo, pref)
             extra = int((m_clo & ~m).sum())
         reg = np.zeros(nat.shape[:2], bool)
         if pref == "l":
             reg[172:198, :] = True
+        elif pref == "m":
+            reg[105:140, 96:164] = True
         else:
             reg[5:31, 0:101] = True
         ctx = 100.0 * int((np.all(clo == nat, axis=-1) & reg).sum()) / int(reg.sum())
