@@ -2729,3 +2729,102 @@ vuelca cada 3000 frames.
 RESULTADO DEL ENCARGO: en 30000 frames NO se ha encontrado ninguna
 animacion de objeto condicionada al choque de pelota.  "No se ha
 encontrado" con estos limites de cobertura, no "no existe".
+
+
+## 20. OFICIALES DEL DEMO (ESTADIO): PANEOS POR CABLE, VALIDACION AL 100% Y GAPS DE LA PISTA
+
+### 20.1 Pan de los buf del demo por el CABLE y el POSTE (regla exacta)
+
+La textura `banda_estadio.png` (256x16 = mundo 103..118) tiene el poste
+pardo en columnas 8..9 y el cable blanco de 10 a 245, y el clon la pinta en
+x = pan_x - 1.  Los bordes duros del cable dan pan sin ambiguedad:
+
+    poste visible         ->  pan_x = col_poste_izq - 7
+    cable recortado izq.  ->  pan_x = fin_del_cable - 244
+    cable recortado der.  ->  pan_x = ini_del_cable - 9
+
+dy se mide con las 14 filas de verde damero (0,156,41): dy = primera - 104.
+El verde NO aparece en la pista; el claro (90,132,115) si (es la trama de la
+superficie) y contamina si se usa.  Y NO sirve correlar el damero entero
+contra la textura: el checker es periodico, empareja damero con damero y
+pone minimos falsos en -130..-55 (verificados: eran basura).
+
+PANEOS MEDIDOS de fl15_pantalla (romtools/mide_dx_cable.py):
+
+    buf_7264  (-23,  0)   cable 0..221      -> -23   (poste fuera de pantalla)
+    buf_6128  (+20, +2)   cable ini 29, poste 27 -> +20 (los dos coinciden)
+    buf_4960  ( +5,  0)   cable 0..249      -> +5
+    buf_5296  (  ?, +40)  damero en filas 144..157 -> dy +40
+    buf_7392  cable interrumpido (0..149, 210..255) -> no medible por cable;
+              se asume la misma escena que 7264 si se necesita.
+    El resto (dx > 11): el cable queda recortado por ambos lados -> medir
+    con el poste u otro hito, no con el cable.
+
+### 20.2 Anclas CONFIRMADAS de los dos oficiales, y el clon al 100%
+
+* ARBITRO + SILLA (buf_7264, pan -23,0): ventana de pantalla
+  x228..251, y66..134 -> **mundo (251,68)**, sprite 15x53 (599 px opacos).
+  Repaquetado como `juez_estadio.png` (15x74, contenido en (0,21)).
+* JUEZ IZQUIERDO (buf_6128, pan +20,+2): pantalla x13..25, y96..123 ->
+  **mundo (-7,94)**, sprite 12x27 (239 px opacos).  Repaquetado como
+  `juez_izq_estadio.png` (90x207, contenido en (66,94)).
+
+VALIDACION EN EL CLON (`--pista=stadium --panfuerza=-23:0` y `20:2`,
+7 frames cada uno, `romtools/compara_juezes.py`):
+
+    arbitro    opaco 599/599 = 100,0%  EXACTO
+    juez_izq   opaco 239/239 = 100,0%  EXACTO
+
+Todos los pixeles opacos de los dos oficiales coinciden con el ROM al 100%.
+Los unicos px distintos de su caja son el FONDO (20.3, punto 1).
+
+OJO CON GODOT: un PNG nuevo sin `.import` no lo ve `ResourceLoader`
+(`exists()` = false y se cae a figura_der/figura_izq).  Tras crear assets
+nuevos: `Godot --headless --path <proyecto> --import`.
+
+### 20.3 GAPS DE LA PISTA DEL ESTADIO (siguiente frente del pixel a pixel)
+
+Comparacion a mismo pan (Temp/opencode/compara_7264.png y compara_6128.png):
+
+1. SUELO DE FUERA, marron checker (165,115,90)/(173,140,115): el ROM lo
+   tiene FUERA de las lineas de dobles a ambos lados; el clon pinta la
+   superficie a ancho completo (regla medida en t00400, la pista AZUL, que
+   si llega de x0 a x255).  El estadio necesita recortar la superficie al
+   trapecio de dobles y rellenar los laterales de marron.
+2. LINEA DE SIMPLES pintada: el estadio trae DOS verticales por lado
+   (mundo: dobles ~ (33, fila53) .. (10, fila198); simples ~ (60, fila73)
+   .. (47, fila198), medidas a pan conocido).  La noche/azul NO tiene
+   simples (orig400 fila170: solo 18-19 y 234-235).
+3. GEOMETRIA propia: la dobles del estadio se desvia de la proyeccion
+   clonada de la noche de forma lineal (+3,4 en fila53 -> -5,5 en fila198,
+   ~ -0,06/fila): el arte de la cancha no es el mismo trapezoid.  Antes de
+   tocar lineas, medir la proyeccion del estadio con romtools/linea_izq.py
+   (mide las runs blancas por fila en el buf y en un grab del clon).
+4. TRAMADO de la superficie: el estadio muestra una trama diagonal fuerte;
+   el clon usa el tramado medido en la azul.
+5. BANDA ALTA (mundo -42..-1): buf_5296 (dy +40) muestra una VALLA teal y
+   una FIGURA DE PIE (camisa blanca, pantal azul, x237..256, y0..27) sobre
+   marron: el estadio SI tiene arte encima de la grada, como la
+   banda_alta_noche.  Falta extraer `banda_alta_estadio.png`.  Y OJO: el
+   paneo del demo llega a dy +40, POR ENCIMA del +29 documentado en 17
+   (ese rango era de m7probe).
+6. OFICIALES del resto de pistas de exhibicion: solo existen
+   juez_estadio/juez_izq_estadio; cesped/tierra/etc. siguen cayendo a los
+   muñecos de la noche (figura_der/figura_izq, paleta y pose de otra
+   pista).  Extraerlos de los dumps de las nueve pistas.
+
+### 20.4 buf_4960: identidad CERRADA
+
+Las "4 figuras" son los 4 JUGADORES de un dobles del partido (mas la
+pelota), no scenery: frame completo visto.  Su franja y0..46 es la grada
+(`fondo_estadio.png` 256x46 = mismo moteado marron), sin valla ni
+espectadores.  Pano: (+5, 0) (damero filas 104..117, cable 0..249).
+
+### 20.5 Scripts nuevos de esta tanda
+
+    mide_dx_cable.py     pan por cable/poste (el fiable)
+    mide_pan_buf_band.py dy por damero (util); su dx por correlacion NO
+                         (checker periodico) -> no usar
+    segmentos_banda.py   segmentos de color por fila (post/cable)
+    linea_izq.py         runs blancos por fila buf vs grab -> deltas
+    compara_juezes.py    cotejo de la caja del oficial contra el recorte
