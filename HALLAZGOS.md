@@ -2868,7 +2868,43 @@ puertas).  Validacion (Temp/opencode/piso_0.png, grab del clon a pan (0,0)):
 
 Las diferencias que quedan son las FRANJAS de color-math (las bandas
 diagonales claras que el color-math genera y que la comp no captura: fila 60,
-el clon es liso lejos y la comp trae lejos+franjas) — gap documentado, no el
-damero.  Con esto el "suelo" del item 4 de 20.3 queda cubierto en su parte de
-damero; siguen abiertos el marron de fuera, la linea de simples pintada, la
-geometria propia y la trama diagonal.
+el clon es liso lejos y la comp trae lejos+franjas) — resueltas en 20.7.
+
+### 20.7 FRANJAS DE COLOR-MATH del suelo: horneadas de la comp y world-lock (cerrado)
+
+Lo que en 20.6 quedaba como "franjas" resulto ser un patron AMPLIO, no unas
+cuantas bandas: 9.539 px de teals claros (156,198,181)/(140,181,165)/
+(173,222,198)/(156,206,181) repartidos por casi toda la cancha (filas 52..205,
+con maximos de 137 px/fila en la zona cercana).  NO es un damero ni una formula
+regular: es la luz que el SNES genera MEZCLANDO el suelo Mode7 con BG2
+(color-math), y sale distinta en cada fila.  Reproducirla del ROM exige
+replicar el pipeline de color-math; en vez de eso se HORNEA de la comp.
+
+Implementado en `court_view.gd` (miembro `suelo_fr`, cargado como
+`assets/fondos/suelo_fr_<backdrop>.png` si existe, dibujado antes de
+`_laterales()`):
+
+    * `suelo_fr_estadio.png` es un RGBA 256x224 de la comp_k1 donde SOLO los
+      pixeles de franja llevan color (alpha 255) y el resto es transparente
+      (9.539 px).  Exportado por el agente desde comp_k1 cols de cancha.
+    * se dibuja tras el damero y antes de las lineas/red, en
+      `Vector2(pan.x, pan.y)`: el Mode7 solo panea, asi que el patron de luz
+      viaja con el MUNDO, igual que el damero.
+    * gated por existencia del asset: la noche no lo tiene (`suelo_fr ==
+      null`) y su suelo (damero procedural de dos tonos) sigue validando las
+      puertas intacto.
+
+Validacion a paneo 0 (grab `fr_0.png` contra `comp_k1.png`, filas 46..205
+cols 30..226): precision 98.1 %, recall 92.3 % (el recall que falta es
+oclusion de jugadores del grab, no de la franja).  Con damero + franjas el
+suelo del estadio queda practicamente indistinguible de la comp (visual en
+Temp/opencode/franja_vs_rom.png y dl2_cmp.png).
+
+Con esto quedan CERRADOS los items 4 (trama diagonal = franjas) y 7 (franjas
+de color-math) de 20.3, y se aclaro que el item 2 (linea de simples pintada)
+NO existe: la referencia (comp_k1) y la noche pintan solo dobles + el borde
+del plano; las "dos verticales por lado" del resumen eran dobles + borde del
+plano, no dobles + simples.  Siguen abiertos: la geometria propia del estadio
+(item 3, ~2 px de desvio en la linea de dobles cerca), la BANDA ALTA (item 5,
+world -42..-1, `banda_alta_estadio.png` sin extraer) y los oficiales del resto
+de pistas (item 6).
