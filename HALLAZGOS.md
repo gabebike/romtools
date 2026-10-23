@@ -2800,18 +2800,40 @@ Comparacion a mismo pan (Temp/opencode/compara_7264.png y compara_6128.png):
    ~ -0,06/fila): el arte de la cancha no es el mismo trapezoid.  Antes de
    tocar lineas, medir la proyeccion del estadio con romtools/linea_izq.py
    (mide las runs blancas por fila en el buf y en un grab del clon).
+   -> REFUTADO / NO-ISSUE (2026-10-22, ronda #3, verificado con
+      romtools/linea_izq.py reescrito como verificador honesto): la
+      estadio NO tiene geometria propia, comparte la proyeccion de la
+      noche.  f10258 (estadio, pan por cable -3, ambos laterales visibles):
+      err_sep = 0 en las filas 130..202 y centro = 126,5 de mundo, IDENTICO
+      a la noche (orig400, que tambien sigue la formula exacta).  Las
+      discrepancias anteriores eran artefactos de medicion, no del arte:
+      (a) los deltas +32 eran el clon pintando la linea lejana en blanco
+      puro (pasa el umbral 248) frente al ROM tenue; (b) buf_6128 estaba a
+      pan +19,+20 con la linea derecha fuera de pantalla, lo que fabricaba
+      un crecimiento falso.  NO se toco camera.gd: mover la proyeccion
+      compartida habria sido incorrecto y podria romper el render de las
+      7 pistas oficiales.
 4. TRAMADO de la superficie: el estadio muestra una trama diagonal fuerte;
    el clon usa el tramado medido en la azul.
 5. BANDA ALTA (mundo -42..-1): buf_5296 (dy +40) muestra una VALLA teal y
    una FIGURA DE PIE (camisa blanca, pantal azul, x237..256, y0..27) sobre
    marron: el estadio SI tiene arte encima de la grada, como la
-   banda_alta_noche.  Falta extraer `banda_alta_estadio.png`.  Y OJO: el
-   paneo del demo llega a dy +40, POR ENCIMA del +29 documentado en 17
-   (ese rango era de m7probe).
+   banda_alta_noche.  Y OJO: el paneo del demo llega a dy +40, POR ENCIMA
+   del +29 documentado en 17 (ese rango era de m7probe).
+   -> RESUELTO (2026-10-22, ronda #5): `assets/fondos/banda_alta_estadio.png`
+      (512x42, anclada a mundo -128, igual que la noche), extraida con
+      romtools/spc_band_alta.lua + cose_banda_alta.py (receta en 20.8).
+      Sin cambio de codigo: court_view.gd ya la cargaba condicionalmente
+      (ResourceLoader.exists) y la pinta en (pan.x-128, pan.y-42).
+      Commits: romtools a3ade78, godot 62c9064.
 6. OFICIALES del resto de pistas de exhibicion: solo existen
    juez_estadio/juez_izq_estadio; cesped/tierra/etc. siguen cayendo a los
    muñecos de la noche (figura_der/figura_izq, paleta y pose de otra
    pista).  Extraerlos de los dumps de las nueve pistas.
+   -> RESUELTO (2026-10-22, ronda #6): 18 sprites de oficiales (9 pistas,
+      juez_<backdrop>.png + juez_izq_<backdrop>.png) extraidos e
+      instalados en assets/sprites/.  Commits: romtools 6b7e45a,
+      godot 35ec654.  Ninguna pista cae ya a figura_der/figura_izq.
 
 ### 20.4 buf_4960: identidad CERRADA
 
@@ -2904,7 +2926,81 @@ Con esto quedan CERRADOS los items 4 (trama diagonal = franjas) y 7 (franjas
 de color-math) de 20.3, y se aclaro que el item 2 (linea de simples pintada)
 NO existe: la referencia (comp_k1) y la noche pintan solo dobles + el borde
 del plano; las "dos verticales por lado" del resumen eran dobles + borde del
-plano, no dobles + simples.  Siguen abiertos: la geometria propia del estadio
-(item 3, ~2 px de desvio en la linea de dobles cerca), la BANDA ALTA (item 5,
-world -42..-1, `banda_alta_estadio.png` sin extraer) y los oficiales del resto
-de pistas (item 6).
+plano, no dobles + simples.
+CERRADOS TAMBIEN (2026-10-22/23): item 3 (geometria propia -> REFUTADO, la
+estadio comparte la proyeccion de la noche, verificado en linea_izq.py),
+item 5 (BANDA ALTA -> extraida, `banda_alta_estadio.png`, ver 20.8) e
+item 6 (OFICIALES -> 18 sprites de las 9 pistas).  **La seccion 20.3 queda
+ENTERAMENTE cerrada**: ningun gap de la pista del estadio sigue abierto.
+
+### 20.8 BANDA ALTA DEL ESTADIO: captura densa del intro alto y costura por voto (#5, cerrado)
+
+`buf_5296` (dy +40) era UNICO y con dx desconocido: no daba para coser la
+banda (mundo -42..-1).  Hizo falta una campana de captura nueva, porque los
+20 frames del demo no cubrian la franja y los dumps puntuales no fijaban el
+pan.  Dos piezas, commiteadas (romtools a3ade78, godot 62c9064):
+
+1. **`romtools/spc_band_alta.lua`** (Mesen, se lanza con
+   `corre_oficiales.ps1`): navega a la estadio (Com vs Com, receta
+   `spc_oficiales`), y al EMPEZAR el partido captura DENSO el INTRO alto
+   —desde `F_PARTIDO`, no +1500 como `spc_oficiales`—, **todo frame con
+   dy >= +8** (la franja mundo -42..-1 solo asoma con la camara arriba),
+   guardando `ba_k1_f<frame>_dx<dx>_dy<dy>.png` con dx,dy por la ley
+   calibrada (no por el registro).  Salida:
+   `K:\Documents\Mesen2\LuaScriptData\spc_band_alta\` con **231 PNG** +
+   diario + resumen.  El vuelo real de la camara es dy +8..+51; los dy
+   ~126..+128 del resumen son TRANSITORIOS (rotacion mode7 del dip).
+
+2. **`romtools/cose_banda_alta.py`** (costura): vota por pixel en **5
+   bits** (`pack5`, no `c5` sobre array escalar), y para que no entre
+   rotacion ni HUD:
+   * **pre-filtro del dip** `DY_DIP = 55`: los frames con dy > 55 caen en
+     la rotacion mode7 (donde el scroll deja de ser paneo puro) y se
+     descartan antes de votar;
+   * **filtro de coherencia >= 60 %** igual al consenso de la fila: 64
+     coherentes / 27 descartados como rotacion;
+   * **mascara del HUD** en las filas altas (0..7, mundo -42..-35):
+     casi-blancos >= 210, porque el marcador se superpone ahi y la valla
+     es teal/gris (sin mascara, el texto del marcador se cosia como si
+     fuera valla);
+   * **empaqueta en lienzo 512x42 anclado a mundo -128** (el ancho real
+     del mapa BG, igual que la noche) y recorta al lienzo.
+
+Salida: **`assets/fondos/banda_alta_estadio.png`** (512x42; datos en mundo
+-68..390, columnas con dato 68..510).  Validada: valla teal coherente +
+3 figuras de pie, **0 casi-blancos** en filas altas tras la mascara, y
+render en ventana `--panfuerza=0:45` y `60:45` con la banda continua en
+el juego (el "blob" del borde izquierdo NO aparece en el render real).
+
+Sin cambio de codigo: `court_view.gd` ya cargaba la banda condicionalmente
+(`ResourceLoader.exists`, lineas ~457..466) y la pinta en
+`(pan.x-128, pan.y-42)` (lineas ~661..665), durante el arranque.
+
+### 20.9 PENDIENTE ABIERTO: "niebla estatica" + "paneo del intro se rompe" (reporte en vivo, diferido)
+
+Reporte del usuario (2026-10-23) viendo la demo en vivo `--pista=stadium`
+(CPU vs CPU, ventana 896x672): *"'esta bastante roto: la niebla esta
+estatica y el paneo al principio se rompe un poco'"*.  Diferido por el
+usuario ("luego vemos lo de la niebla"): queda registrado aqui para no
+perderlo.
+
+**Verificado (el CONTENIDO NO es el fallo):**
+* Captura alineada `--captura=48` (pan -118,-159) == `t01082` del ROM
+  (suelo azul mode7 + muros grises + seta inferior).  El intro ya se
+  valida al 100 % en los pasos 48/60/150/185 (`puerta_dip.py`).
+* Fondo del juego (`fondo_estadio`, marron con nubes) ~= `comp_k1`.
+
+**CAVEAT de medicion (importante):** `--grabar` **NO se alinea con los
+pasos de fisica** (guarda por `fotograma`, un contador de render), asi que
+los `f_XXXX.png` de una grabacion **no equivalen al paso XXXX**.  Un
+cotejo del intro debe usar `--captura=N` (paso N), como hace
+`puerta_dip.py`.  Los frames "raros" que se vean en una grabacion pueden
+ser solo desalineacion, no un fallo de render.
+
+**Hipotesis sin confirmar (pendiente de reproducir antes de tocar nada):**
+1. *pacing en tiempo real*: el juego **no bloquea `Engine.max_fps`**
+   (depende del vsync de la ventana); en un monitor de alta frecuencia el
+   barrido a 60 Hz puede verse entrecortado.
+2. *animacion del fondo*: si el publico/grada del ROM anima (brillo o
+   parpadeo) y el clon usa `fondo_estadio` como imagen fija, se percibe
+   como "niebla estatica".
