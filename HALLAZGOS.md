@@ -2976,7 +2976,7 @@ Sin cambio de codigo: `court_view.gd` ya cargaba la banda condicionalmente
 (`ResourceLoader.exists`, lineas ~457..466) y la pinta en
 `(pan.x-128, pan.y-42)` (lineas ~661..665), durante el arranque.
 
-### 20.9 NIEBLA CERRADA (2026-10-24) + paneo del intro (abierto)
+### 20.9 NIEBLA Y PANE DEL INTRO CERRADOS (2026-10-24)
 
 Reporte del usuario (2026-10-23) viendo la demo en vivo `--pista=stadium`
 (CPU vs CPU, ventana 896x672): *"'esta bastante roto: la niebla esta
@@ -2997,12 +2997,52 @@ cotejo del intro debe usar `--captura=N` (paso N), como hace
 `puerta_dip.py`.  Los frames "raros" que se vean en una grabacion pueden
 ser solo desalineacion, no un fallo de render.
 
-**Hipotesis sin confirmar (pendiente de reproducir antes de tocar nada):**
-1. *pacing en tiempo real*: el juego **no bloquea `Engine.max_fps`**
-   (depende del vsync de la ventana); en un monitor de alta frecuencia el
-   barrido a 60 Hz puede verse entrecortado.
-2. ~~*animacion del fondo*~~ — DESCARTADA y resuelta: era la niebla
-   estatica de arriba, ya medida e implementada (ver el cierre mas abajo).
+#### EL PANE DEL INTRO: RESUELTO — EL ORIGINAL NO JUEGA DURANTE EL BARRIDO
+
+Reporte del usuario (2026-10-24): *"en el paneo del principio el juego no
+empieza hasta que termina el paneo.  mira el video"*.  Mirado y medido, y
+tenia razon: era la causa real de que el paneo "se rompiera".
+
+* **En el ROM el partido esta PARADO durante el barrido.**  m7probe frames
+  1035..1219 (los mismos de `panos.csv` que dan la tabla del arranque): el
+  dip transcurre con los cuatro jugadores quietos en su sitio (`t01130` ..
+  `t01219`), el toss **no** se lanza hasta que la camara se asienta en el
+  CORTE del frame 1220 (la pelota aparece en la mano del servidor sobre
+  `t01240`, y el rally arranca sobre `t01300`).  En el video del attract
+  se ve lo mismo: el barrido `f890..f965` transcurre SIN JUEGO (pista con
+  los jugadores en espera y el marcador «0-0 GAMES 0-0») y el punto
+  arranca despues (`f1140`, «FINAL SET»).  Los `arranque_*.png` de
+  `salida/` (60 muestras = cada 3 frames del barrido de 185) muestran lo
+  mismo en el arranque desde negro.
+* **El clon ejecutaba `partido.update()` desde el paso 0**, o sea que el
+  rally ya iba en marcha mientras la camara barria la pista entera: se
+  veia un partido jugandose durante el paneo, que es el "rotura" que
+  reportaba el usuario.
+* **Fix (Main.gd, el bucle de pasos)**: mientras
+  `vista.cam.paneo_arranque_activo()` el paso **no** llama a
+  `partido.update(DT)` — el mundo espera parado en `ESPERA_SAQUE`
+  (servidor en la linea con la pelota, el resto en su sitio) — pero la
+  vista sigue a 60 Hz (camara, niebla y HUD).  Al soltarse no hay ningun
+  salto: es el estado viejo PASOS DEL BARRIDO mas tarde.
+* **Validacion del desplazamiento puro**: `--captura=486` (185 del barrido
+  + 1 del corte) del clon nuevo == la referencia `verify_stadium.png` que
+  antes salia con `--captura=300`, con **0 px de diferencia** en 602.112
+  px.  Con `--sinpaneo` no hay barrido ni retencion: ese camino no cambia.
+* **Nuancia abierta (medida, menor)**: en el ROM, tras el corte del 1220,
+  la camara se queda quieta «mientras prepara el saque» hasta el ~1269,
+  o sea ~50 frames hasta el toss; el clon espera 21 (`_serve_ready > 20`,
+  un valor elegido, no medido).  Subirlo a ~50 casaria el toss exacto del
+  intro, pero ese contador rige TODOS los saques (tambien los de entre
+  punto y punto, que no estan medidos): no se toca sin medir eso tambien.
+
+~~*pacing en tiempo real*~~ — hipotesis anterior (el juego no bloquea
+`Engine.max_fps`), ahora DESPLAZADA por la causa medida de arriba: lo que
+se veia "rotro" era el partido corriendo durante el barrido.  Si tras el
+fix siguiera viendose entrecortado en un monitor de alta frecuencia,
+reproducir entonces el pacing.
+
+~~*animacion del fondo*~~ — DESCARTADA y resuelta: era la niebla
+estatica de arriba, ya medida e implementada (ver el cierre mas abajo).
 
 #### NIEBLA: RESUELTA (mecanismo medido + implementado en Godot, 2026-10-24)
 
@@ -3038,8 +3078,11 @@ con `draw_texture`.  Gracia de 10 s en A al arrancar; `--sinaniebla` fija el
 estado A.  La CADENCIA (A 5 s, B 1,5 s, C 6 s) es ELEGIDA, no medida: fl15
 muestrea cada ~2.648 frames y el video mezcla paneo con estado de publico.
 
-**Validacion**: `--captura=300` (paso 300 = 5 s, dentro de la gracia) con la
-niebla activa == referencia `verify_stadium.png` con **0 px de diferencia**.
+**Validacion**: la referencia `verify_stadium.png` (con la niebla activa y
+dentro de la gracia de 10 s) reproduce con **0 px de diferencia**; tras el
+fix del pane del intro (retencion durante el barrido, ver arriba) esa
+referencia sale con `--captura=486` en vez del viejo `--captura=300` (486
+= 8,1 s, todavia dentro de la gracia).
 
 **Dos bisagras descubiertas durante la implementacion** (aplicables al resto
 del clon):
