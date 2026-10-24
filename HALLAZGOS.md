@@ -2976,7 +2976,7 @@ Sin cambio de codigo: `court_view.gd` ya cargaba la banda condicionalmente
 (`ResourceLoader.exists`, lineas ~457..466) y la pinta en
 `(pan.x-128, pan.y-42)` (lineas ~661..665), durante el arranque.
 
-### 20.9 PENDIENTE ABIERTO: "niebla estatica" + "paneo del intro se rompe" (reporte en vivo, diferido)
+### 20.9 NIEBLA CERRADA (2026-10-24) + paneo del intro (abierto)
 
 Reporte del usuario (2026-10-23) viendo la demo en vivo `--pista=stadium`
 (CPU vs CPU, ventana 896x672): *"'esta bastante roto: la niebla esta
@@ -3001,6 +3001,53 @@ ser solo desalineacion, no un fallo de render.
 1. *pacing en tiempo real*: el juego **no bloquea `Engine.max_fps`**
    (depende del vsync de la ventana); en un monitor de alta frecuencia el
    barrido a 60 Hz puede verse entrecortado.
-2. *animacion del fondo*: si el publico/grada del ROM anima (brillo o
-   parpadeo) y el clon usa `fondo_estadio` como imagen fija, se percibe
-   como "niebla estatica".
+2. ~~*animacion del fondo*~~ — DESCARTADA y resuelta: era la niebla
+   estatica de arriba, ya medida e implementada (ver el cierre mas abajo).
+
+#### NIEBLA: RESUELTA (mecanismo medido + implementado en Godot, 2026-10-24)
+
+Lo que el usuario veia como "niebla estatica" es el PUBLICO de la grada del
+estadio, que en el ROM alterna tres estados de brillo.  Medido en
+`fl15_pantalla` (demo de atraccion, frames ROM 256x224) sin nueva corrida:
+
+* **Tres estados**: A "brillo" (`buf_4840/4848/4888/4896`), B "dim"
+  (`buf_5056`) y C "niebla" (`buf_5456` y el resto), donde el publico
+  DESAPARECE y solo quedan los colores base.
+* **Es el MISMO publico en los tres estados**: set1 (brillo de A) contra set2
+  (dim de B) da **IoU = 1.000 (809/809 px)** al alinear el paneo entre frames
+  (desplazamiento relativo 108 px).  Un cotejo sin alinear daba IoU 0,02 y
+  hacia parecer que eran dos conjuntos distintos; era falso: la camara del
+  demo se movia entre frames.
+* **Los 4 colores del publico son el color base MAS un gris uniforme**, y los
+  tres estados son escalones de ese mismo gris (todo RGB555 del SNES):
+
+        (239,206,181) = base1+66  ->  (214,181,156) = base1+41  ->  base1
+        (222,189,165) = base1+49  ->  (198,165,140) = base1+25  ->  base1
+        (239,222,206) = base2+66  ->  (214,198,181) = base2+41  ->  base2
+        (222,206,189) = base2+49  ->  (198,181,165) = base2+25  ->  base2
+
+* **Reconstruido pixel a pixel**: aplicando esos mapeos sobre
+  `fondo_estadio.png` se reproduce `buf_5056` con **0 px de diferencia** en
+  todo el solape (6.808 px); A->C no tiene conflictos de color.
+
+Implementado en `court_view.gd` (`_niebla_construir`, `_niebla_estado`,
+`_dibujar_fondo_niebla`): hornea las variantes B y C recoloreando los 4
+colores, parte la banda en **8 bloques de 32 px** con fases fijas (el ROM va
+por bloques localizados: frame 3029 del video, solo x128..240) y los dibuja
+con `draw_texture`.  Gracia de 10 s en A al arrancar; `--sinaniebla` fija el
+estado A.  La CADENCIA (A 5 s, B 1,5 s, C 6 s) es ELEGIDA, no medida: fl15
+muestrea cada ~2.648 frames y el video mezcla paneo con estado de publico.
+
+**Validacion**: `--captura=300` (paso 300 = 5 s, dentro de la gracia) con la
+niebla activa == referencia `verify_stadium.png` con **0 px de diferencia**.
+
+**Dos bisagras descubiertas durante la implementacion** (aplicables al resto
+del clon):
+1. `draw_texture_rect_region` **no muestreaba 1:1** en esta configuracion:
+   cada trozo de 32 px parecia contener la textura ENTERA reducida (patron
+   aplanado con guiones dispersos y paleta intacta).  Solucion: trozos
+   horneados como texturas propias + `draw_texture`, el primitivo que ya
+   validaba la referencia.
+2. `OS.get_cmdline_user_args()` **NO incluye los argumentos sin el separador
+   `--`** (esos van en `OS.get_cmdline_args()`); Main.gd une las dos listas
+   por lo mismo.  Un flag leido solo desde user_args no se activa nunca.
