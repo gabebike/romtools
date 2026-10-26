@@ -1481,6 +1481,43 @@ Puertas tras la entrega: los 8 WAV **importados** (8 `.import` generados),
 `error_grada.py 0 223` → 0 y `cancha_100.py` → **100,000 % (54905/54905),
 0 px mal**.
 
+### 11.13 Los marcadores del PLAYER SELECT: el «1» y el «2» se superponen
+
+El PLAYER SELECT tiene **dos marcadores distintos** en la misma casilla de la
+lista (zona x[40,56], filas de 32 px):
+
+| etapa | qué dibuja el ROM | captura |
+|---|---|---|
+| A (elige 1P) | **barra «1»** naranja sólida, 64 px, x[46,50] y[78,94] | `spc_navega/006` |
+| B (elige 2P) | barra «1» **congelada** en la fila que eligió 1P + **bloque «2»** cian (208 px) en la fila del cursor, pintado **encima** | `spc_navega/007` = `spc_menus/004` (0 px entre ellas) |
+
+La prueba de que en etapa B la barra sigue debajo: en `navega007/menus004`
+quedan **16 px naranja exactamente dentro de la posición de la barra**
+(x[46,49], ventanas y[82,83] y y[88,89]) = la barra asomando por las dos
+ventanas del bloque. Cuando el cursor de 2P coincide con la fila de 1P,
+**el ROM mismo superpone el «1» y el «2»**.
+
+Y la etiqueta `1P` del diagrama también cambia: en el base (`spc_menus/003`)
+está **apagada** (negra) y el ROM la enciende de **naranja** al entrar
+(272 px, bbox (412,335,444,373)).
+
+**El bug que esto destapó**: el sprite del bloque «2» se extrajo como
+*diferencia contra el base*, así que los 16 px de la barra quedaron quemados
+dentro del sprite → el «2» arrastraba pedazos del «1» en **cualquier fila**,
+y además la barra congelada no existía. Corregido en `menus_assets.py`
+(se apartan los 16 px naranja) y en `menu.gd` (capas separadas + fila
+congelada `ps_fila_eleg`). Verificación: **recomposición completa 0 px**
+contra `navega006` (etapa A) y `menus004` (etapa B); `compara_menus` PLAYER
+usa ahora `navega006` y se añadió el par `PLAYERB` → zona del marcador
+**0/64 px** en las dos etapas.
+
+**Parpadeo sin modelar**: hay tres fases de etapa A — `003` sin barra y
+etiqueta apagada, `navega005` barra **punteada** (32 px, filas alternas) y
+etiqueta apagada, `navega006` barra sólida y etiqueta naranja — pero ningún
+ciclo simple explica las tres a la vez (003 y navega005 caen en la misma
+fase de cualquier periodo de 240 y no coinciden). El clon dibuja **siempre
+el estado sólido** (= `navega006`, una captura real del ROM).
+
 ## Pendiente
 
 - ~~**Audio**~~ **RESUELTO en lo esencial (ver 11.12):** 8 WAV en

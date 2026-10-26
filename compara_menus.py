@@ -27,7 +27,12 @@ PARES = [
     ("TITULO", os.path.join(R, "titul", "titulo.png"), False),
     ("MENU", os.path.join(R, "spc_navega", "001_f00779.png"), False),
     ("GAME", os.path.join(R, "spc_menus", "001_f01149.png"), True),
-    ("PLAYER", os.path.join(R, "spc_menus", "003_f01849.png"), True),
+    # PLAYER: el clon dibuja el estado ENCENDIDO (etiqueta 1P naranja +
+    # barra solida), que es lo que muestra navega006; menus003 es la fase
+    # apagada del parpadeo (base sin etiqueta)
+    ("PLAYER", os.path.join(R, "spc_navega", "006_f01399.png"), True),
+    # PLAYERB: etapa B tras el primer START = barra congelada + bloque 2
+    ("PLAYERB", os.path.join(R, "spc_menus", "004_f02199.png"), True),
     ("COURT", os.path.join(R, "spc_menus", "005_f02549.png"), True),
     ("SET", os.path.join(R, "spc_menus", "006_f02899.png"), True),
 ]

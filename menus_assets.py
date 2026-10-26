@@ -50,6 +50,9 @@ RUTAS = {
     "ss": os.path.join(ROM, "spc_menus", "006_f02899.png"),
     "psA": os.path.join(ROM, "spc_navega", "006_f01399.png"),
     "psB": os.path.join(ROM, "spc_navega", "007_f01549.png"),
+    # etapa B del menu (tras el primer START): etiqueta "1P" del diagrama
+    # pintada de naranja y bloque "2" superpuesto a la barra congelada
+    "ps4": os.path.join(ROM, "spc_menus", "004_f02199.png"),
 }
 
 
@@ -202,6 +205,17 @@ def medir():
                 int(ys.max()) + 1)
         print("  marcador %s bbox %s px %d" % (nom, bbox, int(m.sum())))
         M["ps"]["marc_" + nom] = bbox
+
+    # Etiqueta "1P" del diagrama: en el base (003) esta APAGADA (negra); el
+    # ROM la pinta de naranja al entrar en la seleccion (004/navega006).
+    # Es la capa que hace que el diagrama reaccione a la eleccion.
+    im4 = cargar("ps4")
+    m = np.any(im4 != base, axis=2)
+    m[:, :100] = False   # fuera la zona del marcador
+    ys, xs = np.nonzero(m)
+    lbb = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+    print("  etiqueta 1P naranja bbox %s px %d" % (lbb, int(m.sum())))
+    M["ps"]["etiqueta"] = lbb
     return M
 
 
@@ -243,39 +257,71 @@ def generar(M):
         if n == "ps":
             base = im5.copy()   # spc_menus/003 ya esta SIN marcador
             cv2.imwrite(os.path.join(SALIDA, nom + "_base.png"), base)
+
+            # Etiqueta "1P" del diagrama como capa aparte: el base (003) la
+            # trae APAGADA (negra) y el ROM la enciende de naranja al entrar
+            # en la seleccion (medido en 004/navega006).
+            im4 = cargar("ps4")
+            lbb = tuple(info["etiqueta"])
+            setiq = sprite_sobre(im4, base, lbb)
+            cv2.imwrite(os.path.join(SALIDA, "playerselect_1p.png"), setiq)
+
             sprite = {}
             for est in ("A", "B"):
                 bbox = tuple(info["marc_" + est])
                 imx = cargar("psA" if est == "A" else "psB")
                 s = sprite_sobre(imx, base, bbox)
+                if est == "B":
+                    # EL SOLAPAMIENTO DEL ROM: en etapa B la barra "1" de 1P
+                    # queda CONGELADA debajo del bloque "2", y de ella asoman
+                    # 16 px naranja por las ventanas del bloque (medido en
+                    # navega007/menus004). Esos px los pinta la BARRA, no el
+                    # bloque: si se queman en el sprite del "2", el bloque
+                    # arrastra pedazos del "1" en cualquier fila donde se
+                    # dibuje. Se apartan aqui y la barra se dibuja aparte.
+                    barra = np.all(s[:, :, :3]
+                                   == np.array([0, 99, 255], np.uint8),
+                                   axis=2)
+                    print("  bloque B: %d px naranja de la barra apartados"
+                          % int(barra.sum()))
+                    s[:, :, 3][barra] = 0
                 cv2.imwrite(os.path.join(SALIDA, "cursor_ps_%s.png" % est), s)
                 sprite[est] = bbox
-            # verificacion: base + A == navega006 SOLO en la zona del
-            # marcador (las capturas difieren ademas en el diagrama:
-            # parpadeo de la etiqueta "1P", estado distinto de la pantalla)
-            r = base.copy()
-            bb = sprite["A"]
-            s = cv2.imread(os.path.join(SALIDA, "cursor_ps_A.png"),
-                           cv2.IMREAD_UNCHANGED)
-            reg = r[bb[1]:bb[3], bb[0]:bb[2]]
-            m = s[:, :, 3] > 0
-            reg[m] = s[:, :, :3][m]
-            r[bb[1]:bb[3], bb[0]:bb[2]] = reg
-            imA = cargar("psA")
-            zx0 = min(bb[0], info["marc_B"][0])
-            zx1 = max(bb[2], info["marc_B"][2])
-            d = int(np.sum(np.any(r[bb[1]:bb[3], zx0:zx1]
-                                  != imA[bb[1]:bb[3], zx0:zx1], axis=2)))
-            dfull = int(np.sum(np.any(r != imA, axis=2)))
-            verif.append((nom + " estadoA (zona marcador)", d))
-            print("  %s: resto de diferencias vs navega006 (diagrama): %d px"
-                  % (nom, dfull))
+
+            # Verificacion de recomposicion completa (0 px = perfecto):
+            #   etapa A: base + etiqueta + barra      == navega006
+            #   etapa B: base + etiqueta + barra + 2  == menus004
+            def componer():
+                rr = base.copy()
+                for ruta, bb in ((nom + "_1p.png", lbb),
+                                 ("cursor_ps_A.png", tuple(sprite["A"]))):
+                    sp = cv2.imread(os.path.join(SALIDA, ruta),
+                                    cv2.IMREAD_UNCHANGED)
+                    mm = sp[:, :, 3] > 0
+                    reg = rr[bb[1]:bb[3], bb[0]:bb[2]]
+                    reg[mm] = sp[:, :, :3][mm]
+                    rr[bb[1]:bb[3], bb[0]:bb[2]] = reg
+                return rr
+
+            rA = componer()
+            dA = int(np.sum(np.any(rA != cargar("psA"), axis=2)))
+            bb = tuple(sprite["B"])
+            reg = rA[bb[1]:bb[3], bb[0]:bb[2]]
+            sB = cv2.imread(os.path.join(SALIDA, "cursor_ps_B.png"),
+                            cv2.IMREAD_UNCHANGED)
+            mm = sB[:, :, 3] > 0
+            reg[mm] = sB[:, :, :3][mm]
+            rA[bb[1]:bb[3], bb[0]:bb[2]] = reg
+            dB = int(np.sum(np.any(rA != im4, axis=2)))
+            verif.append((nom + " etapaA recomposicion", dA))
+            verif.append((nom + " etapaB recomposicion", dB))
             med[nom] = {"fondo": info["fondo"],
                         "filas": [list(f) for f in bandas],
                         "cols": [int(c) for c in info["cols"]],
                         "cursor_A": list(sprite["A"]),
                         "cursor_B": list(sprite["B"]),
-                        "verify": d}
+                        "etiqueta_1p": list(lbb),
+                        "verify": dA}
             continue
 
         # gs/cs/ss: raqueta
