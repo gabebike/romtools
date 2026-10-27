@@ -1,39 +1,56 @@
-# tabla_arranque.py - Genera la tabla (dx, dy) del paneo del ARRANQUE para
-# camera.gd, leida de salida/panos.csv (panos medidos POR IMAGEN en m7probe).
+# tabla_arranque.py - Genera la tabla (dx, dy) del paneo del ARRANQUE (intro)
+# para camera.gd, leida de salida/panos.csv (panos medidos POR IMAGEN en
+# m7probe).
+#
+# LA TABLA ES EL TRAMO 76..209 (ronda 2026-10-27, §20.9)
+# ======================================================
+# El usuario pidio que el intro EMPIECE ARRIBA: vista alta con los linieres
+# sentados en el muro del fondo y la grada, y de ahi baje a la pista.  En el
+# video del attract (youtu.be/1tFyUst5Hrc, f870..910) se ve exactamente eso:
+# el intro arranca en una vista alta de la pista y baja hasta el suelo.
+#
+# Ese movimiento tambien esta medido en m7probe: panos.csv frames 52..140
+# suben de (1,0) a (-61,+42) -el pico, frame 76, con los dos linieres y el
+# juez en pantalla (t00076)- y vuelven a (-18,0) en el 140.  La tabla
+# cableada en camera.gd es el tramo CONTIGUO 76..209, sin inventar nada:
+#
+#     76..139   bajada de la vista alta a la pista (dy 42 -> 0)
+#     140..209  deslizamiento lateral dx -18 -> +1 hasta el reposo (1,0)
+#
+# ANTES la tabla era el barrido 1035..1219 (reposo (1,-2) -> suelo
+# (-127,-159) -> recuperacion -> corte a (1,0)).  Ese barrido es real -esta
+# cotejado al 100 % en los pasos 48/60/150/185 de puerta_dip.py- pero NO es
+# la entrada: empieza a ras de pista y BAJA al relleno del suelo.  Es el
+# barrido de match-start del ROM (los cuatro jugadores quietos, el toss
+# despues del corte del 1220, §20.9).  Se sigue midiendo aqui con --saque,
+# pero no se cablea: el original lo hace con un plano cercano de la pista
+# (t01100) que el clon no sabe dibujar, y reproducirlo como paneo del mundo
+# enseñaba el relleno gris de abajo.
 #
 # POR QUE VIENE DE LA IMAGEN Y NO DEL REGISTRO (§17)
 # ===================================================
-# El paneo fuerte no es fuente unica: hay tres mediciones del "barrido" y no
-# coinciden en la rampa:
+# El registro mode7 (pan_y = 128 - vscroll) y la imagen discrepan en la
+# rampa, y hay VARIAS animaciones de camara segun el contexto (cada corrida
+# del demo capta una distinta).  El criterio del proyecto es que cuando
+# registro e imagen discrepan MANDA LA IMAGEN, y la imagen es ademas la unica
+# fuente que tiene FRAMES para el cotejo pixel a pixel.
 #
-#   * tabla vieja de camera.gd (vscroll de arranque.txt, el fichero ORIGINAL,
-#     ya sobrescrito): ~51 frames, saltos de 3 y 4, pan_y 0 -> -159.
-#   * arranque.txt REGENERADO: dip 1175..1232 (58 frames) de pan +126 (banda)
-#     a -159 (muro) con hscroll 255 CONSTANTE, y otro dip 2144..2210 (67 f)
-#     de pan 0 a -159 con hscroll 128 -> 68 (dx +60, el espejo).
-#   * m7probe por IMAGEN (panos.csv): dip 1036..1081 (46 frames), recuperacion
-#     lenta hasta 1219 y CORTE a (1,0) en 1220.
-#
-# El juego tiene VARIAS animaciones de camara segun el contexto, y cada
-# corrida del demo capta una distinta.  Lo que TODAS comparten y por tanto
-# esta confirmado: los suelos dx = -127 (hscroll 255 = +127 en mode7) y
-# dy = -159 (vscroll 287).  Y §17 ya fijo el criterio del proyecto: cuando
-# registro e imagen discrepan, LA IMAGEN MANDA.  Ademas es la unica fuente
-# que tiene FRAMES que sirven para el cotejo pixel a pixel.
-#
-# Asi que la tabla del clon son las parejas (dx, dy) MISMO-FRAME de
-# panos.csv, frames 1035..1219: reposo (1,-2), bajada al muro (-127,-159),
-# recuperacion lenta y corte.  El corte (salto a (0,0)) lo aplica camera.gd
-# al terminar la tabla, igual que lo hace el ROM en el frame 1220.
+# Uso:
+#   python tabla_arranque.py            -> _PANEO_ARRANQUE_* (intro, 76..209)
+#   python tabla_arranque.py --saque    -> _PANEO_SAQUE_* (1035..1219)
 from __future__ import annotations
 
 import csv
 import io
+import sys
 from pathlib import Path
 
 PANOS = Path(__file__).resolve().parent / "salida" / "panos.csv"
 
-F0, F1 = 1035, 1219        # reposo inicial .. ultimo frame antes del corte
+SAQUE = "--saque" in sys.argv[1:]
+F0, F1 = (1035, 1219) if SAQUE else (76, 209)
+NOMBRE_X = "_PANEO_SAQUE_X" if SAQUE else "_PANEO_ARRANQUE_X"
+NOMBRE_Y = "_PANEO_SAQUE_Y" if SAQUE else "_PANEO_ARRANQUE_Y"
 
 
 def main() -> None:
@@ -47,12 +64,13 @@ def main() -> None:
 
     pares = [filas[f] for f in range(F0, F1 + 1)]
     print("frames %d..%d = %d pasos" % (F0, F1, len(pares)))
-    print("  arranca en (%d, %d) y frena en (%d, %d)" % (
+    print("  arranca en (%d, %d) y termina en (%d, %d)" % (
         pares[0][0], pares[0][1], pares[-1][0], pares[-1][1]))
-    print("  suelos: dx min %d, dy min %d" % (
-        min(p[0] for p in pares), min(p[1] for p in pares)))
+    print("  dx min %d, dx max %d, dy min %d, dy max %d" % (
+        min(p[0] for p in pares), max(p[0] for p in pares),
+        min(p[1] for p in pares), max(p[1] for p in pares)))
     print()
-    print("  const _PANEO_ARRANQUE_X := [")
+    print("  const %s := [" % NOMBRE_X)
     linea = "   "
     for dx, _ in pares:
         linea += " %d," % dx
@@ -63,7 +81,7 @@ def main() -> None:
         print(linea)
     print("  ]")
     print()
-    print("  const _PANEO_ARRANQUE_Y := [")
+    print("  const %s := [" % NOMBRE_Y)
     linea = "   "
     for _, dy in pares:
         linea += " %d," % dy

@@ -3024,7 +3024,10 @@ perderlo.
 **Verificado (el CONTENIDO NO es el fallo):**
 * Captura alineada `--captura=48` (pan -118,-159) == `t01082` del ROM
   (suelo azul mode7 + muros grises + seta inferior).  El intro ya se
-  valida al 100 % en los pasos 48/60/150/185 (`puerta_dip.py`).
+  valida al 100 % en los pasos 48/60/150/185 (`puerta_dip.py`; tabla vieja:
+  desde el 2026-10-27 la tabla es 76..209 y la puerta usa los pasos
+  10/30/60/120 + el paneo forzado del 48, ver «LA TABLA DEL INTRO AHORA
+  EMPIEZA ARRIBA»).
 * Fondo del juego (`fondo_estadio`, marron con nubes) ~= `comp_k1`.
 
 **CAVEAT de medicion (importante):** `--grabar` **NO se alinea con los
@@ -3071,6 +3074,43 @@ tenia razon: era la causa real de que el paneo "se rompiera".
   un valor elegido, no medido).  Subirlo a ~50 casaria el toss exacto del
   intro, pero ese contador rige TODOS los saques (tambien los de entre
   punto y punto, que no estan medidos): no se toca sin medir eso tambien.
+
+#### LA TABLA DEL INTRO AHORA EMPIEZA ARRIBA (2026-10-27)
+
+Reporte del usuario: *"el paneo de la intro debe empezar arriba"*.
+La tabla anterior (1035..1219) es un barrido REAL y esta cotejada al
+100 %, pero es el de match-start: empieza a ras de pista `(1,-2)` y BAJA
+al relleno del suelo `(-127,-159)`, o sea lo contrario de empezar arriba.
+En el video del attract (`youtu.be/1tFyUst5Hrc`, f870..910) el intro
+arranca en una vista ALTA de la pista (los linieres en el muro, la grada)
+y baja hasta el suelo.  Ese movimiento tambien esta medido en m7probe:
+
+* panos.csv frames 52..140 suben de `(1,0)` a `(-61,+42)` -el pico, frame
+  76, con los dos linieres y el juez en pantalla (`t00076`)- y vuelven a
+  `(-18,0)` en el 140.
+* El video arranca mas alto aun (f825 ~ +126, con la estructura del techo).
+  La banda horneada (`banda_alta_<pista>.png`, de `spc_band_alta`) solo
+  cubre el mundo -42..-1, o sea dy hasta +42: +42 es el pico CON ARTE.
+  Reproducir el techo pediria una captura nueva de la banda por encima
+  de -42 (fuera de esta ronda).
+* La tabla cableada en `camera.gd` es el tramo CONTIGUO 76..209 de
+  panos.csv, sin inventar nada: 76..139 baja la vista alta a la pista
+  (dy 42 -> 0) y 140..209 desliza el lateral dx -18 -> +1 hasta el reposo
+  `(1,0)` del 209.  134 pasos = 2,23 s.
+* El barrido de match-start (1035..1219) sigue medido y lo sigue
+  generando `tabla_arranque.py --saque`, pero NO se cablea: el original lo
+  hace con un plano cercano de la pista (`t01100`) que el clon no dibuja,
+  y reproducirlo como paneo del mundo enseñaba el relleno gris de abajo.
+
+`puerta_dip.py` se recalibro contra los frames nuevos: pasos 10/30/60/120
+contra `t00085/t00105/t00135/t00195` en ventanas de fondo sin publico
+(la niebla del publico tiene su propia cadencia), 100,0 % con el pico de
++-2; el paso 134 acaba en `(1,0)`; y el arte profundo se conserva forzando
+`--panfuerza=-118:-159` en el paso 48 contra `t01082` (100,0 %, ventana del
+muro 145..223).  La historica del frame 400 sigue en 97,8 %.  La retencion
+del mundo pasa de 185 a 134 pasos: el equivalente de `verify_stadium`
+(paso 300 del clon viejo) sale ahora con `--captura=434`.
+
 
 ~~*pacing en tiempo real*~~ — hipotesis anterior (el juego no bloquea
 `Engine.max_fps`), ahora DESPLAZADA por la causa medida de arriba: lo que
