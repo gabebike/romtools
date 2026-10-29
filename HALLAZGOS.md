@@ -3215,3 +3215,139 @@ del clon):
 2. `OS.get_cmdline_user_args()` **NO incluye los argumentos sin el separador
    `--`** (esos van en `OS.get_cmdline_args()`); Main.gd une las dos listas
    por lo mismo.  Un flag leido solo desde user_args no se activa nunca.
+
+---
+
+## 21. EL MOTOR DE SPRITES ABIERTO: LISTA DE OBJETOS, BALON Y SOMBRA
+
+Todo lo de esta seccion sale de `fisica2` (400 frames, 2600..2999: WRAM de
+128 KB + OAM + PNG por frame) con herramientas NUEVAS y verificadas:
+
+    matriz_camara.py        que bytes de $0500-$06FF se mueven y cuando
+    compara_oam_objetos.py  lista de objetos contra la OAM del mismo frame
+    volcado_obj.py          volcado de $0590-$05BF junto al balon detectado
+    busca_obj_balon.py      busca (x,y) del balon en toda la WRAM
+    correlaciona_altura.py  correlacion de las 65536 palabras con la altura
+    rebotes_objetos.py      botes y vuelos medidos por frame
+    fisica_objetos.py       gravedad por arco desde la lista de objetos
+    vram_cambia.py          que parte de la VRAM cambia entre frames
+    exporta_sprites.py      tiles reales a PNG (extraidos/, paleta real)
+
+### 21.1 La lista de objetos del motor esta en $0540-$065F (NO es una camara)
+
+El bloque `$0500-$06FF` que se habia tomado por "matriz de proyeccion
+software" es en realidad **la lista de trabajo del motor de sprites**:
+entradas de **4 bytes `(x, y, tile, attr)`**, y una entrada oculta se marca
+`(0, 224)`.  Se comprobo contra la OAM del mismo frame:
+
+    F2750  lista $0554 = ( 74, 209, 134, 40)   OAM[21] = ( 76, 208, 134, 0x28)
+           lista $0558 = ( 82, 209, 135, 40)   OAM[22] = ( 84, 208, 135, 0x28)
+           lista $05A0 = ( 50, 162, 130, 40)   OAM[40] = ( 50, 156, 130, 0x28)
+           lista $05A4 = ( 50, 173, 131, 40)   OAM[41] = ( 50, 169, 131, 0x28)
+           lista $05E0 = (252, 105, 238, 42)   OAM[56] = (252, 105, 238, 0x2A)
+
+Los bytes de `$0500-$053F` y `$0540-$055F` NO cambian (matriz/parametros
+constantes del partido); lo que cambia es la lista desde `$0540`.
+
+**ATRIBUCION DEL BALON**: `$05A0` es el balon (`tile 130`) y `$05A4` su
+sombra (`tile 131`), siempre con la MISMA x.  Verificado en 400 frames: las
+dos entradas aparecen y desaparecen juntas, y la x coincide siempre.
+
+### 21.2 CORRECCION: la pelota SI esta en la OAM de fin de frame
+
+La conclusion anterior ("el balon se escribe a mitad de frame y no queda en
+la OAM") es **falsa**.  En el volcado de fin de frame la pelota esta:
+
+    OAM[40] x=50 y=156 tile=130 attr=0x28   <- balon
+    OAM[41] x=50 y=169 tile=131 attr=0x28   <- sombra
+
+Las x coinciden exactamente con la imagen (el balon se ve en x 49..52 en
+F2750).  La y de la OAM **no** es la y dibujada: el motor de sprites aplica
+despues el desplazamiento de altura (la entrada de la lista y la OAM se
+separan 4..16 px segun la altura del balon).  O sea: el sprite se dibuja con
+una y que no es ni la de la lista ni la de la OAM.  Por eso "buscar la y del
+balon en la OAM" fallaba: hay que buscar la x y usar la lista de objetos.
+
+### 21.3 Balon y sombra, extraidos de VRAM+CGRAM (`extraidos/`)
+
+Decodificando los tiles 4bpp de la VRAM y cruzando con la CGRAM:
+
+    balon   tile VRAM $0482  == tile OAM 130  paleta 8  indice 14
+            color real (189,173,0)  rombo 4x4: filas 2,4,4,2 = 12 px
+    sombra  tile VRAM $0483  == tile OAM 131  paleta 8  negro, mancha 5x3
+
+`extraidos/balon.png` y `extraidos/sombra.png` son esos tiles con su color
+exacto y transparencia.  `extraidos/hoja_obj_pal8.png` es una hoja de
+contactos de los 512 tiles de `$0400-$05FF` con la paleta 8: ahi se ven los
+jugadores completos, el balon grande de 16x16 (2 tiles), la silla del juez y
+los tiles de texto del HUD.  Sirve para seguir extrayendo arte sin volver al
+emulador.
+
+### 21.4 La CANCHA SE REDIBUJA EN LA TILEMAP CADA FRAME (no hay scroll de BG)
+
+`vram_cambia.py` sobre los frames 2746..2754: la VRAM cambia **en
+`$8000-$82FF`** en todos los frames (114, 114, 114, 397, 611, 611, 611, 569
+bytes distintos), y **cero** cambios en la region `$3000-$3FFF`.  La region
+que cambia es la tilemap que se ve como la pista.  Conclusion:
+
+  * la camara del partido NO usa scroll de BG: la proyeccion se **hornea**
+    escribiendo tiles en la tilemap cada frame;
+  * por eso el paneo del estadio (seccion 17) y esta camara son mecanismos
+    distintos: uno mueve `$210D/$210E`, el otro reescribe la tilemap;
+  * medir la camara del partido exige leer la tilemap (o la imagen), no el
+    scroll.
+
+### 21.5 El balon, frame a frame y sin oclusion (lista de objetos)
+
+La ventaja de la lista de objetos es que da el balon en los **400 frames**
+(la deteccion por el pixel amarillo solo en 319: falla cuando la pelota pasa
+por encima de un jugador o del juez).  Altura proyectada `dy = y_sombra -
+y_balon`:
+
+    dy: min 0  max 53  mediana 21 px   (315 frames con balon visible)
+
+Botes y vuelos medidos (dy = 0 es contacto con el suelo):
+
+    from    to     dur   y_ini y_fin  dy_max   dx/f    dy_sombra/f
+    F2685  F2708    23     201    76      53   -2.78      -5.43
+    F2708  F2756    48      76   185      28   -0.62      +2.27
+    F2756  F2855    99     185   145      33   +1.08      -0.40
+    F2855  F2899    44     145    65      29   -1.00      -1.82
+    F2899  F2938    39      65   139      22   +0.95      +1.90
+    F2938  F2991    53     139    67      34   +0.64      -1.36
+
+Lectura honesta:
+
+  * el primer vuelo (F2685..F2708) es el unico **sin recortes**: el balon cae
+    de dy=53 a 0 y la pendiente pasa de -1 a -4 px/frame, o sea que hay
+    aceleracion vertical real (no un triangulo).  Los demas arcos se
+    saturan en dy~28-34 px porque la sombra se dibuja **clampeada** dentro
+    de la pista; por eso el ajuste parabolico de esos arcos da una gravedad
+    falsamente baja (`fisica_objetos.py`, 0.05-0.19 px/f2) y no sirve.
+  * la x de la lista avanza ~1-2 px/frame (balon lento en pantalla) y la
+    sombra hasta 5.4 px/frame: es el movimiento en profundidad.
+  * el balon se actualiza en **pares de frames** (posiciones identicas cada
+    dos frames) tambien en la lista de objetos: confirma el hallazgo de §6.
+
+### 21.6 El estado 3D del balon NO aparece en la WRAM (lo que se probo)
+
+Se probaron, y fallaron, estas vias:
+
+  1. correlacion de las 65536 palabras con la altura medida (319 frames):
+     maximo |r| = 0.76 y en direcciones sin sentido fisico ($1432, $0280).
+     `correlaciona_altura.py`.
+  2. pares (x,y) del balon en toda la WRAM, con 39 frames muestreados:
+     1 solo acierto ($05A0, que es la propia lista de objetos).
+     `busca_obj_balon.py`.
+  3. correlacion con la segunda diferencia (gravedad): maximo |r| = 0.08.
+  4. el hueco `$0560-$059F` y `$05A8-$05DF`: son entradas OCULTAS `(0,224)`,
+     no guardan estado.
+  5. `$0110/$0112` ("X/Y del balon" de §6) y `$1D90-$1D9E`: constantes
+     durante todo el partido (0, 6144, 32569).  Son de staging, no del vuelo.
+
+Conclusion: el estado 3D de la pelota **no se guarda en $7E:0000-$7E:FFFF**
+en un formato que se pueda encontrar por correlacion.  Dado que el balon se
+actualiza en pares de frames y la lista de objetos solo tiene (x,y) de
+pantalla, lo mas probable es que la posicion se recalcule desde el estado del
+intercambio (golpe) y las constantes de §6, no que viva en una variable.  La
+alternativa que queda es desensamblar la rutina desde `$02F72C`.
