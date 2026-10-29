@@ -3351,3 +3351,37 @@ actualiza en pares de frames y la lista de objetos solo tiene (x,y) de
 pantalla, lo mas probable es que la posicion se recalcule desde el estado del
 intercambio (golpe) y las constantes de §6, no que viva en una variable.  La
 alternativa que queda es desensamblar la rutina desde `$02F72C`.
+### 21.7 Movimiento de los jugadores medido en la OAM (con su limite)
+
+`movimiento_jugadores.py` agrupa las entradas de la OAM por proximidad y se
+queda con los dos grupos con mas sprites (jugadores; el balon y su sombra son
+dos sueltos).  En 400/400 frames los dos jugadores se separan sin ambiguedad:
+
+    jugador cercano: pie en y = 215  (x = 142.8 al saque)
+    jugador lejano : pie en y = 113  (x = 251.2 al saque)
+
+Velocidad lateral del jugador cercano (|dx| por frame, 399 pares):
+
+    mediana 0.00   p90 3.00   max 8.63 px/frame
+    histograma: 0 px/f 256 | 0.5-1 22 | 1-1.5 10 | 1.5-2 9 | 2-2.5 47
+                2.5-3 5 | 3-4 32 | 4-6 15 | >6 3
+    profundidad (|dy del pie|): mediana 0.00  p95 1.00  max 4.00 px/frame
+
+**LIMITE HONESTO**: el jugador se dibuja como grupo de sprites y la
+composicion del grupo CAMBIA con la animacion, asi que el centroide salta 2-3
+px al cambiar de pose.  Por eso el histograma tiene un pico artificial en
+~2.2 px/f y el maximo de 8.63 px/f es, casi seguro, un cambio de grupo y no un
+desplazamiento.  Lo que SI es firme: el jugador esta QUIETO en 256 de 399
+frames (64 %) y cuando se mueve lo hace en rafagas de 2-4 px/frame.  Para
+sacar la velocidad real hay que seguir un sprite ancla (el pie), no el
+centroide.
+
+### 21.8 Bisagra operativa: borrar un asset tambien exige reimportar
+
+`puerta_dip.py` empezo a fallar con `el paso 30 salio con paso_arranque=31`
+tras crear y borrar `assets/extraidos/` en el proyecto Godot (los PNG
+extraidos se movieron a `romtools/extraidos/`).  El proyecto estaba limpio en
+git, o sea que el fallo venia del **cache `.godot`**, no del codigo.
+`godot --headless --import --path <proyecto>` y la puerta vuelve a
+**TODO CORRECTO**.  Regla: cualquier alta O BAJA de PNG en `assets/` invalida
+el arranque; reimportar siempre antes de medir.
