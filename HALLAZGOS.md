@@ -2148,6 +2148,50 @@ da 96.5%, que es el marcador del frame 400 (~800 px de HUD, error puro
 documentado en Main.gd): no es una regresion, y esta probado con stash
 del cambio (55320 px sin la tira, 55321 con ella).
 
+### G) LA COLA INVENTADA DE LAS TIRAS (barrido del arranque, 2026-10-28)
+
+Con la tabla del intro vieja (que bajaba a paneo -159) se veia en el
+borde inferior del estadio un **codigo de barras** verde de ~32 filas.
+Medido: esas filas no son arte.
+
+- `muro_estadio.png` tenia 177 filas, pero la ultima captura del estadio
+  que llega hondo es k7 (v=256), que cubre hasta el mundo 351.  Las
+  filas 352..382 (31) eran UNA SOLA fila repetida: la 351, que es hierba
+  con estructura vertical, asi que repetirla se ve como barras.
+  Comprobado: en la imagen, las filas 146..176 son identicas entre si.
+- Las filas 334..351 SI son del ROM: copian k7 al pixel (256/256 exactos
+  en las filas 128, 130, 136 y 144 de la tira = 206, 208, 214 y 222 de
+  k7).  Lo unico inventado era la cola.
+- playa (59 filas), tierra (29) y templo (3) tenian el mismo defecto.
+- La franja MARRON del estadio NO es basura: a paneo (0,-109) el clon
+  reproduce k86 en las filas 110..223 con 256/256 px exactos (una sola
+  fila, la 190, difiere en 3 px por un sprite).  El damero fino es el
+  arte del ROM.
+
+FIX: `exporta_muros.py` ya no rellena la cola: escribe solo hasta la
+ultima fila con datos y el resto queda al relleno plano declarado de la
+pista (una aproximacion honesta, y esa zona no se ve en el juego normal:
+el paneo de partido no pasa de ~-20).  Tiras resultantes:
+
+    estadio  256x146 (antes 177)   cola recortada 31
+    playa    256x118 (antes 177)   cola recortada 59
+    tierra   256x148 (antes 177)   cola recortada 29
+    templo   256x174 (antes 177)   cola recortada 3
+    las demas, sin cambios (0 px distintos)
+
+OJO al regenerar: el PNG del estadio que hay en assets NO es la salida
+cruda del script.  La salida cruda lleva horneado el juez/la figura de
+k7 en las filas 0..48 (columnas ~107-150; solo 3 capturas y una es la
+referencia, asi que no hay voto que lo tumbe).  El asset conserva la
+limpieza manual del commit 9dc3405 del repo godot; si se regenera, hay
+que volver a limpiarlo.
+
+Y de paso: el script ya NO borra `muro_noche.png`.  Antes, como la
+noche no tiene capturas en spc_demo3 (su tira la cose exporta_noche.py
+del volcado m7probe), el caso "sin datos" hacia os.remove y dejaba la
+noche sin muro.  La puerta del dip sigue en 100.0% (muro 145..223) con
+la noche restaurada.
+
 ## 15. ANIMACIONES DE JUGADOR: OAM+CGRAM+VRAM+PNG CADA FRAME (anim_jug)
 
 Objetivo: copiar del ROM los MOVIMIENTOS de los jugadores (saque, derecha,

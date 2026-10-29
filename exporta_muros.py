@@ -296,6 +296,7 @@ def main():
         huecos = 0
         contestados = 0
         ultima = None
+        ultima_datos = -1
         sin_datos = True
         for fm in range(MUNDO_MIN+128, MUNDO_MAX+129):
             fila_out = bytearray()
@@ -327,20 +328,34 @@ def main():
             filas_out.append(bytes(fila_out))
             if fila_datos:
                 ultima = filas_out[-1]
+                ultima_datos = len(filas_out) - 1
         ruta_out = os.path.join(SALIDA, f"muro_{pista}.png")
         if sin_datos:
             # ninguna captura llego a la zona (p.ej. la noche): no se
-            # escribe nada y la pista conserva su relleno plano
-            if os.path.exists(ruta_out):
+            # escribe nada y la pista conserva su relleno plano.  OJO: la
+            # noche SI tiene tira, pero la cose exporta_noche.py desde el
+            # volcado m7probe; borrarla aqui la dejaba sin muro.
+            if pista != "noche" and os.path.exists(ruta_out):
                 os.remove(ruta_out)
             print(f"{pista:<8s} ref=k{ref['k']}(v={ref['v']},h={ref['h']})  "
                   f"SIN DATOS en la zona -> sin tira (queda el relleno plano)")
             continue
-        guarda_png(ruta_out, ancho_m, alto_m, b"".join(filas_out))
+        # RECORTE DE LA COLA SIN DATOS.  Cuando ninguna captura llega a las
+        # ultimas filas de mundo, el relleno de arriba repite la ultima fila
+        # con datos hacia abajo; en un arte de franjas verticales (la hierba
+        # del estadio) eso se ve como un CODIGO DE BARRAS de 32 filas en el
+        # borde inferior, y en el original esa zona no se ve nunca en esta
+        # proyeccion.  Se escribe solo hasta la ultima fila con datos y el
+        # resto queda al relleno plano de la pista, que ya esta declarado.
+        alto_util = ultima_datos + 1
+        cola = alto_m - alto_util
+        filas_out = filas_out[:alto_util]
+        guarda_png(ruta_out, ancho_m, alto_util, b"".join(filas_out))
         print(f"{pista:<8s} ref=k{ref['k']}(v={ref['v']},h={ref['h']})  "
               f"kept={kept}  dropped={dropped}")
-        print(f"         -> muro_{pista}.png {ancho_m}x{alto_m}, "
-              f"{huecos} px rellenados, {contestados} px contestados")
+        print(f"         -> muro_{pista}.png {ancho_m}x{alto_util}, "
+              f"{huecos} px rellenados, {contestados} px contestados, "
+              f"cola sin datos recortada={cola}")
 
 if __name__ == "__main__":
     main()
