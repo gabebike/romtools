@@ -3385,3 +3385,89 @@ git, o sea que el fallo venia del **cache `.godot`**, no del codigo.
 `godot --headless --import --path <proyecto>` y la puerta vuelve a
 **TODO CORRECTO**.  Regla: cualquier alta O BAJA de PNG en `assets/` invalida
 el arranque; reimportar siempre antes de medir.
+## 22. LA CANCHA COMO ARTE: TRES TONOS, DAMERO 2x2 Y LA BANDA DE LA RED
+
+Hasta aqui el suelo se pintaba en DOS tonos con el corte en la red. Eso es
+cierto en la pista azul de `orig400.png`, pero NO en la pista resort del
+partido por defecto de Com vs Com. Medido en `vram_diff/f02750.png`
+(columna x=60, y despues x=10: dan lo mismo, el tramado no depende de x solo).
+
+### 22.1 LA TABLA, FILA POR FILA
+
+    filas  49..70   (107,115,214)  lejos, LISO
+    filas  71..102  damero lejos/media
+    filas 103..118  la red (banda_resort.png)
+    filas 119..135  (107, 99,189)  tono MEDIO, liso
+    filas 136..174  damero media/cerca
+    filas 175..205  (107, 90,156)  cerca, LISO
+    fila  206..207  la linea de fondo
+    filas 208+      apron (173,132,107)/(165,107,66) alternando por fila
+
+El tono medio `(107,99,189)` es el que faltaba entero: son 17 filas lisas mas
+las dos franjas de transicion, 20.212 px, el 35 % de la pantalla.
+
+### 22.2 EL DAMERO ES 2x2, NO POR FILA
+
+Sondeado a 16 px de ancho en las filas 71, 72, 100, 101, 136 y 150:
+
+    fila 71  ABABABAB...   A=(107, 99,189)
+    fila 72  ABABABAB...   A=(107,115,214)
+
+O sea que alterna por COLUMNA y ademas invierte la fase al cambiar de fila:
+el color medio cae donde `(x + y)` es IMPAR. Pintarlo solo por filas (lo que
+hice primero) deja bien las columnas pares y mal las impares: 5.061 px malos
+en el suelo lejano, con rayas verticales visibles en el diff.
+
+Para no hacer 8.000 `draw_rect`, cada fila se pinta con una textura de 2x1
+repetida en horizontal (`_damero_fila`).
+
+**TRAMPA DE GODOT**: la textura tiene que quedar REFERENCIADA. Creada suelta
+dentro de `_draw` se libera antes de que el renderer la use y la fila sale
+BLANCA (medido: 8.448 px blancos). Va en un cache del nodo.
+
+### 22.3 LA BANDA DE LA RED NO SIEMPRE VA +1 EN X
+
+`banda_<pista>.png` se dibujaba en `x = pan - 1` porque "las comps estan +1 px
+en x". Cierto en unas pistas, NO en resort: la fila 1 de
+`assets/fondos/banda_resort.png` es identica pixel a pixel a la fila 104 del
+frame del ROM en las MISMAS x (comparado x=56..70). Dibujarla con -1 la corre
+un pixel y, como el damero de la red tiene periodo 2, la INVIERTE entera (fila
+104 verde donde el ROM pone `(90,74,181)`). Se agrega `dx` por pista en `RED`.
+
+### 22.4 LA CANCHA ES BG1 CON LA PERSPECTIVA HORNEADA
+
+Prueba de capas (`capas_solo/capa_bg1_f02819.png`): apagando las demas capas,
+BG1 sola ES la cancha. Pero renderizar BG1 desde VRAM+CGRAM buscando
+tilemap/chr/ancho/scroll NO la reproduce (barrido de 8 bases de chr x 64 de
+tilemap x 3 anchos x 8x8/16x16: el mejor queda en 70 % de pixeles distintos).
+
+Motivo: los 8 canales de HDMA (`estado_ppu/estado_f02750.txt`,
+`dmaController.channel[N].*`) escriben TODOS en `destAddress=24` = `$2118`
+VMDATAL, con tablas en WRAM (`srcBank=126`, `srcAddress` 8192/28064/28128/
+28192). No hay ni un canal apuntando a los registros de scroll ($210D..$2112),
+o sea que NO hay scroll por scanline: la perspectiva esta en el arte de la
+tilemap y lo que se sube por HDMA durante el frame es chr (animacion), que es
+lo que cambia en `$8000-$82FF` (114-611 B por frame, cero cambios en el
+tilemap `$6000-$7FFF`).
+
+### 22.5 RESULTADO EN EL CLON
+
+    antes   19.604 px distintos de 57.344   (34,2 %)
+    despues  4.189 px distintos de 57.344   ( 7,3 %)
+
+Por zonas (contra `vram_diff/f02750.png`):
+
+    grada (0..45)          0,5 %   la imagen del fondo ya estaba
+    borde lejano (46..48) 98,8 %   el offset de camara de 22.6 y la linea oscura
+    suelo lejano (49..102) 9,9 %   lineas 1 px + jugadores
+    red (103..118)         2,2 %
+    suelo cercano(119..204)7,3 %   lineas 1 px + jugadores
+    apron (205..223)        6,4 %
+
+### 22.6 EL 1 px QUE QUEDA NO ES UN ERROR
+
+Las lineas del clon caen en 47/78/163/205 y las de este frame del ROM en
+48/79/164/206. Pero el clon esta calibrado contra `orig400.png` (la noche),
+que tiene 163/205: coincide EXACTO. El frame resort de `vram_diff` es de otra
+partida, con la camara 1 px mas abajo. No hay que tocar la proyeccion: es un
+offset entre capturas, no un bug.

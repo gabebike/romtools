@@ -29,3 +29,12 @@ salidas/
 # millones de pixeles).  Regenerable con anim_exporta.py; lo que SI se marca
 # es el anim.json derivado y etiquetado que vaya al Godot.
 salida/anim/
+
+# Frames sueltos y GIFs de las capturas del demo: se regeneran con
+# Godot --grabar + make_gif.py (181 PNG por clip). Solo se marca el GIF final
+# de la comparacion, que es el que se mira.
+demo/*.png
+demo/cli_*
+!demo/demo_resort.gif
+!demo/comparacion_final.png
+
