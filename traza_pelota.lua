@@ -126,14 +126,18 @@ local function por_frame()
   return false
 end
 
--- OJO: hay que pasar INICIO y FIN.  Con solo el inicio, Mesen registra el
--- rango 0..inicio y la traza se llena de escrituras a la pagina directa
--- (asi se perdio una corrida entera).
+-- FIRMA REAL DE MESEN2 (Core/Debugger/LuaApi.cpp + LuaCallHelper.cpp):
+--   emu.addMemoryCallback(fn, callbackType, INICIO, FIN, cpuType, memType)
+-- Los parametros se leen DEL FINAL HACIA ATRAS (ReadInteger hace pop del
+-- tope), asi que el orden de la llamada es el inverso del de la firma C++.
+-- Con 4 argumentos Mesen rellena con nil y acaba registrando 15..0x0500:
+-- por eso la corrida anterior dio "0 escrituras" y no era verdad.
 for _, d in ipairs(DIRS) do
-  pcall(function()
+  local ok, err = pcall(function()
     emu.addMemoryCallback(al_escribir, emu.callbackType.write,
-      emu.memType.snesWorkRam, d, d)
+      d, d, emu.cpuType.snes, emu.memType.snesWorkRam)
   end)
+  if not ok then ap("ERROR registrando $" .. string.format("%04X", d) .. ": " .. tostring(err)) end
 end
 
 emu.addEventCallback(en_encuesta, emu.eventType.inputPolled)

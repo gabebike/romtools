@@ -3482,22 +3482,153 @@ vez de correlacionar WRAM (camino agotado en 21).
    **staging**: la maquina de estados copia `$1D00..$1D16` a esos slots y
    despues entrega el par elegido en `$1D90/$1D92`.
 
-2. La sonda (`traza_pelota.lua`) engancha ESCRITURAS sobre `$7E:0110..$011A`
-   y `$0108/$010C` entre los frames 2400 y 2760 del partido Com vs Com:
-   **0 escrituras**. Durante el rally `$0110` no se toca.
+2. **CORREGIDO (31 oct):** la corrida que dio "0 escrituras" no valia.  La
+   llamada a `emu.addMemoryCallback` estaba mal y Mesen registro el rango
+   `15..0x0500` en el tipo de memoria por defecto, no `$0110`.  Ver 24 para la
+   firma real.  Con la llamada correcta la sonda si registra escrituras, asi
+   que **no hay ninguna prueba de que `$0110` no se toque**.  Lo unico que
+   sigue en pie de este apartado es (1): el desensamblado del saque.
 
-3. Entonces el estado vivo no esta en `$0100-$011F`. El camino que queda es
-   la entrada del balon en la lista de trabajo del motor de sprites
-   (`$05A0-$05A7`, ver 21): enganchar su escritura da el PC que la calcula, y
-   ese codigo es el que lee el estado 3D.
+3. El estado vivo del balon no esta en `$0100-$011F` por lo medido en 24, pero
+   por otra razon: la cadena de dibujo lo demuestra (posicion en
+   `$102A/$102E`, ver 24).
 
-API de Mesen2 que costo dos corridas (sumar a 11.3):
+API de Mesen2 (esto si es firme, sacado del codigo de Mesen2:
+`Core/Debugger/LuaApi.cpp` + `LuaCallHelper.cpp`):
 
-- el callback recibe `(direccion, valor, flags)`, no `(valor, direccion)`;
-- `emu.addMemoryCallback` EXIGE inicio **y** fin: con solo el inicio registra
-  el rango `0..inicio` y la traza se llena de escrituras a pagina directa;
+- la firma real es
+  `emu.addMemoryCallback(fn, callbackType, INICIO, FIN, cpuType, memType)`;
+- los argumentos se leen **del final hacia atras** (`ReadInteger` hace pop del
+  tope de la pila), por eso el orden de la llamada es el inverso del texto de
+  la firma C++;
+- con menos de 6 argumentos Mesen rellena con `nil` y usa los valores por
+  defecto: por eso `addMemoryCallback(cb, write, snesWorkRam, d, d)` registraba
+  `15..d` y no `d..d`;
+- el callback recibe `(direccion, valor, flags)`;
 - `emu.getState()` devuelve claves **planas**: `st["cpu.pc"]`, no
-  `st["cpu"]["pc"]`.
+  `st["cpu"]["pc"]`;
+- en un callback de escritura `st["cpu.pc"]` es la direccion de la instruccion
+  **siguiente** a la que escribio (util para desensamblar hacia atras);
+- `emu.addMemoryCallback` con `callbackType.exec` y `memType.snesMemory` si
+  funciona para enganchar la ejecucion de una rutina.
 
-Estado: herramienta lista (`romtools/traza_pelota.lua`); la sonda de `$05A0`
-queda pendiente de correr.
+Leccion de metodo: cuando una sonda devuelve "cero" contra algo que la imagen
+demuestra que cambia, la sospecha es la sonda, no el ROM.
+
+## 24. LA CADENA COMPLETA DEL BALON: DE LA POSICION VIVA AL SPRITE
+
+Medido el 31 oct con `traza_pelota.lua` (ya arreglado) y sondas de ejecucion.
+Cada eslabon esta verificado con valores reales del rally y del demo.
+
+### 24.1 La cadena, de atras hacia adelante
+
+```
+$102A,Y / $102E,Y   posicion del objeto (24 bits fijos, ver 24.3)
+        |
+        v  $81:AA36..  rutina de movimiento (suma velocidad, rebotes, topes)
+$102B,Y (x)   $102F,Y (y)        <- enteros de pantalla
+        |
+        v  $81:9100  (prepara el objeto)
+$1436 = $142B = $102B
+$1438 = $142F - $1433   ($1433 = $10 fijo)
+        |
+        v  $81:9DD8  (resta el paneo de camara)
+$40 = $1436 - $A2      (x para el sprite)
+$42 = $1438 - $A6      (y para el sprite)
+        |
+        v  $81:88A1  (empaquetador de sprites, JSL desde los dibujantes)
+lista $0500: (x, y, tile, attr) de 4 bytes
+        |
+        v  DMA a $2104 -> OAM
+```
+
+Ejemplo medido, frame 2469 del Com vs Com:
+
+| variable | valor | significado |
+|---|---|---|
+| `$102B` | `$56` y `$102C`=`$01` | x = `$0156` = 342 |
+| `$102F` | `$54` y `$1030`=`$01` | y = `$0154` = 340 |
+| `$1433` | `$0010` | desplazamiento fijo de y |
+| `$A2`/`$A6` | `$80`/`$80` | paneo de camara |
+| `$40`/`$42` | `$D6`/`$C4` | sprite (214, 196) |
+| lista `$05A0` | `CC 6E 82 38` | x=`$CC`, y=`$6E`, tile `$82`, attr `$38` |
+
+La x del sprite no es `$D6`: el empaquetador le suma la base del descriptor
+(`$FC`) y recorta a 8 bits (`$FC + $D6 = $1CC` -> `$CC`).  Lo mismo con la
+sombra (`$9FE2`), que usa el mismo `$40` y otro `$42`.
+
+### 24.2 El empaquetador `$81:88A1`
+
+Se llama con `JSL $8188A1` y `DBR = $81`; `X` apunta a un descriptor
+**estatico en ROM** y `Y = $C2*4` es el slot de la lista.
+
+Descriptor (relativo a la X que se pasa):
+
+| offset | campo |
+|---|---|
+| +0 | cabecera (se guarda en `$30`) |
+| +2 | x base (8 bits utiles) |
+| +4 | y base (8 bits utiles) |
+| +6 | flags (si != 0 acumula atributos) |
+| +8 | tile absoluto `|` `$44` (paleta) |
+
+La posicion final es `(descriptor+2) + $40` y `(descriptor+4) - 1 + $42`.
+Los objetos con `y >= $E0` o `x` fuera de `$0100..$FFC1` se descartan (por eso
+la lista tiene `E0` en las entradas ocultas).
+
+Llamadores identificados (offset de fichero -> `JSL $8188A1`):
+`$79A7` (con `LDX #$F9AC`), `$9D38` (`LDX #$A064`), `$9E2A` y `$9EB4` (X de la
+tabla `$9F8C`), `$9E3B` (`LDX #$9FE2`), `$9EEC` (X de `$9F9C`).
+
+El balon es el descriptor **`$9FC4`** y su sombra **`$9FE2`** (identificados
+porque su posicion calculada coincide con `$05A0` y `$05A4`).
+
+### 24.3 El estado vivo: 24 bits de punto fijo por objeto
+
+La rutina de movimiento `$81:AA36..` trabaja con aritmetica de 24 bits:
+
+| direccion | ancho | campo |
+|---|---|---|
+| `$102A,Y` | 16 | x, parte baja (fraccion + entero) |
+| `$102C,X` | 8 | x, parte alta (acarreo) |
+| `$102E,Y` | 16 | y, parte baja |
+| `$1030,X` | 8 | y, parte alta (acarreo) |
+| `$101E,Y` | 16 | velocidad x |
+| `$1022,Y` | 16 | velocidad y |
+| `$1094,Y` | 16 | flags de y (`$0400` sube, `$0800` baja) |
+| `$1095,Y` | 8 | bit 0 = sentido de x |
+| `$103A,Y` | 16 | x del frame anterior |
+| `$103C,Y` | 16 | y del frame anterior |
+
+El objeto del balon es `Y = 1` (se deduce de que `STA $102A,Y` acaba escrito en
+`$102B` y `STA $102E,Y` en `$102F`, que es lo que registra la sonda).
+
+La suma es `$102A,Y += $101E,Y` con acarreo a `$102C,X`; si el resultado es
+menor que 0 se resta y se decrementa el acarreo.  Despues:
+
+- `JSR $AC10` devuelve un valor que se compara con `$0A`: si es mayor o igual,
+  se restaura `$102B,Y = $103A,Y` (la x del frame anterior).  Es el tope de la
+  cancha: el balon no se sale de pantalla, se queda en el borde.
+- y: si `$1094` tiene `$0400` sube, si tiene `$0800` baja; luego se limita a
+  `$00EF..$00F7` (el techo de la pantalla) y a `$00F8..$0100` por abajo.
+
+### 24.4 Dos modos: demo con tablas y partido con fisica
+
+- **Demo / intro** (frames ~1859): `$81:A2A4` escribe `$102B/$102F` desde dos
+  tablas de ROM, `$A418,X` (x) y `$A420,X` (y), con un override en `$A438,X`
+  cuando `$1070,Y == $0120`.  Es animacion pregrabada, no fisica.
+- **Partido** (frames 2500+): manda `$81:AA36`, la rutina de 24 bits de 24.3.
+
+Por eso correlacionar WRAM contra la posicion del sprite fallaba: en el demo la
+posicion sale de tablas y en el partido de un acumulador de 24 bits, y encima
+el sprite lleva encima la base del descriptor y el paneo.
+
+### 24.5 Lo que falta
+
+1. Donde se **siembra** `$102A/$102E/$101E/$1022` en el saque y en cada golpe
+   (el `$81:AA36` solo integra; el impulso lo pone otra rutina).
+2. La **altura** del balon: el sprite va por encima de la sombra; la diferencia
+   entre `$42` del balon y `$42` de la sombra (36 px en el frame 2469) es la
+   altura proyectada.  Hay que encontrar que variable la genera.
+3. Repetir la cadena para los jugadores (mismo empaquetador, otros
+   descriptores) si hace falta afinar el anclaje al pie.
