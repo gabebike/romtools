@@ -117,7 +117,7 @@ def coincide(a: Image.Image, b: Image.Image, filas: tuple[int, int]
 
 
 def cotejo(paso: int) -> None:
-    png, _ = capturar(paso, [])
+    png, _ = capturar(paso, ["--pista=night"])
     png = Image.open(png).convert("RGB")
     for n, esperado, filas in PASOS:
         if n != paso:
@@ -153,14 +153,14 @@ def main() -> int:
         cotejo(n)
     # el final de la tabla cae en el reposo medido (1,0)
     n, esperado = FIN_TABLA
-    _, pan = capturar(n, [])
+    _, pan = capturar(n, ["--pista=night"])
     print(f"  fin de tabla paso {n}  pan={pan} (se espera {esperado})")
     if pan != esperado:
         raise SystemExit(
             f"FALLO: el paso {n} acaba en pan={pan}, no en {esperado}")
     # el arte del suelo del barrido de match-start, forzando el paneo
     n, frame, (dx, dy), filas = PROFUNDO
-    png, pan = capturar(n, [f"--panfuerza={dx}:{dy}"])
+    png, pan = capturar(n, [f"--panfuerza={dx}:{dy}", "--pista=night"])
     if pan != (dx, dy):
         raise SystemExit(
             f"FALLO: --panfuerza={dx}:{dy} salio con pan={pan}")
@@ -183,7 +183,7 @@ def main() -> int:
                 f"t{frame} ({pct:.1f} %)")
     # la puerta historica
     n, minimo = HISTORICA
-    png, _ = capturar(n, ["--sinpaneo", "--sinhud"])
+    png, _ = capturar(n, ["--sinpaneo", "--sinhud", "--pista=night"])
     png = Image.open(png).convert("RGB")
     orig = Image.open(AQUI / "orig400.png").convert("RGB")
     pct = coincide(png, orig, (0, 224))
