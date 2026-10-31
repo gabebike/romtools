@@ -3471,3 +3471,33 @@ Las lineas del clon caen en 47/78/163/205 y las de este frame del ROM en
 que tiene 163/205: coincide EXACTO. El frame resort de `vram_diff` es de otra
 partida, con la camara 1 px mas abajo. No hay que tocar la proyeccion: es un
 offset entre capturas, no un bug.
+
+## 23. LA SONDA DE ESCRITURA: `$0110` NO ES EL ESTADO VIVO DEL BALON
+
+Se buscaban las direcciones del estado 3D del balon para leerlas en vivo en
+vez de correlacionar WRAM (camino agotado en 21).
+
+1. El desensamblado de la secuencia de saque (`$02F380`-`$02F4A8`) muestra que
+   `$0110/$0112` (simples) y `$0110/$0112/$0114/$0116` (dobles) son
+   **staging**: la maquina de estados copia `$1D00..$1D16` a esos slots y
+   despues entrega el par elegido en `$1D90/$1D92`.
+
+2. La sonda (`traza_pelota.lua`) engancha ESCRITURAS sobre `$7E:0110..$011A`
+   y `$0108/$010C` entre los frames 2400 y 2760 del partido Com vs Com:
+   **0 escrituras**. Durante el rally `$0110` no se toca.
+
+3. Entonces el estado vivo no esta en `$0100-$011F`. El camino que queda es
+   la entrada del balon en la lista de trabajo del motor de sprites
+   (`$05A0-$05A7`, ver 21): enganchar su escritura da el PC que la calcula, y
+   ese codigo es el que lee el estado 3D.
+
+API de Mesen2 que costo dos corridas (sumar a 11.3):
+
+- el callback recibe `(direccion, valor, flags)`, no `(valor, direccion)`;
+- `emu.addMemoryCallback` EXIGE inicio **y** fin: con solo el inicio registra
+  el rango `0..inicio` y la traza se llena de escrituras a pagina directa;
+- `emu.getState()` devuelve claves **planas**: `st["cpu.pc"]`, no
+  `st["cpu"]["pc"]`.
+
+Estado: herramienta lista (`romtools/traza_pelota.lua`); la sonda de `$05A0`
+queda pendiente de correr.
