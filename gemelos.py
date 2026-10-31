@@ -207,6 +207,12 @@ DECLARADAS = {
     "LINE_IN": "indice de TEXTO en GD, texto del enum en PY",
     "LINE_OUT": "indice de TEXTO en GD, texto del enum en PY",
     "FAULT": "indice de TEXTO en GD, texto del enum en PY",
+    # FINAL_SET y NET no pertenecen a la tabla de 27 del announcer; GD los
+    # guarda como indices enteros (28 y 29) y PY como texto del enum Call
+    # ('FINAL SET' y 'NET'). Mismo patron que las 28 constantes anteriores.
+    # Que el orden coincida lo verifica comparar_llamadas().
+    "FINAL_SET": "indice en GD (28), texto del enum Call en PY ('FINAL SET')",
+    "NET": "indice en GD (29), texto del enum Call en PY ('NET')",
 }
 
 
