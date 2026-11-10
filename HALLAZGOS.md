@@ -1,6 +1,6 @@
 # HALLAZGOS DEL ROM — Smash Tennis (Europe) / Super Family Tennis
 
-ROM: `M:\win\Smash Tennis (Europe).sfc`
+ROM: `R:\win\Smash Tennis (Europe).sfc`
 SHA256: `09FDEF0C959E7275563F65D8267D95A20104F054E9438E9AC739EF7F46120A2D`
 Dump: 24/12/1996 · 1.048.576 bytes (8 Mbit) · **LoROM** (byte mapping $FFD5 = 0x30, convención Namco)
 Título: `SMASH TENNIS` ($00FFC0) · Gamecode: `0A 00 02 AF`
@@ -207,7 +207,7 @@ tener desensamblado fiable.
 ## 8. LA SECUENCIA ORIGINAL COMPLETA — `m7probe/t*.png`
 
 **Hallazgo:** `orig400.png` **no es un frame suelto**: es idéntico (diferencia 0 px,
-comprobado con numpy) a `t00398..t00405` de `K:\Documents\Mesen2\LuaScriptData\m7probe`,
+comprobado con numpy) a `t00398..t00405` de `R:\Documents\Mesen2\LuaScriptData\m7probe`,
 que contiene **2400 capturas consecutivas de la misma pista noche**.  Pasa de
 un fotograma de referencia a una secuencia entera con la que se puede medir
 comportamiento, no solo render.
@@ -1595,7 +1595,7 @@ el estado sólido** (= `navega006`, una captura real del ROM).
   si no encontrara ninguno **se para en vez de inventar números**.  Cada línea
   lleva `ppu.mode7.vscroll` para poder saber en qué frame está la cámara en la
   posición de referencia (`pan = 128 − vs`, ley de 8.3).  Salida en
-  `K:\Documents\Mesen2\LuaScriptData\volcado\`.
+  `R:\Documents\Mesen2\LuaScriptData\volcado\`.
   **Cargarlo:** Mesen2 → Debugger → Scripting → Load… → `volcado.lua` → Play
   (y volver a darle a Play si se cambia de ROM o se reinicia).  Desbloquea:
   el tramado y la VRAM de la pista azul, las paletas de los 20 personajes y
@@ -1624,7 +1624,7 @@ el estado sólido** (= `navega006`, una captura real del ROM).
 `volcar_pistas.ps1 0..8` completo: cada pista `p<k>` tiene dos series de VRAM
 (65536 B), `cgram_k<k>.bin` (512), `oam_k<k>.bin` (544), `ppu_k<k>.txt` y tres
 capturas (`k<k>_01` = COURT SELECT 512x448, `k<k>_02` y `k<k>_03` = partido
-256x224).  ~340 s por pista, en `K:\Documents\Mesen2\LuaScriptData\spc_pistas\`.
+256x224).  ~340 s por pista, en `R:\Documents\Mesen2\LuaScriptData\spc_pistas\`.
 
 ### 12.2 Tipos de memoria de Mesen2: medidos, no supuestos
 
@@ -3028,7 +3028,7 @@ pan.  Dos piezas, commiteadas (romtools a3ade78, godot 62c9064):
    dy >= +8** (la franja mundo -42..-1 solo asoma con la camara arriba),
    guardando `ba_k1_f<frame>_dx<dx>_dy<dy>.png` con dx,dy por la ley
    calibrada (no por el registro).  Salida:
-   `K:\Documents\Mesen2\LuaScriptData\spc_band_alta\` con **231 PNG** +
+   `R:\Documents\Mesen2\LuaScriptData\spc_band_alta\` con **231 PNG** +
    diario + resumen.  El vuelo real de la camara es dy +8..+51; los dy
    ~126..+128 del resumen son TRANSITORIOS (rotacion mode7 del dip).
 
@@ -3788,7 +3788,7 @@ mapearlo contra las animaciones.
 
 ## 26. El modelo físico completo: tabla de los 24 golpes, arquitectura del motor y cálculo 3D
 
-Medido y desensamblado el 31 oct 2026 directamente del ROM (`M:\win\Smash Tennis (Europe).sfc`, bank 01 y bank 80/81) y validado contra WRAM completa (`wram_full\wram_f02750.bin`) y la secuencia del Com vs Com. Resuelve de forma definitiva los cuatro pendientes de §25.6.
+Medido y desensamblado el 31 oct 2026 directamente del ROM (`R:\win\Smash Tennis (Europe).sfc`, bank 01 y bank 80/81) y validado contra WRAM completa (`wram_full\wram_f02750.bin`) y la secuencia del Com vs Com. Resuelve de forma definitiva los cuatro pendientes de §25.6.
 
 ### 26.1 Arquitectura del bucle de física de la pelota
 
@@ -3907,3 +3907,268 @@ Cada entrada se compone de 4 bytes `[X+0]..[X+3]`:
    El motor no dispara con un ángulo ciego prefijado; calcula el tiempo de vuelo estimado $T$ y resuelve las componentes de velocidad con la unidad de división hardware de la SNES (`$4204` dividend / `$4206` divisor):
    $$V_x = \frac{X_{\text{dest}} - X_{\text{actual}}}{T}$$
    $$V_y = \frac{Y_{\text{dest}} - Y_{\text{actual}}}{T}$$
+
+---
+
+## 27. FÍSICA DETERMINISTA DEL REBOTE EN SUELO Y FRICCIÓN POR SUPERFICIE ($01:996A / $01:9360)
+
+### 27.1 Opcodes y flujo del rebote en SNES
+Cuando la pelota impacta el suelo ($Z \le 0$):
+1. **Clampeo de altura:** Se anulan los subpíxeles y píxeles enteros ($Z = 0$, STZ `$1432`/`$1433`).
+2. **Inversión y restitución vertical:**
+   - La velocidad vertical se invierte en complemento a dos ($V_z = -V_z$).
+   - Se carga el coeficiente de restitución vertical de la superficie activa desde `$0168`.
+   - Se ejecuta `$80:8B65` (multiplicación hardware SNES $16 	imes 8 \gg 8$).
+   - Fórmula determinista de rebote vertical:
+     $$V_{z, 	ext{rebote}} = \left\lfloor rac{|V_{z, 	ext{impacto}}| 	imes 	ext{REST\_V}}{256} ightfloor$$
+3. **Fricción horizontal tangencial:**
+   - Se carga el coeficiente de fricción horizontal de la superficie desde `$0166`.
+   - Se ejecuta `$80:8B9C` sobre $V_x$ y $V_y$.
+   - Debido a la propagación del borrow en el complemento a dos con residuo fraccionario, la operación equivale exactamente a la división entera con suelo (floor division):
+     $$V_{x, 	ext{rebote}} = \left\lfloor rac{V_x 	imes 	ext{FRIC\_H}}{256} ightfloor$$
+     $$V_{y, 	ext{rebote}} = \left\lfloor rac{V_y 	imes 	ext{FRIC\_H}}{256} ightfloor$$
+
+### 27.2 Coeficientes exactos por superficie extraídos de ROM
+Extraídos de las rutinas de inicialización de pista en banco 01 de la ROM:
+
+| Pista / Superficie | Offset ROM | FRIC_H (Hex / Dec) | FRIC_H Factor | REST_V (Hex / Dec) | REST_V Factor |
+|---|---|---|---|---|---|
+| **Namco Grass (Césped)** | `$01:4477` | `$CF` (207) | $207/256 pprox 0.8086$ | `$B3` (179) | $179/256 pprox 0.6992$ |
+| **Namco Clay (Tierra)** | `$01:4568` | `$D4` (212) | $212/256 pprox 0.8281$ | `$A6` (166) | $166/256 pprox 0.6484$ |
+| **Namco Hard (Dura)** | `$01:4617` | `$CC` (204) | $204/256 pprox 0.7969$ | `$AB` (171) | $171/256 pprox 0.6680$ |
+| **Resort / Playa** | `$01:46D7` | `$B3` (179) | $179/256 pprox 0.6992$ | `$80` (128) | $128/256 = 0.5000$ |
+
+### 27.3 Verificación de paridad contra WRAM (1200 frames de rally)
+Verificado en `test_paridad_emulador.py` contra los botes reales de `wram.bin`:
+- F2756: $V_x: -116 	o -94$ (Error: 0), $V_y: +972 	o +785$ (Error: 0), $V_z: -588 	o +411$ (Error: 0).
+- F2856: $V_x: -121 	o -98$ (Error: 0), $V_y: +526 	o +425$ (Error: 0), $V_z: -564 	o +394$ (Error: 0).
+- F2899: $V_x: -350 	o -284$ (Error: 0), $V_y: -889 	o -719$ (Error: 0), $V_z: -833 	o +582$ (Error: 0).
+- F2938: $V_x: +284 	o +229$ (Error: 0), $V_y: +597 	o +482$ (Error: 0), $V_z: -515 	o +360$ (Error: 0).
+- F2992: $V_x: +179 	o +144$ (Error: 0), $V_y: -541 	o -438$ (Error: 0), $V_z: -706 	o +493$ (Error: 0).
+- F3041: $V_x: -910 	o -736$ (Error: 0), $V_y: +682 	o +551$ (Error: 0), $V_z: -545 	o +381$ (Error: 0).
+- F3169: $V_x: +459 	o +371$ (Error: 0), $V_y: -695 	o -562$ (Error: 0), $V_z: -588 	o +411$ (Error: 0).
+- F3252: $V_x: -806 	o -652$ (Error: 0), $V_y: -492 	o -398$ (Error: 0), $V_z: -535 	o +374$ (Error: 0).
+
+Paridad bit a bit: **100.0% (Error tolerado = 0)**.
+
+---
+
+## 28. APUNTADO CON CRUCETA (D-PAD STEERING) Y DIVISIÓN HARDWARE ($81:B1D3 / $80:8D0D / $01:B247)
+
+### 28.1 Tabla de desvío horizontal por D-Pad ($01:B247)
+Durante la ventana de preparación del swing, la dirección de la cruceta indexa la tabla `$01:B247` compuesta por 12 palabras de 16 bits con signo:
+$$\Delta X_{\text{steer}} = [+30, +23, +17, +12, +8, +4, +1, 0, 0, -1, -4, -8] \text{ px}$$
+
+Este valor se suma o resta al objetivo base $X_{\text{dest}}$ en la pista contraria:
+$$X_{\text{target}} = X_{\text{base}} \pm \Delta X_{\text{steer}}$$
+
+### 28.2 División hardware de 16 bits ($80:8D0D)
+El motor no calcula senos ni cosenos trigonométricos continuos; calcula la distancia requerida en punto fijo 8.8 y divide por el tiempo de vuelo estimado $T$ (en frames) utilizando la unidad de división hardware del chip 65816 de la SNES:
+1. Dividendo en `$4204`: $\Delta X = (X_{\text{target}} - X_{\text{actual}}) \ll 8$ (16 bits)
+2. Divisor en `$4206`: $T$ (8 bits)
+3. Tras 16 ciclos de espera (3 NOPs), el cociente entero se lee en `$4214`:
+   $$V_x = \left\lfloor \frac{(X_{\text{target}} - X_{\text{actual}}) \times 256}{T} \right\rfloor$$
+   $$V_y = \left\lfloor \frac{(Y_{\text{target}} - Y_{\text{actual}}) \times 256}{T} \right\rfloor$$
+
+### 28.3 Tablas de modulación por profundidad ($01:B277 y $01:B2A7)
+- **`$01:B277`:** Vector de 24 palabras modulando la velocidad horizontal en decrementos de 32 unidades de punto fijo (`0x2000`, `0x1FE0`, `0x1FC0`, ...).
+- **`$01:B2A7`:** Vector de 24 palabras modulando la aceleración vertical según la coordenada $Y$ del impacto del tenista (`0x4040` a `0x5F5E`).
+
+### 28.4 Verificación de paridad
+Incorporado en `test_paridad_emulador.py` y verificado en la Sección 10 de `test.py`:
+- Índices 0, 1, 6, 7 y 11 del D-Pad con desvíos $+30, +23, +1, 0, -8\text{ px}$.
+- Paridad matemática contra división hardware SNES: **100.0% (Error = 0 bit a bit)**.
+
+
+---
+
+## 29. FÍSICA DETERMINISTA DEL SAQUE: TOSS, IMPULSO PICADO Y OVERRIDE DE REBOTE ($01:B430..$01:B466 / $01:9A8D)
+
+### 29.1 Dinámica exacta del Toss ($01:9218..$922D)
+En el lanzamiento del saque (frames 2644 a 2684 en `traza_rally_1200.csv`), la pelota no sigue una aceleración continua libre sino un acumulador discreto de 16 bits en punto fijo 8.8 (`$1432`/`$1433` para $Z$ y `$1426` para $V_z$):
+1. **Condición de inicio (Frame 2644):**
+   - Altura de salida en mano: $Z = 16.0\text{ px}$ (`$1433=16, $1432=0$).
+   - Impulso vertical inicial: $V_{z0} = +896\text{ subpx/frame}$ ($3.5\text{ px/frame}$).
+2. **Gravedad fija del Toss:**
+   $$G_{\text{toss}} = 32\text{ subpx/frame}^2 = 0.125\text{ px/frame}^2$$
+   En cada frame exacto de los 41 frames de subida y bajada:
+   $$V_{z, t+1} = V_{z, t} - 32$$
+   $$Z_{t+1} = Z_t + V_{z, t+1}$$
+3. **Cenit exacto (Frame 2672):**
+   - $V_z = 0$, $Z = 63\text{ px} + 64/256\text{ px} = 63.25\text{ px}$.
+   - OAM sincronizado frame a frame: `$82` ($Z \le 41$), `$81` ($44 \le Z \le 56$), `$80` ($Z \ge 57$).
+
+### 29.2 Despacho del impacto y flag de saque/picado `$14C2` ($01:B438..$01:B466)
+Al golpear el saque o remate picado hacia abajo (Frame 2685):
+```assembly
+$01:B438: PLX               ; Puntero al golpe en tabla $7E:8601
+$01:B439: LDA $7E0001,X     ; Byte 1 de tabla: Vz*16
+$01:B43D: AND #$00FF
+$01:B440: ASL A
+$01:B441: ASL A
+$01:B442: ASL A
+$01:B443: ASL A             ; Desplazado 4 bits a la izquierda
+$01:B444: CMP #$0800        ; ¿Es negativo (bit 7 en 1)?
+$01:B447: BCC $B45D         ; Si es positivo, tiro normal hacia arriba
+$01:B449: ORA #$F000        ; Extensión de signo de 16 bits
+$01:B44C: STA $1426         ; Vz (en saque: -105 subpx/frame)
+$01:B44F: SEP #$20
+$01:B451: LDA #$FF
+$01:B453: STA $1428         ; Vz_sub = $FF
+$01:B456: STA $14C2         ; ACTIVA FLAG $14C2 = $FF (SAQUE / PICADO)
+$01:B459: REP #$20
+$01:B45B: BRA $B466
+
+$01:B45D: STZ $1427
+$01:B460: STA $1426
+$01:B463: STZ $14C2         ; Flag $14C2 = 0 en tiros normales
+
+$01:B466: SEP #$20          ; Gravedades G1 y G2:
+$01:B468: LDA $7E0002,X     ; Byte 2: G1 (gravedad de vuelo inicial)
+$01:B46C: STA $0126         ; $0126 = 41 subpx/frame^2
+$01:B46F: STA $0128
+$01:B472: LDA $7E0003,X     ; Byte 3: G2 (gravedad tras bote o cenit)
+$01:B476: STA $012A         ; $012A = 19 subpx/frame^2
+```
+
+### 29.3 Override de rebote en suelo con `$14C2` ($01:9A8A..$01:9A96)
+Cuando la pelota de saque impacta el suelo en el Frame 2708 ($Z \le 0$):
+```assembly
+$01:9A8A: LDA $02C8         ; Vz de impacto (-1048 subpx)
+$01:9A8D: LDX $56           ; $56 = valor de $14C2
+$01:9A8F: BEQ $9A96         ; Si $14C2 == 0, calcula rebote normal
+$01:9A91: STZ $56           ; Consume el flag (vuelve a 0)
+$01:9A93: LDA #$0200        ; ¡OVERRIDE A 512 subpx ($0200)!
+$01:9A96: STA $30           ; Multiplica por restitución de superficie
+```
+El motor SNES sustituye la velocidad vertical de impacto por **512 subpíxeles/frame fijos** ($0x0200$), evitando que un saque excesivamente rápido salga disparado hacia las nubes tras el bote.
+Multiplicado por la restitución de Césped ($179/256$):
+$$V_{z, \text{rebote}} = \lfloor (512 \times 179) / 256 \rfloor = \lfloor 91648 / 256 \rfloor = 358\text{ subpx/frame}$$
+Coincidencia **100.0% bit a bit** con WRAM `$1426 = +358` en el frame 2708.
+
+### 29.4 Paridad determinista
+Certificado en `test_paridad_emulador.py` y verificado en la Sección 10 de `test.py`:
+- `test_paridad_toss_wram()`: 41/41 frames con 0 error bit a bit.
+- `test_paridad_saque_vuelo_wram()`: 30/30 frames con 0 error bit a bit (vuelo con $G_1=41$, bote en suelo con override `$14C2` y subida con $G_2=19$).
+
+
+---
+
+## 30. MÁQUINA DE ESTADOS DEL JUGADOR Y CADENCIA DEL SWING ($01:BB3A / $01:BB40)
+
+### 30.1 Despachador maestro de estados de jugador
+En `$01:BB3A`, cada jugador posee un bloque de 48 bytes en WRAM (`$1000..$102F` para P1, `$1030..$105F` para P2, `$1060..$108F` para P3, `$1090..$10BF` para P4).
+La variable `$1002,Y` almacena el ID del estado activo y despacha mediante tabla de salto indexada:
+```assembly
+$01:BB3A: LDX $1002,Y       ; Carga estado del jugador (offset par 0x00..0x10)
+$01:BB3D: JMP ($BB40,X)     ; Salto indirecto por tabla $BB40
+```
+
+| Offset `$1002` | Rutina ROM | Estado Funcional | Duración Típica / Notas |
+|---|---|---|---|
+| `0x0000` | `$01:B99F` | Inicialización de punto / Colocación | 1 frame al arrancar punto |
+| `0x0002` | `$01:BB60` | Preparación de saque | 1 frame al entrar en servicio |
+| `0x0004` | `$01:BB6F` | Lanzamiento de Toss y swing de saque | 50 frames (41 frames de toss + 9 frames de golpe) |
+| `0x0006` | `$01:BBE7` | Recuperación (Recovery) del saque | 35 frames |
+| `0x0008` | `$01:BCAB` | Desplazamiento y carrera libre (Rally) | Estado continuo de juego activo |
+| `0x000A` | `$01:A676` | Swing de golpeo durante rally | **Exactamente 30 frames** (0.5 s a 60 FPS) |
+| `0x000C` | `$01:A6BD` | Recuperación de golpe forzado | Tras golpe al límite de alcance |
+| `0x000E` | `$01:A704` | Buceo / Tirada al suelo (Dive) | Activado cuando distancia $> 1.50\text{ m}$ |
+| `0x0010` | `$01:A747` | Levantarse del suelo tras buceo | Duración medida: 42 frames |
+
+### 30.2 Anatomía exacta de los 30 frames del Swing de golpeo
+Medido en WRAM durante el impacto real del rally (frames 3041 a 3070 en `wram.bin`):
+1. **Frames 1 a 5 (Wind-up):**
+   - El jugador avanza hacia el punto de contacto proyectado (2 a 3 px/frame).
+   - El contador de animación en `$1006,Y` avanza 1 tick/frame (`$01C0` a `$01C4`).
+2. **Frame 6 (Impacto exacto - Frame 3046):**
+   - La raqueta entra en contacto con la pelota.
+   - La velocidad de la pelota cambia instantáneamente al vector del tiro ($V_x = +215, V_y = -698, V_z = +608$).
+   - $V_z = +608$ coincide 100.0% con `FORE-A` (Tiro ID 0 en la tabla `$01:8601`).
+3. **Frames 7 a 30 (Follow-through y bloqueo de recuperación):**
+   - El jugador queda bloqueado en la coordenada de impacto (`X=172, Y=68`), completando la animación de terminación durante 24 frames adicionales.
+   - Al llegar al frame 30 (`$01DD`), el estado retorna a `0x0008` (carrera libre).
+
+
+## 31. PRNG OFICIAL DE SNES ($00:8B0B..$00:8B14) Y PARIDAD DETERMINISTA GOLPE A GOLPE
+
+### 31.1 Rutina LCG en ROM ($00:8B0B..$00:8B14)
+Desensamblado directo de la rutina en el banco 00:
+```assembly
+$00:8B0B: A5 C0       LDA $C0        ; Carga semilla actual de 16 bits desde Direct Page $00C0
+$00:8B0D: 0A          ASL A          ; A * 2
+$00:8B0E: 0A          ASL A          ; A * 4
+$00:8B0F: 38          SEC            ; Carry = 1 (para sumar +1)
+$00:8B10: 65 C0       ADC $C0        ; A = (A * 4) + Seed + 1 = Seed * 5 + 1
+$00:8B12: 85 C0       STA $C0        ; Guarda nueva semilla en $00C0/$00C1
+$00:8B14: 6B          RTL            ; Retorno largo
+```
+
+F?rmula exacta:
+$$\text{Seed}_{n+1} = (\text{Seed}_n \times 5 + 1) \pmod{65536}$$
+
+### 31.2 Cadencia de actualizaci?n en WRAM
+Medido sobre 1200 frames continuos en `wram.bin`:
+- **1191 frames (99.3%)**: Exactamente 1 paso por frame ejecutado por la rutina de NMI / V-Blank en `$00:8840`.
+- **5 frames**: 2 pasos por frame (llamadas puntuales de IA y l?gica de juego en `$01:BC4E`, `$01:BF2B`, `$01:C24F`).
+- **3 frames**: Congelamiento de V-Blank (0 pasos).
+- **Paridad bit a bit**: 100.0% de las 1199 transiciones en WRAM coinciden con la f?rmula LCG.
+
+### 31.3 Implementaci?n Gemela: `SNESRandom`
+Se crearon las clases espejo `SNESRandom` en:
+- `smash-tennis-py/src/sim/rng.py`
+- `smash-tennis-godot/src/sim/rng.gd`
+
+**Peligro de GDScript resuelto:** GDScript define en `@GlobalScope` las funciones `randf()` y `randf_range()`. Si en `rng.gd` se invoca `randf()` sin cualificar, el motor llama al PRNG interno de Godot (PCG32) y no avanza la semilla de SNES. La implementaci?n usa llamadas directas a `step()`:
+```gdscript
+func randf_range(min_val: float, max_val: float) -> float:
+    return min_val + (float(step()) / 65536.0) * (max_val - min_val)
+```
+
+### 31.4 Validaci?n de Partido Completo (1200 y 1800 frames)
+- **1200 frames (20 segundos a 60 FPS):** Comparaci?n frame a frame entre `salida/partido_py.csv` y `salida/partido_gd.csv`:
+  **0 diferencias en 1200 frames (Error = 0.0000 px).**
+- **1800 frames (30 segundos):**
+  - Python: Marcador `0 - 0`, Juegos `1 - 1`, Eventos en log `8`, ?ltimo golpe `idx 22`, Estado final `ESPERA_SAQUE`.
+  - Godot:  Marcador `0 - 0`, Juegos `1 - 1`, Eventos en log `8`, ?ltimo golpe `idx 22`, Estado final `ESPERA_SAQUE`.
+- Paridad matem?tica y secuencial 1:1 total lograda.
+
+
+## 32. ANATOM?A DEL IMPACTO DE LA RAQUETA: SWEET SPOT, OFFSET LATERAL Y JITTER DEL PRNG ($01:A5E8..$01:A620)
+
+### 32.1 Desensamblado de la rutina de posicionamiento de impacto ($01:A5E8..$01:A61F)
+Durante la preparaci?n del golpe en rally, la IA calcula el desplazamiento lateral fino del impacto de la raqueta en el eje X:
+
+```assembly
+$01:A5E8: B9 8C 10     LDA $108C,Y    ; Carga offset con jitter calculado en $01:BC4E
+$01:A5EB: 30 0A        BMI $A5F7      ; Si es negativo, bifurca a l?mite inferior
+$01:A5ED: C9 3C 00     CMP #$003C     ; Compara con +60
+$01:A5F0: 90 26        BCC $A618      ; Si es menor a +60, pasa al c?lculo final
+$01:A5F2: A9 3C 00     LDA #$003C     ; Clampa a +60 px
+$01:A5F5: 80 21        BRA $A618
+$01:A5F7: C9 E0 FF     CMP #$FFE0     ; Compara con -32 (0xFFE0 en complemento a 2)
+$01:A5FA: B0 1C        BCS $A618      ; Si es mayor o igual a -32, pasa al c?lculo
+$01:A5FC: A9 E0 FF     LDA #$FFE0     ; Clampa a -32 px
+$01:A5FF: 80 17        BRA $A618
+
+; Rama alternativa (seg?n condici?n de tiro en $01:A601):
+$01:A601: B9 8C 10     LDA $108C,Y
+$01:A604: 30 0A        BMI $A610
+$01:A606: C9 20 00     CMP #$0020     ; Clampa a +32 px
+$01:A609: 90 0D        BCC $A618
+$01:A60B: A9 20 00     LDA #$0020
+$01:A60E: 80 08        BRA $A618
+$01:A610: C9 C4 FF     CMP #$FFC4     ; Clampa a -60 px
+$01:A613: B0 03        BCS $A618
+$01:A615: A9 C4 FF     LDA #$FFC4
+$01:A618: 18           CLC
+$01:A619: 7D 20 A6     ADC $A620,X    ; Suma offset base de raqueta por tipo de golpe
+$01:A61C: 99 D0 10     STA $10D0,Y    ; Almacena posici?n final X del sweet spot
+$01:A61F: 60           RTS
+```
+
+### 32.2 F?rmula matem?tica del Sweet Spot
+$$\Delta X_{\text{impacto}} = \text{Clamp}(\text{Table\_BC6B}[X] + (\text{PRNG} \& 7), -32, +60) + \text{BaseOffset}[X]$$
+
+- El valor modula la distancia entre el centro de la raqueta y el punto de contacto con la pelota.
+- Esto certifica la regla de `sweet_factor` implementada en `player.py` y `player.gd`, que ajusta la potencia de salida seg?n la distancia al sweet spot.
