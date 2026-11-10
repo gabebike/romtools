@@ -49,12 +49,16 @@ from PIL import Image
 
 AQUI = Path(__file__).resolve().parent
 PROY = AQUI.parent / "smash-tennis-godot"
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
+if not M7.exists():
+    M7 = (Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
+          if Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe").exists()
+          else Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe"))
 GODOT = Path(os.environ.get(
     "GODOT_EXE",
     r"C:\Users\gab3\AppData\Local\Microsoft\WinGet\Packages"
     r"\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe"
-    r"\Godot_v4.7.2-stable_win64.exe"))
+    r"\Godot_v4.7.2-stable_win64_console.exe"))
 TMP = Path(tempfile.gettempdir()) / "puerta_dip"
 
 # paso, frame de m7probe esperado, ventana de filas del fondo.  La ventana
