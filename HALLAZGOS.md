@@ -3920,13 +3920,19 @@ Cuando la pelota impacta el suelo ($Z \le 0$):
    - Se carga el coeficiente de restitución vertical de la superficie activa desde `$0168`.
    - Se ejecuta `$80:8B65` (multiplicación hardware SNES $16 	imes 8 \gg 8$).
    - Fórmula determinista de rebote vertical:
-     $$V_{z, 	ext{rebote}} = \left\lfloor rac{|V_{z, 	ext{impacto}}| 	imes 	ext{REST\_V}}{256} ightfloor$$
+     $$V_{z, 	ext{rebote}} = \left\lfloor rac{|V_{z, 	ext{impacto}}| 	imes 	ext{REST\_V}}{256} 
+ight
+floor$$
 3. **Fricción horizontal tangencial:**
    - Se carga el coeficiente de fricción horizontal de la superficie desde `$0166`.
    - Se ejecuta `$80:8B9C` sobre $V_x$ y $V_y$.
    - Debido a la propagación del borrow en el complemento a dos con residuo fraccionario, la operación equivale exactamente a la división entera con suelo (floor division):
-     $$V_{x, 	ext{rebote}} = \left\lfloor rac{V_x 	imes 	ext{FRIC\_H}}{256} ightfloor$$
-     $$V_{y, 	ext{rebote}} = \left\lfloor rac{V_y 	imes 	ext{FRIC\_H}}{256} ightfloor$$
+     $$V_{x, 	ext{rebote}} = \left\lfloor rac{V_x 	imes 	ext{FRIC\_H}}{256} 
+ight
+floor$$
+     $$V_{y, 	ext{rebote}} = \left\lfloor rac{V_y 	imes 	ext{FRIC\_H}}{256} 
+ight
+floor$$
 
 ### 27.2 Coeficientes exactos por superficie extraídos de ROM
 Extraídos de las rutinas de inicialización de pista en banco 01 de la ROM:
@@ -4172,3 +4178,28 @@ $$\Delta X_{\text{impacto}} = \text{Clamp}(\text{Table\_BC6B}[X] + (\text{PRNG} 
 
 - El valor modula la distancia entre el centro de la raqueta y el punto de contacto con la pelota.
 - Esto certifica la regla de `sweet_factor` implementada en `player.py` y `player.gd`, que ajusta la potencia de salida seg?n la distancia al sweet spot.
+
+
+---
+
+## 33. GEOMETRIA DE PROYECCION 3D -> 2D EN HARDWARE (OAM Y MODO 7)
+
+### 33.1 Analisis de 4843 fotogramas de OAM ($7E:05A0 y $7E:05A4)
+El cotejo contra la traza continua de 4843 frames (`romtools/paridad_oam_real.csv`) extraida de emulacion demuestra las siguientes propiedades deterministas de la proyeccion:
+
+1. **Ortogonalidad perfecta en X**:
+   $$\text{OAM}[40].X = \text{OAM}[41].X \quad \forall \text{ frame}$$
+   El centro horizontal de la sombra en el suelo coincide con el centro horizontal del sprite de la pelota en el 100.0% de los frames.
+
+2. **Desacoplamiento vertical por altura ($Z$)**:
+   $$\text{Y}_{\text{pantalla}} = \text{Y}_{\text{sombra}} - Z_{\text{px}}$$
+   El sprite de la pelota se renderiza a una coordenada de pantalla desplazada verticalmente hacia arriba exactamente por la altura calculada $Z_{\text{px}}$ en pixeles.
+
+3. **Impacto en Suelo ($Z = 0$)**:
+   En el instante del bote (por ejemplo frame 2708 medido en WRAM):
+   $$Z_{\text{px}} = 0 \implies \text{Y}_{\text{pantalla}} = \text{Y}_{\text{sombra}} = 76\text{ px}$$
+
+4. **Matriz Mode 7 de Partido**:
+   El estado PPU en emulador registra que durante el gameplay la matriz Mode 7 opera como la identidad:
+   $$\mathbf{M}_7 = \begin{pmatrix} 256 & 0 \\ 0 & 256 \end{pmatrix}, \quad M7X = 128$$
+   Todo el movimiento de camara en pantalla es traslacion pura de scroll ($BG1HOFS$, $BG1VOFS$), acotado a $[-16, +16]$ en lateral y $[-26, +2]$ en vertical.
