@@ -1,0 +1,48 @@
+# Semillas del desensamblado de Smash Tennis (Europe).
+#
+# Cada linea es una direccion del espacio de 24 bits del loader (el mismo que
+# usan las sondas de Mesen).  El resto, tras #, es comentario.
+# Fuente de cada una: romtools/HALLAZGOS.md (seccion indicada).
+#
+# Esto NO es una lista de desos: son puntos de entrada ya medidos en ejecucion.
+# El script desensambla desde aca y sigue llamadas y saltos por su cuenta.
+
+# --- cadena del balon (24, 25) ---
+8188A1   # empaquetador de sprites: JSL de todos los objetos
+8192A2   # integracion 3D del balon (x/y/z de 24 bits)
+819239   # gravedad: $1426 -= $0126
+8192EB   # escritura de la altura ($1433)
+8192FF   # dibujante del balon (tabla $9F8C -> tiles)
+819DDC   # dibujante del balon: entrada
+819E3B   # dibujante del balon: salida
+81B439   # impulso del golpe ($7E:0001+X)
+81B46F   # escritura de la gravedad del golpe
+808B9C   # reparto x/y de la velocidad
+809496   # efecto que dispara la recarga de gravedad
+80AA36   # integracion de objetos ($102A/$102E)
+
+# --- rebote y friccion (27) ---
+81996A   # rebote en suelo
+819360   # friccion por superficie
+
+# --- apuntado y division (28) ---
+81B1D3   # apuntado con cruceta
+808D0D   # division hardware
+81B247   # consumidor del apuntado
+
+# --- saque (29) ---
+81B430   # saque: inicio del bloque
+81B466   # saque: fin del bloque
+819A8D   # override de rebote del saque
+
+# --- maquina de estados del jugador (30) ---
+81BB3A   # cadencia del swing
+81BB40   # cadencia del swing (continuacion)
+
+# --- PRNG oficial (31) ---
+808B0B   # PRNG SNES: inicio
+808B14   # PRNG SNES: fin
+
+# --- impacto de la raqueta (32) ---
+81A5E8   # sweet spot / offset lateral
+81A620   # jitter del PRNG

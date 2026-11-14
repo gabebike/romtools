@@ -1,0 +1,9 @@
+programa      = smash_eu.sfc
+base          = 0
+lenguaje      = 65816:LE:24:snes
+compilador    = default
+bloques       = 35
+funciones     = 165
+simbolos      = 338
+llamadas      = 47
+cadenas       = 0

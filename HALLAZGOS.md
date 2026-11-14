@@ -2452,6 +2452,8 @@ LO QUE NO HIZO (honestidad)
 - REA **no desensamblo** el ROM: sin sustituto honesto para el desensamblaje,
   la ingenieria inversa de codigo sigue siendo Mesen (instrumentacion) +
   romtools (medicion) + Ghidra headless.  Afirmar lo contrario seria falso.
+  Ese sustituto YA existe y esta medido: ver **§34** (Ghidra 12.1.4 +
+  ghidra-snes 12.0.4, 165 funciones y 2.062 instrucciones, con puerta propia).
 - "Lo que haga falta" se concreto, ademas de la identidad, en EL ENTORNO
   NOCTURNO que faltaba al proyecto: muro, banda alta y juez -> §18.
 
@@ -4203,3 +4205,203 @@ El cotejo contra la traza continua de 4843 frames (`romtools/paridad_oam_real.cs
    El estado PPU en emulador registra que durante el gameplay la matriz Mode 7 opera como la identidad:
    $$\mathbf{M}_7 = \begin{pmatrix} 256 & 0 \\ 0 & 256 \end{pmatrix}, \quad M7X = 128$$
    Todo el movimiento de camara en pantalla es traslacion pura de scroll ($BG1HOFS$, $BG1VOFS$), acotado a $[-16, +16]$ en lateral y $[-26, +2]$ en vertical.
+
+## 34. DESENSAMBLADO DE LA ROM: REA NO PUEDE, GHIDRA+GHIDRA-SNES SI
+
+Esta seccion documenta la unica via de desensamblado 65816 que quedo
+funcionando, con numeros medidos, y cierra el pendiente "REA + Ghidra".
+
+### 34.1 REA no acepta la ROM (medido, no supuesto)
+
+`rea-agents` 6.4.0 responde y su proveedor Ghidra figura como *available*,
+pero el artefacto se rechaza antes de llegar a Ghidra:
+
+```
+open_binary("R:\win\Smash Tennis (Europe).sfc", provider_id="ghidra")
+-> target_unavailable: "Cannot open artifact: unsupported binary format."
+   reason: "unsupported binary format"
+```
+
+Formatos que declara: ELF, PE, Mach-O, DOS MZ/COM, ZIP/IPA/APK/MSIX/AppX,
+ASAR, DMG/PKG, plist, JavaScript y source map. **No hay 65816 ni SNES.**
+El intento con un ZIP contenedor (§16) solo produce evidencia de identidad
+(hashes), no desensamblado. Conclusion: REA no es una via de entrada para
+esta ROM.
+
+### 34.2 Lo que si funciona: Ghidra 12.1.4 + ghidra-snes 12.0.4
+
+```
+SNES ROM Loader: mode=LoROM source=INTERNAL_HEADER romOffset=0x0 romSize=0x100000
+Using Language/Compiler: 65816:LE:24:snes:default
+```
+
+El loader mapea la ROM al espacio de 24 bits del CPU con bancos `80..9F`
+(`808000..9FFFFF`), el espejo `008000..00FFFF`, WRAM `7E0000..7FFFFF` y los
+registros MMIO, y los bloques ROM ya vienen con `x=true`. **Las direcciones
+coinciden con las de las sondas de Mesen**: `$81:88A1` es `8188a1`.
+
+### 34.3 Dos escollos medidos (y como se esquivaron)
+
+1. **El analisis automatico aborta**:
+   `ConstantPropagationAnalyzer -> AssertException: Not a valid Address on
+   instruction at 808078`. No se puede apagar por opciones: al listar
+   `Program.ANALYSIS_PROPERTIES` la opcion `Constant Propagation` responde
+   `existia=false` (es un analizador prototipo). Desactivar `Decompiler Switch
+   Analysis`, `Call Convention ID` y `Stack` no evita el aborto.
+   -> Se importa con `-noanalysis` y se desensambla con un script propio.
+   El `Disassembler` de Ghidra **si funciona** sobre esta ROM: el que falla es
+   el propagador de constantes, no el desensamblador.
+2. **`analyzeHeadless.bat` parte los argumentos por espacios**, y
+   `R:\Documents\Proyecto predeterminado\...` rompe el `-postScript`
+   (`No se esperaba .sfc en este momento`). Proyecto, copia de ROM, semillas y
+   salida temporal viven en `%LOCALAPPDATA%\ghidra_smash`.
+
+### 34.4 Como desensambla (`romtools/ghidra`)
+
+Descenso recursivo desde raices reales, no barrido ciego:
+
+1. los **10 vectores** del 65816 (`00:FFE4..00:FFFF`). Medidos en esta ROM:
+
+   | vector | valor | destino |
+   |---|---|---|
+   | COP / BRK / ABORT (nativo) | `81E0` | `80:81E0` |
+   | NMI (nativo) | `8276` | `80:8276` |
+   | IRQ (nativo) | `82C5` | `80:82C5` |
+   | COP / ABORT (emulacion) | `81E0` | `80:81E0` |
+   | NMI (emulacion) | `8276` | `80:8276` |
+   | **RESET** | **`8000`** | **`80:8000` = fichero `0x0000`** |
+   | IRQ/BRK (emulacion) | `82C5` | `80:82C5` |
+
+   El RESET apunta a `80:8000`, o sea el offset `0x0000` del fichero, donde
+   empieza `18 FB E2 20 C2 10 4B AB F4 00 00 2B A9 01 8D 0D 42 ...`
+   (CLC / XCE / SEP #$20 / REP #$10 / PHK / PLB / PEA $0000 / PLD / LDA #$01 /
+   STA $420D): el arranque estandar de un juego de SNES. Que `rom.data[0xFFFC]`
+   valga `FF FF` no contradice nada: en LoROM el vector vive en el espejo
+   `00:FFFC`, que es el offset `0x7FFC` del fichero.
+
+2. las **16 semillas medidas con Mesen** (`romtools/ghidra/semillas.txt`):
+   `81:88A1`, `81:92A2`, `81:9239`, `81:9DDC`, `81:B439`, `80:8B9C`,
+   `80:9496`, `80:AA36`, `81:996A`, `81:9360`, `81:B1D3`, `81:B247`,
+   `81:B430`, `81:BB3A`, `80:8B0B`, `81:A5E8`.
+
+3. **pasadas** siguiendo destinos de `JSR`/`JSL`/`JMP` hasta que no aparecen
+   nuevos (los destinos que caen dentro de otra funcion se recuerdan para no
+   reintentarlos).
+
+Resultado medido de la corrida completa:
+
+```
+funciones sembradas por vectores :   4
+funciones nuevas por semillas    :  18
+pasada 0                         : 148 funciones nuevas (216 referencias)
+pasada 1                         : sin destinos nuevos
+total funciones                  : 165
+total instrucciones              : 2062
+exportado                        : 165 funciones, 338 simbolos, 47 llamadas
+```
+
+Puerta: `python romtools/ghidra/comprobar.py` coteja 16 direcciones medidas
+con Mesen y distingue **funcion** (es entrada de rutina) de **codigo** (cae
+dentro de una rutina ya desensamblada). Las 16 quedan cubiertas:
+`8188A1`, `8192A2`, `819239`, `8192EB`(codigo, dentro de `FUN_8192a9`),
+`81B439`, `81B46F`(codigo, dentro de `FUN_81b466`), `80AA36`, `808B9C`,
+`809496`, `81996A`, `819360`(codigo), `81B1D3`, `808B0C`(codigo), `81B430`,
+`81BB3A`, `81A5E8`.
+
+### 34.5 Lo que el desensamblado ya confirmo y lo que agrego
+
+**Confirmado (§25.3), `81:9239`** — la gravedad es exactamente lo medido:
+
+```
+819239  LDA $1426      ; velocidad vertical de 24 bits
+81923C  SEC
+81923D  SBC $0126      ; menos la gravedad del frame
+819240  STA $1426
+819243  BCS $81925E    ; sin acarreo => no hay que tocar el byte alto
+819245  SEP #$20
+819247  DEC $1428      ; byte alto de la velocidad
+81924A  REP #$20
+81924C  LDA $D2
+81924E  BNE $81925E
+819250  LDA $012A      ; recarga de gravedad
+819253  STA $0126
+819256  JSR $9496      ; efecto (escritor de $0126)
+819259  DEC $14BC
+81925C  DEC $DA
+```
+
+**Nuevo, misma rutina** — despues de integrar la gravedad, la velocidad
+horizontal se escala con una tabla de 4 factores elegida por `$142F`:
+
+```
+81925E  LDA $142F
+819261  LDX #$00CC      ; 204/256 = 0.797
+819264  CMP #$00C8      ; 200
+819267  BCC $81928D
+819269  LDX #$00D9      ; 217/256 = 0.848
+81926C  CMP #$00F0      ; 240
+81926F  BCC $81928D
+819271  LDX #$00E6      ; 230/256 = 0.898
+819274  CMP #$0118      ; 280
+819277  BCC $81928D
+819279  LDX #$00F3      ; 243/256 = 0.949
+81927C  CMP #$0140      ; 320
+81927F  BCC $81928D
+819281  LDA $141E      ; por encima de 320: velocidad SIN escalar
+819284  STA $20
+819286  LDA $1422
+819289  STA $22
+81928B  BRA $8192A9
+81928D  STX $30        ; el factor entra como multiplicando
+81928F  LDA $141E
+819292  STA $32
+819294  JSL $808B9C    ; reparto x/y con la escala aplicada
+819298  LDA $35
+81929A  STA $20
+81929C  LDA $1422
+```
+
+Es decir: cuanto mas alto el balon (`$142F`), mas se acerca el factor a 1
+(0,797 -> 0,848 -> 0,898 -> 0,949) y a partir de `0x140` no se aplica. El
+calculo lo hace `80:8B9C` con el multiplicador por hardware:
+
+```
+808B9C  PHP
+808B9D  REP #$20
+808B9F  LDA $32        ; magnitud
+808BA1  BPL $808BA7
+808BA3  EOR #$FFFF     ; valor absoluto
+808BA6  INC
+808BA7  STA $38
+808BA9  SEP #$20
+808BAB  LDA $30        ; factor (de la tabla de arriba)
+808BAD  STA $004202    ; multiplicador hardware
+808BB1  LDA $38
+808BB3  STA $004203
+808BB7  NOP
+808BB8  REP #$20
+808BBA  ADC $36
+808BBC  LDA $004216    ; producto
+808BC0  STA $34
+808BC2  SEP #$20
+808BC4  LDA $39
+808BC6  STA $004203
+```
+
+`80:8B9C` es el "reparto x/y" que ya citaba §25.1: Ghidra le asigna 11 bytes
+porque el flujo se corta en el `BPL`, pero la rutina sigue por caida hasta
+`808BC6` y usa `$30` (factor), `$32` (magnitud), `$36` (offset de redondeo),
+`$38` (absoluto) y entrega el resultado en `$34`/`$35`. **Los tamanos de
+funcion del descenso recursivo son cotas inferiores, no medidas**: para
+saber el final real hay que seguir el flujo a mano o con la sonda.
+
+### 34.6 Limites honestos
+
+- **No hay descompilador 65816** en Ghidra: se obtiene ensamblador, xrefs y
+  grafo, no pseudocodigo C.
+- El desensamblado es recursivo desde semillas: el codigo al que solo se llega
+  por punteros en tablas (indirectos) queda fuera hasta sembrar su direccion.
+- No reemplaza a Mesen: Ghidra dice *que* hace una rutina, Mesen dice *cuanto*
+  vale en un frame. La tabla de escala de 34.5 es lectura de codigo; hay que
+  medirla en ejecucion antes de cablearla al clon.
+
