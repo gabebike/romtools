@@ -35,7 +35,7 @@
 -- de costura (romtools/cose_banda_alta.py) valida la coherencia; si un frame
 -- esta rotado, la valla saldria con costura y se descarta por voto.
 --
--- QUE DEJA (K:\Documents\Mesen2\LuaScriptData\spc_band_alta\)
+-- QUE DEJA (R:\Documents\Mesen2\LuaScriptData\spc_band_alta\)
 -- =========================================================
 --   diario.txt                    una linea por evento y por captura
 --   ba_k<k>_f<frame>_dx<dx>_dy<dy>.png   captura de intro alto con su pan

@@ -7,12 +7,12 @@ from __future__ import annotations
 import sys
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-sys.path.insert(0, r'K:\Documents\Proyecto predeterminado\romtools')
+sys.path.insert(0, r'R:\Documents\Proyecto predeterminado\romtools')
 
 from snes import SNESRom
 from disasm import disasm_one
 
-ROM = r'M:\win\Smash Tennis (Europe).sfc'
+ROM = r'R:\win\Smash Tennis (Europe).sfc'
 
 
 def listar(rom, raiz, max_ins=120):

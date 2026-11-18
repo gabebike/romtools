@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import anim_exporta as AE  # noqa: E402
 import ancla_static as AN  # noqa: E402
 
-CAP = Path(r"K:\Documents\Mesen2\LuaScriptData\anim_jug")
+CAP = Path(r"R:\Documents\Mesen2\LuaScriptData\anim_jug")
 SAL = Path(__file__).parent / "salida" / "anim"
 
 # El juez de silla contamina un lado cuando el jugador real se sale de

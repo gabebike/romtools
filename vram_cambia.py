@@ -6,7 +6,7 @@ la cámara/proyección se escribe en la tilemap y no hay scroll de BG.
 import numpy as np
 from pathlib import Path
 
-CARP = Path(r"K:\Documents\Mesen2\LuaScriptData\vram_diff")
+CARP = Path(r"R:\Documents\Mesen2\LuaScriptData\vram_diff")
 FRAMES = [2746, 2747, 2748, 2749, 2750, 2751, 2752, 2753, 2754]
 
 

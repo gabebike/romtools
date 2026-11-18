@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\todo')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\todo')
 RE = re.compile(r'\b([0-9A-F]{5})=([0-9A-F]{2})')
 
 CAMPOS = []

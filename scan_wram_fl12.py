@@ -4,7 +4,7 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl12_antes")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl12_antes")
 frames = sorted(int(p.stem.split("_")[1]) for p in d.glob("wram_*.bin"))
 print(f"{len(frames)} dumps WRAM: f{frames[0]}..f{frames[-1]}")
 

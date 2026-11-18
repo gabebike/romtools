@@ -49,7 +49,7 @@
 --     sale es la transicion de entrada (el mode 7 rota la escena ahi y el
 --     scroll deja de ser paneo puro; medido en m7probe: la zona del dip).
 --
--- QUE DEJA (K:\Documents\Mesen2\LuaScriptData\spc_oficiales\)
+-- QUE DEJA (R:\Documents\Mesen2\LuaScriptData\spc_oficiales\)
 -- ===========================================================
 --   pista.txt                    entrada: numero de pista (0..8)
 --   diario.txt                   una linea por evento y por captura

@@ -43,7 +43,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-ROM = Path(r"M:\win\Smash Tennis (Europe).sfc")
+ROM = Path(r"R:\win\Smash Tennis (Europe).sfc")
 
 # Los colores medidos en la pista azul (night / backdrop noche), y su valor de
 # 15 bits segun v8 = (v5 << 3) | (v5 >> 2)

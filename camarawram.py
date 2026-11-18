@@ -53,7 +53,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-BASE = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
+BASE = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
 
 # caso centrado, medido en las capturas
 X_CENTRO = 127.5

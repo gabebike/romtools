@@ -10,9 +10,9 @@ izquierdas deben coincidir con figura_der.png (mismo mundo, dy 0).
 import numpy as np
 from PIL import Image
 
-A = (r"K:\Documents\Proyecto predeterminado\romtools"
+A = (r"R:\Documents\Proyecto predeterminado\romtools"
      r"\salida\arbitro_demo_crop.png")
-B = (r"K:\Documents\Proyecto predeterminado\smash-tennis-godot"
+B = (r"R:\Documents\Proyecto predeterminado\smash-tennis-godot"
      r"\assets\sprites\figura_der.png")
 
 a = np.asarray(Image.open(A).convert("RGBA")).astype(int)

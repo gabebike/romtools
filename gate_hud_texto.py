@@ -38,8 +38,8 @@ import sys
 import numpy as np
 from PIL import Image
 
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
-FL15 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
+FL15 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
 CAP = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 
 BLANCO = (231, 231, 231)

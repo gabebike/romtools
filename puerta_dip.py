@@ -66,7 +66,10 @@ TMP = Path(tempfile.gettempdir()) / "puerta_dip"
 # jugadores/HUD (en el ROM el partido sigue; en el clon esta retenido).
 PASOS = [
     (10, 85, (0, 25)),      # vista alta: muro del fondo sobre los linieres
+    (20, 95, (0, 16)),      # vista alta descendente: muro
     (30, 105, (0, 24)),     # bajando: muro alto
+    (40, 115, (0, 20)),     # bajando a media altura: muro
+    (50, 125, (53, 70)),    # entrando a pista: fondo despejado
     (60, 135, (48, 67)),    # plano medio: pista sin nadie
     (120, 195, (118, 157)), # reposo: fondo de pista
 ]

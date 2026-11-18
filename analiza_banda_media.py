@@ -6,8 +6,8 @@
 from pathlib import Path
 import numpy as np
 
-fl13 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
-llam = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+fl13 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+llam = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 
 
 def carga(ruta):

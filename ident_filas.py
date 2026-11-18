@@ -5,7 +5,7 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
 
 # firmas: letra -> (tiles fila_superior, tiles fila_inferior)
 FIRMAS = {

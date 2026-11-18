@@ -27,8 +27,8 @@ from camara_orig import z_de_y, px_por_m, X_CENTRO
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
-OUT = Path(r'K:\Documents\Proyecto predeterminado\romtools')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
+OUT = Path(r'R:\Documents\Proyecto predeterminado\romtools')
 
 FPS = 60.0
 VENTANA = 11

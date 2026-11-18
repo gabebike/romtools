@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 d = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-    r"K:\Documents\Mesen2\LuaScriptData\fl11_pinta")
+    r"R:\Documents\Mesen2\LuaScriptData\fl11_pinta")
 frames = sorted(int(p.stem.split("_")[1]) for p in d.glob("vram_*.bin"))
 print(f"{len(frames)} dumps VRAM: f{frames[0]}..f{frames[-1]}")
 

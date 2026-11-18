@@ -4,14 +4,14 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl12_antes")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl12_antes")
 frames = sorted(int(p.stem.split("_")[1]) for p in d.glob("vram_*.bin"))
 
 usados = [122, 124, 125, 159, 174, 176, 189, 194, 195, 196, 204, 205, 206, 207,
           221, 222, 227, 228, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252]
 
 # estado final conocido (f1875)
-d2 = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+d2 = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 Vf = np.frombuffer((d2 / "vram_llam.bin").read_bytes(), dtype=np.uint8)
 
 

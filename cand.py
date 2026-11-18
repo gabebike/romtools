@@ -16,7 +16,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-RUTA = Path(r'K:\Documents\Mesen2\LuaScriptData\bola\bola.txt')
+RUTA = Path(r'R:\Documents\Mesen2\LuaScriptData\bola\bola.txt')
 
 RE_DIR = re.compile(r'^\s+\$([0-9A-F]{5})\s+banco(\d+)\s+(\d+)\s*$')
 RE_TRAZ = re.compile(r'^\s+\$([0-9A-F]{5})\s+(\d+)\s+(-?\d+)\s+(-?\d+)\s+(.*)$')

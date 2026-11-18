@@ -52,7 +52,7 @@ from scipy import ndimage
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-CAPTURA = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+CAPTURA = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 FILAS_BAJO = [150, 156, 162, 168, 174, 180]
 H_REF = 224
 

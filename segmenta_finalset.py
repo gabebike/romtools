@@ -3,8 +3,8 @@
 from pathlib import Path
 import numpy as np
 
-c = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
-sal = Path(r"K:\Documents\Proyecto predeterminado\romtools\salidas")
+c = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+sal = Path(r"R:\Documents\Proyecto predeterminado\romtools\salidas")
 rom = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode\mprobe\smash.sfc").read_bytes()
 
 raw = (c / "scr_llam.bin").read_bytes()

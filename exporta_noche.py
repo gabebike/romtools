@@ -34,10 +34,10 @@ from collections import Counter
 import numpy as np
 from PIL import Image
 
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
-PANOS = r"K:\Documents\Proyecto predeterminado\romtools\salida\panos.csv"
-SALIDA = r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
-SPR = r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\sprites"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
+PANOS = r"R:\Documents\Proyecto predeterminado\romtools\salida\panos.csv"
+SALIDA = r"R:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
+SPR = r"R:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\sprites"
 TEMP = r"C:\Users\gab3\AppData\Local\Temp\opencode"
 
 N = 2400

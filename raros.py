@@ -22,8 +22,8 @@ from camara_orig import Y_FAR, Y_NEAR, Y0, X0_IZQ, X0_DER, PENDIENTE
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
-OUT = Path(r'K:\Documents\Proyecto predeterminado\romtools')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
+OUT = Path(r'R:\Documents\Proyecto predeterminado\romtools')
 
 
 def dentro(x, y):

@@ -35,7 +35,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import sprites_rom as SR   # noqa: E402
 
-DATOS = Path(r'K:\Documents\Mesen2\LuaScriptData\Example')
+DATOS = Path(r'R:\Documents\Mesen2\LuaScriptData\Example')
 PALBASE = 128
 OBJETOS = [8, 9, 16, 17, 18, 19, 20, 21, 22, 56, 57, 58, 59, 60,
            64, 65, 66, 80, 81, 82, 83, 84]

@@ -24,7 +24,7 @@ import anim_exporta as AE  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-CAP = Path(r"K:\Documents\Mesen2\LuaScriptData\anim_jug")
+CAP = Path(r"R:\Documents\Mesen2\LuaScriptData\anim_jug")
 SAL = Path(__file__).parent / "salida" / "entorno"
 
 # frames elegidos: cada uno vio una instancia "rara" en entorno_reacciones.py

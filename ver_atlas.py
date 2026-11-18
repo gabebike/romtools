@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-PROY = Path(r"K:\Documents\Proyecto predeterminado"
+PROY = Path(r"R:\Documents\Proyecto predeterminado"
             r"\smash-tennis-godot\assets\anim")
 SALIDA = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 

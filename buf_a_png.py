@@ -8,8 +8,8 @@ try:
 except ImportError:
     raise SystemExit("falta Pillow")
 
-src = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla")
-dst = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+src = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla")
+dst = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
 dst.mkdir(exist_ok=True)
 
 for p in sorted(src.glob("buf_*.bin")):

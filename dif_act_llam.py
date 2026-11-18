@@ -3,8 +3,8 @@
 from pathlib import Path
 import numpy as np
 
-d1 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl11_pinta")
-d2 = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+d1 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl11_pinta")
+d2 = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 
 a = np.frombuffer((d1 / "vram_1856.bin").read_bytes(), dtype=np.uint8)
 b = np.frombuffer((d2 / "vram_llam.bin").read_bytes(), dtype=np.uint8)

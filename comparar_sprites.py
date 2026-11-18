@@ -75,7 +75,7 @@ def main():
     # La pantalla la saco emu.takeScreenshot() en el MISMO frame que la OAM,
     # asi que no hay que buscar escala ni desplazamiento: es 256x224.
     ruta = DATOS_PANT = Path(
-        r'K:\Documents\Mesen2\LuaScriptData\Example\pantalla.png')
+        r'R:\Documents\Mesen2\LuaScriptData\Example\pantalla.png')
     im = Image.open(ruta).convert('RGB')
     print(f'pantalla: {im.size[0]}x{im.size[1]}')
     cap = np.asarray(im).astype(int)

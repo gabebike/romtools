@@ -49,8 +49,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
-GODOT = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
+GODOT = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot")
 OUT = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 SALIDA = GODOT / "src" / "render" / "hud_fuente.gd"
 
@@ -111,9 +111,9 @@ COLS_GD = {"negro": (0, 0, 0), "gris": (66, 66, 66), "violeta": (115, 115, 255)}
 # FL15 (buf_*.png).  Calibracion: fila del mapa R -> PNG 8R-1..8R+6, asi
 # que la fila 14 = PNG 111: texto en 111..126 (filas 14-15) y subrayada
 # en 127..131 (fila 16, mismos 5 colores que la banda inferior).
-FL13 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
-FL15 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
-PAL_LLAM = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9\pal_llam.bin")
+FL13 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+FL15 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+PAL_LLAM = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9\pal_llam.bin")
 S_LLAM_MEDIA = {4848: "NET", 5600: "OUT", 7264: "OUT"}
 FILA_MEDIA = 14      # fila del mapa 0xD000
 N_FILAS_MEDIA = 24   # filas 14..16 (2 de texto + 1 con subrayada)

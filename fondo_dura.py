@@ -1,6 +1,6 @@
 """fondo_dura.py - Extrae el fondo ESTATICO de la pista `dura` (con publico).
 
-Las 1801 capturas consecutivas del emulador (K:\\Documents\\Mesen2\\LuaScriptData
+Las 1801 capturas consecutivas del emulador (R:\\Documents\\Mesen2\\LuaScriptData
 \\\\captura, f2600..f4400) son de la pista `dura`: COLORES['dura'] = (90,132,115)
 dentro y (173,140,115) fuera, y esos son los dos colores dominantes del frame.
 
@@ -22,7 +22,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-CAPTURA = r"K:\Documents\Mesen2\LuaScriptData\captura"
+CAPTURA = r"R:\Documents\Mesen2\LuaScriptData\captura"
 SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "salida")
 
 

@@ -27,7 +27,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DATOS = Path(r'K:\Documents\Mesen2\LuaScriptData\Example')
+DATOS = Path(r'R:\Documents\Mesen2\LuaScriptData\Example')
 FILA_MAX = int(sys.argv[1]) if len(sys.argv) > 1 else 46
 
 

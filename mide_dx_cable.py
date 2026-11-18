@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FU = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+FU = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
 
 # fila del cable: verde damero (fila 104+dy) - 1
 VERDE = (0, 156, 41)

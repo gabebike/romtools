@@ -2,7 +2,7 @@
 
 Emulador instalado: `C:\Users\gab3\AppData\Local\Programs\bsnes-plus\bsnes-accuracy.exe`
 Acceso directo en el Escritorio: `bsnes-plus.lnk` (limpio, sin ROM)
-ROM: `M:\win\Smash Tennis (Europe).sfc`
+ROM: `R:\win\Smash Tennis (Europe).sfc`
 
 Todos los comandos son de línea de órdenes de bsnes-plus. Formato verificado
 leyendo el código fuente (`bsnes/ui-qt/application/arguments.cpp`):
@@ -21,7 +21,7 @@ Ejemplos: `018D26:w:cpu` · `1D90-1DA0:w:cpu` · `0110-012E:w:cpu`
 
 ```powershell
 $p = "C:\Users\gab3\AppData\Local\Programs\bsnes-plus\bsnes-accuracy.exe"
-Start-Process $p -ArgumentList '--show-debugger','--break-immediately','M:\win\Smash Tennis (Europe).sfc'
+Start-Process $p -ArgumentList '--show-debugger','--break-immediately','R:\win\Smash Tennis (Europe).sfc'
 ```
 
 Qué debería pasar:

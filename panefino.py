@@ -43,8 +43,8 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-AMBOS = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
-CAPTURA = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+AMBOS = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
+CAPTURA = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 
 # filas donde se miden los laterales: la parte baja de la pista, por debajo de
 # la red, donde la pista es mas ancha y los laterales estan mas separados y

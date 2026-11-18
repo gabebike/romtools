@@ -29,7 +29,7 @@
 -- propio momento de la carga, que es cuando el script se ejecuta una vez.
 -- Todo va envuelto en pcall: si algo falla, queda escrito QUE fallo.
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\spc_recon\spc_recon.txt)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\spc_recon\spc_recon.txt)
 --
 -- ARRANQUE (ojo: si Mesen2 ya esta abierto, el segundo proceso se lo pasa al
 -- primero y NO arranca en modo consola; hay que cerrarlo antes):

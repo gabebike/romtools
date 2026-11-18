@@ -42,7 +42,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-CAP = Path(r"K:\Documents\Mesen2\LuaScriptData\spc_oficiales")
+CAP = Path(r"R:\Documents\Mesen2\LuaScriptData\spc_oficiales")
 BD = {0: "resort", 1: "estadio", 2: "templo", 3: "playa", 4: "montana",
       5: "cesped", 6: "dura", 7: "tierra", 8: "noche"}
 

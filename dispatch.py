@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from snes import SNESRom  # noqa: E402
 from disasm import disasm_range  # noqa: E402
 
-r = SNESRom(r"M:\win\Smash Tennis (Europe).sfc")
+r = SNESRom(r"R:\win\Smash Tennis (Europe).sfc")
 d = r.data
 
 NAMES = (['SENSYU FORE-A', 'SENSYU FORE-B', 'SENSYU BACK-A', 'SENSYU BACK-B',

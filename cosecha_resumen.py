@@ -13,11 +13,11 @@ import struct
 from pathlib import Path
 from PIL import Image
 
-ORIGEN = Path(r"K:\Documents\Mesen2\LuaScriptData\cosecha")
+ORIGEN = Path(r"R:\Documents\Mesen2\LuaScriptData\cosecha")
 SALIDA = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode\cosecha")
 # PNGs de frame completo para el extractor (exporta_fuente_hud.py
 # cargar(pref, n) lee M7/<pref>NNNNN.png): h = ventana, l = llamada.
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
 
 BLANCO = (231, 231, 231)
 SOMBRA = (41, 0, 0)

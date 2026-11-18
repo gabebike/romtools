@@ -39,7 +39,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from src.sim.match import Partido            # noqa: E402
 from src.render.camera import Camera         # noqa: E402
 
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
 SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "salida")
 AMARILLO = np.array([189, 173, 0])
 DT = 1 / 60.0

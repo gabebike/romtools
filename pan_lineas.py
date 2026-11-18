@@ -32,7 +32,7 @@ from PIL import Image
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SALIDA = os.path.join(BASE, "salida")
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
 
 BANDAS = {"lejana": (44, 53, 40, 216), "cercana": (198, 207, 40, 216)}
 BUSCA = 40

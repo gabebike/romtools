@@ -64,7 +64,7 @@
 -- bytes y no se veia ni una pista de por que. Ahora cada vuelco va en pcall y
 -- cualquier error queda escrito en error.txt con su frame.
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\spc_saca\cancion_NNNN.spc)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\spc_saca\cancion_NNNN.spc)
 --
 -- ARRANQUE (ojo: si Mesen2 ya esta abierto, el segundo proceso se lo pasa al
 -- primero y NO arranca en modo consola; hay que cerrarlo antes):

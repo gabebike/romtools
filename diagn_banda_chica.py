@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 from pathlib import Path
 
-d = Path(r'K:\Documents\Mesen2\LuaScriptData\spc_pistas')
+d = Path(r'R:\Documents\Mesen2\LuaScriptData\spc_pistas')
 for p, k in [('resort', 0), ('temple', 2), ('beach', 3), ('mountain', 4)]:
     cap = np.asarray(Image.open(f'salida/captura2_{p}_256.png').convert('RGB')).astype(int)
     comp = np.asarray(Image.open(d / f'comp_k{k}.png').convert('RGB')).astype(int)

@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from pathlib import Path
 
-d = Path(r'K:\Documents\Mesen2\LuaScriptData\spc_pistas')
+d = Path(r'R:\Documents\Mesen2\LuaScriptData\spc_pistas')
 M = [('resort', 0), ('stadium', 1), ('temple', 2), ('beach', 3),
      ('mountain', 4), ('grass', 5), ('hard', 6), ('clay', 7)]
 bandas = [('grada 0-45', 0, 46), ('lejos 46-102', 46, 103),

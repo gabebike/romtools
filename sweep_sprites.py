@@ -80,7 +80,7 @@ def main():
     oam, cgram, vram = SR.leer_datos()
     objs = SR.objetos(oam)
     pan = Image.open(
-        Path(r'K:\Documents\Mesen2\LuaScriptData\Example\pantalla.png')
+        Path(r'R:\Documents\Mesen2\LuaScriptData\Example\pantalla.png')
     ).convert('RGB')
     if pan.size != (256, 224):
         pan = pan.resize((256, 224), Image.NEAREST)

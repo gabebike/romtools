@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-CARP = Path(r"K:\Documents\Mesen2\LuaScriptData\fisica2")
+CARP = Path(r"R:\Documents\Mesen2\LuaScriptData\fisica2")
 PASO = 4 + 131072
 
 

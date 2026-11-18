@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image
 
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
 
 
 def segs_columnas(cols):

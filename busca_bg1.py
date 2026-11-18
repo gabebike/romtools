@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-CPP = Path(r"K:\Documents\Mesen2\LuaScriptData\vram_diff")
-SAL = Path(r"K:\Documents\Proyecto predeterminado\romtools\demo")
+CPP = Path(r"R:\Documents\Mesen2\LuaScriptData\vram_diff")
+SAL = Path(r"R:\Documents\Proyecto predeterminado\romtools\demo")
 FR = 2750
 W, H = 256, 224
 

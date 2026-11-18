@@ -14,9 +14,9 @@ import numpy as np
 from PIL import Image
 
 DX = int(sys.argv[1]) if len(sys.argv) > 1 else 17
-A = (r"K:\Documents\Proyecto predeterminado\romtools"
+A = (r"R:\Documents\Proyecto predeterminado\romtools"
      r"\salida\juez_izq_demo_crop.png")
-B = (r"K:\Documents\Proyecto predeterminado\smash-tennis-godot"
+B = (r"R:\Documents\Proyecto predeterminado\smash-tennis-godot"
      r"\assets\sprites\figura_izq.png")
 
 a = np.asarray(Image.open(A).convert("RGBA")).astype(int)

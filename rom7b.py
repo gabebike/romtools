@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-ROM = Path(r'M:\win\Smash Tennis (Europe).sfc')
+ROM = Path(r'R:\win\Smash Tennis (Europe).sfc')
 LOROM = True                # la cabecera esta en 0x7FC0, luego es LoROM
 
 OPS = {

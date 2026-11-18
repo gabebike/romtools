@@ -46,7 +46,7 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 from paneley import medir            # noqa: E402  (el mismo medidor)
 
-CAPTURA = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+CAPTURA = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 UMBRAL = 5.0        # px: a partir de aqui el movimiento es real, no ruido
 
 

@@ -19,7 +19,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-FRAME = Path(r'K:\Documents\Mesen2\LuaScriptData\captura\f3500.png')
+FRAME = Path(r'R:\Documents\Mesen2\LuaScriptData\captura\f3500.png')
 
 
 def tiradas(mask):

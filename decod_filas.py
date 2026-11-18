@@ -3,8 +3,8 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
-c = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+c = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 
 # CGRAM de la escena de juego (usar la del llam, pal0 del texto)
 raw = (c / "pal_llam.bin").read_bytes() if (c / "pal_llam.bin").exists() else None

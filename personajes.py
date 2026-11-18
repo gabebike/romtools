@@ -35,7 +35,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 
 # Paleta real medida en las capturas del emulador. Son solo 106 colores, sin
 # compresion, asi que el color exacto si sirve aqui (a diferencia del video).

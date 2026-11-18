@@ -5,9 +5,9 @@
 from pathlib import Path
 import numpy as np
 
-fl12 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl12_antes")
-fl13 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
-llam = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+fl12 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl12_antes")
+fl13 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+llam = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 
 NET_OUT = [122, 175, 213, 214, 217, 218, 261, 262, 276, 277,
            513, 514, 521, 522]

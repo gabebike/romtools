@@ -40,7 +40,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-MSS = Path(r'K:\Documents\Mesen2\SaveStates\Smash Tennis (Europe)_11.mss')
+MSS = Path(r'R:\Documents\Mesen2\SaveStates\Smash Tennis (Europe)_11.mss')
 
 
 def descomprimir(d):

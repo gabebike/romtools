@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-CAP = Path(r"K:\Documents\Mesen2\LuaScriptData\anim_jug")
+CAP = Path(r"R:\Documents\Mesen2\LuaScriptData\anim_jug")
 SAL = Path(__file__).parent / "salida"
 GD = (Path(__file__).parent.parent / "smash-tennis-godot" / "src"
       / "render" / "hud_fuente.gd")

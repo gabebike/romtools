@@ -93,9 +93,9 @@ from PIL import Image, ImageDraw
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 AQUI = Path(__file__).resolve().parent
-DATOS = Path(r"K:\Documents\Mesen2\LuaScriptData\anim_jug")
+DATOS = Path(r"R:\Documents\Mesen2\LuaScriptData\anim_jug")
 SALIDA = AQUI / "salida" / "anim"
-EXAMPLE = Path(r"K:\Documents\Mesen2\LuaScriptData\Example")
+EXAMPLE = Path(r"R:\Documents\Mesen2\LuaScriptData\Example")
 
 ANCHO, ALTO = 256, 224
 

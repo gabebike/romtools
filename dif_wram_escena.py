@@ -4,7 +4,7 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl12_antes")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl12_antes")
 a = np.frombuffer((d / "wram_1152.bin").read_bytes(), dtype=np.uint8)
 b = np.frombuffer((d / "wram_1164.bin").read_bytes(), dtype=np.uint8)
 assert a.shape == b.shape == (0x20000,), (a.shape, b.shape)
@@ -19,7 +19,7 @@ for z in sorted(zonas):
     print(f"  7E:{z:04X}: {len(zonas[z])} B")
 
 # ¿aparecen los tiles del texto (122,124,125...) en WRAM?
-c = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+c = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 Vf = np.frombuffer((c / "vram_llam.bin").read_bytes(), dtype=np.uint8)
 
 usados = [122, 124, 125, 159, 174, 176, 189, 194, 195, 196, 204, 205, 206, 207,

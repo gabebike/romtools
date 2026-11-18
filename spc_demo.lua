@@ -48,7 +48,7 @@
 -- original); con otro dataset en la misma carpeta activaria la banda sin
 -- motivo.
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\spc_demo\)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\spc_demo\)
 -- ===================================================
 --   diario.txt              una linea por evento
 --   k<k>_01_fNNNN.png       captura en el instante del vuelco
@@ -62,7 +62,7 @@
 --                           valido para render, medido en spc_pistas)
 --
 -- Encaja con romtools/pista_reconstruye.py tal cual:
---   python pista_reconstruye.py K:\Documents\Mesen2\LuaScriptData\spc_demo <k>
+--   python pista_reconstruye.py R:\Documents\Mesen2\LuaScriptData\spc_demo <k>
 --
 -- ARRANQUE (si Mesen2 GUI esta abierto, NO arranca en modo consola):
 --   Mesen.exe --testrunner spc_demo.lua "smash.sfc" --timeout=900

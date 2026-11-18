@@ -189,6 +189,29 @@ pares LE: `8DB5 8DD5 8DF5 8E15 ...`).
 | `spc_perfil.py` | Barras de energía por décima de segundo: impacto con cola vs. sostenido |
 | `spc_coteja.py` | Correlación con desfase: ¿dos recortes son el mismo sonido? (11.11) |
 
+## REA y esta ROM: el límite, medido (15 nov)
+
+Se pidió «usar REA para SNES».  Probado en esta sesión, sin adornos:
+
+```
+rea.open_binary(path="R:\win\Smash Tennis (Europe).sfc", provider_id="ghidra")
+  -> target_unavailable
+     "Cannot open artifact: unsupported binary format."
+     details.reason = "unsupported binary format"
+```
+
+REA no tiene proveedor de 65816 ni contenedor de ROM de SNES.  Los formatos que
+abre son ELF/PE/Mach-O/MZ-COM/ZIP/APK/MSIX/AppX/ASAR/DMG/PKG/plist, JavaScript
+y source maps; `.sfc` no está en la lista.  `inspect_artifact` tampoco sirve sin
+una app abierta, y `list_architectures` no expone 65C816.
+
+O sea: **REA no puede ser la vía para el código de esta ROM**.  La cadena que sí
+funciona (y con la que están sacados todos los hallazgos) es Ghidra 12.1.4 con
+la extensión `ghidra-snes` 12.0.4 en modo headless, más
+`romtools/ghidra/scripts/DesensamblarSnes.java` para el desensamblado desde el
+vector de reset real.  Lo que REA sí puede mirar son los ejecutables de las
+herramientas (Mesen, Godot), y eso no dice nada del juego.
+
 ## Desensamblador: bugs encontrados y corregidos
 
 1. `peek()` devolvía `bytes` y se comparaba el objeto → `is_lorom()` siempre falso
@@ -3695,9 +3718,24 @@ Los dos descriptores tienen geometria identica (`FC FF FC FF`, base −4/−4):
 
 Y la tabla `$9F8C` (8 palabras) elige entre `$9FC4` (indices 0–4), `$9FCE`
 (5–6) y `$9FD8` (7) segun `($1433 >> 2) & $0E`.  O sea: **el tile del balon
-cambia con la altura** (0 a 7 tramos de 4 px), que es la animacion de
-profundidad.  Los tres descriptores solo se diferencian en el tile
-(`$82`, `$81`, `$80`).
+cambia con la altura**, que es la animacion de profundidad.  Los tres
+descriptores solo se diferencian en el tile (`$82`, `$81`, `$80`).
+
+**CORRECCION 15 nov: los tramos son de 8 px, no de 4.**  El `& $0E` deja los
+bits 3–5 del valor, asi que el indice real es `(altura >> 3) * 2`, o sea
+tramos de 8 px y no de 4.  Umbrales:
+
+| altura | tile | forma |
+|---|---|---|
+| 0–39 | `$82` | rombo 4x4 (12 px) |
+| 40–55 | `$81` | circulo 5x5 (21 px) |
+| >= 56 | `$80` | esfera 7x7 (37 px) |
+
+Confirmado pixel a pixel en las 2.400 capturas del original
+(`Mesen2/LuaScriptData/m7probe`, color exacto `(189,173,0)` con la sombra negra
+debajo): 1388 frames con balon localizado, el 7x7 aparece con hueco 57 y el 5x5
+con 55 (cambio en 56); el 5x5 aparece con 41 y el 4x4 con 39,5 (cambio en 40).
+Cero discrepancias.  El clon usaba 18/28 y dibujaba 7x7 casi todo el vuelo.
 
 ### 25.3 La gravedad es una variable, no una constante
 

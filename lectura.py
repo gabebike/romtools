@@ -25,7 +25,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 
 
 def pares_verticales(blanco, W):

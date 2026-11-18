@@ -28,7 +28,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
 VID = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode\smash_video.mp4")
 OUT = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode\gameplay")
 

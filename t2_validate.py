@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from snes import SNESRom  # noqa: E402
 from disasm import O, disasm_range, disasm_one  # noqa: E402
 
-r = SNESRom(r"M:\win\Smash Tennis (Europe).sfc")
+r = SNESRom(r"R:\win\Smash Tennis (Europe).sfc")
 d = r.data
 
 print("=" * 78)

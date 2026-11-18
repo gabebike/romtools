@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image
 
 GRABS = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
-SALIDA = Path(r"K:\Documents\Proyecto predeterminado\romtools\salida")
+SALIDA = Path(r"R:\Documents\Proyecto predeterminado\romtools\salida")
 
 CASOS = [
     ("arbitro", "ej_", (228, 68, 243, 121), SALIDA / "arbitro_demo_crop.png"),

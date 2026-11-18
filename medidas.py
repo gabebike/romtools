@@ -47,7 +47,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 
 # Laterales medidos (mediana de 60 capturas). Se ajustan con una recta porque
 # en pantalla los laterales SON rectas: x = a + b*y.

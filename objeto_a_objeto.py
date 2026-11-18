@@ -23,7 +23,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import sprites_rom as SR  # noqa: E402
 
-DATOS = Path(r'K:\Documents\Mesen2\LuaScriptData\Example')
+DATOS = Path(r'R:\Documents\Mesen2\LuaScriptData\Example')
 ZONA = (132, 170, 168, 216)      # alrededor del jugador de cerca
 GRUPO = [16, 17, 18, 19, 20, 21, 22, 8, 9]
 ZONA_LEJOS = (44, 12, 70, 52)

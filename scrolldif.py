@@ -46,7 +46,7 @@ import numpy as np
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-BASE = Path(r'K:\Documents\Mesen2\LuaScriptData\m7probe')
+BASE = Path(r'R:\Documents\Mesen2\LuaScriptData\m7probe')
 
 
 def main():

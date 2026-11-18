@@ -51,7 +51,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-BASE = Path(r'K:\Documents\Mesen2\LuaScriptData\m7probe')
+BASE = Path(r'R:\Documents\Mesen2\LuaScriptData\m7probe')
 
 # El fondo lejano de este modo esta en y=47, no en 48. Se mide asi que el
 # "paneo" es 0 cuando la camara esta en su sitio en ESTE juego, que es lo que

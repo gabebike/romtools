@@ -87,7 +87,7 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 AQUI = Path(__file__).resolve().parent
 ORIG = AQUI / 'orig400.png'
 CLON = AQUI / 'salida' / 'captura_godot_256.png'
-GODOT = Path(r'K:\Documents\Proyecto predeterminado\smash-tennis-godot'
+GODOT = Path(r'R:\Documents\Proyecto predeterminado\smash-tennis-godot'
              r'\assets\sprites')
 
 # nombre, x0, x1, y0, y1  (inclusivos), y el ancla respecto a la red

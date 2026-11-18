@@ -17,7 +17,7 @@
 import io
 
 ROM = r'C:\Users\gab3\AppData\Local\Temp\opencode\mprobe\smash.sfc'
-SALIDA = r'K:\Documents\Proyecto predeterminado\romtools\entradas_llam.txt'
+SALIDA = r'R:\Documents\Proyecto predeterminado\romtools\entradas_llam.txt'
 
 rom = io.open(ROM, 'rb').read()
 

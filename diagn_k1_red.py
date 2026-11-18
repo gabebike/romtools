@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image
 from pathlib import Path
 
-d = Path(r'K:\Documents\Mesen2\LuaScriptData\spc_pistas')
+d = Path(r'R:\Documents\Mesen2\LuaScriptData\spc_pistas')
 cap = np.asarray(Image.open('salida/captura2_stadium_256.png').convert('RGB')).astype(int)
 comp = np.asarray(Image.open(d / 'comp_k1.png').convert('RGB')).astype(int)
 ref = np.roll(comp, -1, axis=1)          # la comp esta +1 px en x

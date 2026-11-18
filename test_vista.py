@@ -17,9 +17,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-PROY = Path(r"K:\Documents\Proyecto predeterminado"
+PROY = Path(r"R:\Documents\Proyecto predeterminado"
             r"\smash-tennis-godot")
-ANIM = Path(r"K:\Documents\Proyecto predeterminado\romtools"
+ANIM = Path(r"R:\Documents\Proyecto predeterminado\romtools"
             r"\salida\anim")
 FRAME = PROY / "t_0000.png"
 

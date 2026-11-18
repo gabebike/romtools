@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 carpeta = Path(sys.argv[1] if len(sys.argv) > 1 else
-               r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam8")
+               r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam8")
 
 def cargar(nom):
     b = (carpeta / nom).read_bytes()

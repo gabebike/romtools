@@ -36,7 +36,7 @@ import numpy as np
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-DATOS = Path(r"K:\Documents\Mesen2\LuaScriptData\Example")
+DATOS = Path(r"R:\Documents\Mesen2\LuaScriptData\Example")
 ZONA = Path(__file__).resolve().parent / "salida" / "paletas_zona.txt"
 
 # Medidos en pantalla6_f1 con los sprites enmascarados (pista_morada.py)

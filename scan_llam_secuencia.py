@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-FL13 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+FL13 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
 
 def banda_info(v, fila0, nf):
     """Devuelve (tiles_distintos, n_celdas_con_entrada) de las filas

@@ -155,7 +155,7 @@ if __name__ == '__main__':
     import sys
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     r = SNESRom(sys.argv[1] if len(sys.argv) > 1
-                else r'M:\win\Smash Tennis (Europe).sfc')
+                else r'R:\win\Smash Tennis (Europe).sfc')
     h = r.header()
     print(f"Fichero : {r.path.name}")
     print(f"Tamano  : {r.size:,} bytes  ({r.nbanks} bancos x 32 KB)".replace(',', '.'))

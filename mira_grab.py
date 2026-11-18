@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
 LINEAS = [(148, 148, 165), (140, 148, 255), (165, 165, 165)]
 BLANCO = (231, 231, 231)
 REF = None

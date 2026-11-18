@@ -3,7 +3,7 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
 
 def tile_m(V, idx):
     off = 0xA000 + idx * 16

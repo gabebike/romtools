@@ -27,7 +27,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-DATOS = Path(r"K:\Documents\Mesen2\LuaScriptData\Example")
+DATOS = Path(r"R:\Documents\Mesen2\LuaScriptData\Example")
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent / "smash-tennis-py"))
 from src.render.sprites import COLORES_DE  # noqa: E402

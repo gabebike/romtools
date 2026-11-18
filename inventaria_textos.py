@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
 OUT = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 
 BLANCO = (231, 231, 231)

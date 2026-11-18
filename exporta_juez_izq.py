@@ -25,9 +25,9 @@ from pathlib import Path
 
 from PIL import Image
 
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
-SALIDA = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\sprites\juez_izq_noche.png")
-PANOS = Path(r"K:\Documents\Proyecto predeterminado\romtools\salida\panos.csv")
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
+SALIDA = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\sprites\juez_izq_noche.png")
+PANOS = Path(r"R:\Documents\Proyecto predeterminado\romtools\salida\panos.csv")
 
 # ventana de voto, en MUNDO.  X1 se para en 17 para NO coger la linea de
 # dobles (mundo x17..21); X0 llega a -75 y W0 a 0 porque la textura hornea

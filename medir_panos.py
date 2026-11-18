@@ -38,7 +38,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-CAP = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+CAP = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
 SALIDA = Path(__file__).resolve().parent / "salida"
 REF = 400                     # frame de referencia (paneo 0, verificado == orig400)
 BANDA_BASE = (104, 117)       # filas del damero a paneo 0

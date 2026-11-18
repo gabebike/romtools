@@ -20,7 +20,7 @@ import cv2
 import numpy as np
 
 G = r"C:\Users\gab3\AppData\Local\Temp\opencode\gameplay"
-R = r"K:\Documents\Mesen2\LuaScriptData"
+R = r"R:\Documents\Mesen2\LuaScriptData"
 SALIDA = G
 
 PARES = [

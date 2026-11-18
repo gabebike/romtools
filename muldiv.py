@@ -34,7 +34,7 @@ from snes import SNESRom  # noqa: E402
 from disasm import O, LEN, disasm_one, BIT_M, BIT_X  # noqa: E402
 
 MIN_RUN = 12
-r = SNESRom(r"M:\win\Smash Tennis (Europe).sfc")
+r = SNESRom(r"R:\win\Smash Tennis (Europe).sfc")
 d = r.data
 
 # registros de la ALU de la SNES

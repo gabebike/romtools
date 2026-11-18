@@ -22,7 +22,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\todo')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\todo')
 
 # "n=1234 AAAA=BB ..." -> solo los pares direccion=byte (el contador n= no vale)
 RE_CAMB = re.compile(r'\b([0-9A-F]{5})=([0-9A-F]{2})')
@@ -179,7 +179,7 @@ def main():
               f"{m['rango']:6d}  {pat}")
 
     # Volcar las 15 mejores a CSV para mirar la trayectoria entera
-    out = Path(r'K:\Documents\Proyecto predeterminado\romtools\balistica.csv')
+    out = Path(r'R:\Documents\Proyecto predeterminado\romtools\balistica.csv')
     with out.open('w', encoding='utf-8') as fh:
         cols = [m['addr'] for m in res[:15]]
         fh.write('frame,' + ','.join(f'${a:05X}' for a in cols) + '\n')

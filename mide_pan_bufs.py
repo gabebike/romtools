@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FU = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+FU = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
 
 print("frame  fila  dy    xmin xmax   dx_izq dx_der")
 for p in sorted(FU.glob("buf_*.png"), key=lambda q: int(q.stem.split("_")[1])):

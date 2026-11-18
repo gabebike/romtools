@@ -56,7 +56,7 @@
 --     NO cambia entre checkpoints (medido: 0 bytes) y el tile maximo en
 --     los 30000 frames es 238 -> no hace falta volcarla por frame.
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\anim_jug\)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\anim_jug\)
 -- ====================================================
 --   diario.txt        navegacion, checkpoints de VRAM, aviso de cambios
 --   f<NNNNN>.png      captura de CADA frame de partido (256x224)

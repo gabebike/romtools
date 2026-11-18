@@ -22,7 +22,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
 SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "salida")
 
 # Los colores de la escena de la pista noche, medidos uno a uno.  TODO lo que

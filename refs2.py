@@ -14,12 +14,12 @@ import sys
 from collections import defaultdict
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-sys.path.insert(0, r'K:\Documents\Proyecto predeterminado\romtools')
+sys.path.insert(0, r'R:\Documents\Proyecto predeterminado\romtools')
 
 from snes import SNESRom
 from disasm import disasm_one, O, LEN
 
-ROM = r'M:\win\Smash Tennis (Europe).sfc'
+ROM = r'R:\win\Smash Tennis (Europe).sfc'
 MODOS_ABS16 = {'m', 'm,x', 'm,y'}        # operando de 2 bytes (banco 0)
 MODOS_ABS24 = {'l', 'l,x', 'l.y'}        # operando de 3 bytes
 

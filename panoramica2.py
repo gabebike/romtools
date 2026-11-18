@@ -45,8 +45,8 @@ from scipy import ndimage
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-AMBOS = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
-CAPTURA = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+AMBOS = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
+CAPTURA = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 
 # caso centrado, medido
 X_CENTRO = 127.5

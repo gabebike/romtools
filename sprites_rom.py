@@ -2,7 +2,7 @@
 sprites_rom.py - LEER LO QUE SE HA VOLCADO DEL EMULADOR Y VER LOS SPRITES.
 
 De la sonda sprites3.lua (que corre en Mesen2) se tienen tres ficheros en
-K:\\Documents\\Mesen2\\LuaScriptData\\Example:
+R:\\Documents\\Mesen2\\LuaScriptData\\Example:
 
     oam.bin        544 bytes   las 128 posiciones + la tabla alta de 32 bytes
     cgram512.bin   512 bytes   los 256 colores del SNES (128-255 = sprites)
@@ -42,7 +42,7 @@ from PIL import Image
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 AQUI = Path(__file__).resolve().parent
-DATOS = Path(r'K:\Documents\Mesen2\LuaScriptData\Example')
+DATOS = Path(r'R:\Documents\Mesen2\LuaScriptData\Example')
 SALIDA = AQUI / 'salida'
 
 

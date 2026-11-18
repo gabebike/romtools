@@ -47,7 +47,7 @@
 -- en que frame esta la camara en reposo en la posicion de referencia, y la
 -- serie de VRAM que encaje con esa es la de la pista.
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\volcado\)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\volcado\)
 -- ===================================================
 --   cabecera.txt     los tipos descubiertos y sus tamaños
 --   volcado.txt      una linea por frame con vscroll y los cambios

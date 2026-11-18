@@ -60,7 +60,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-GODOT = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot")
+GODOT = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot")
 
 
 def main() -> None:

@@ -28,8 +28,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-EST = Path(r"K:\Documents\Mesen2\LuaScriptData\spc_oficiales\p1")
-NOCHE = Path(r"K:\Documents\Proyecto predeterminado\romtools\orig400.png")
+EST = Path(r"R:\Documents\Mesen2\LuaScriptData\spc_oficiales\p1")
+NOCHE = Path(r"R:\Documents\Proyecto predeterminado\romtools\orig400.png")
 
 # pan por CABLE del frame f10258: dx=-3 (xini=6->-3, xfin=241->-3, coinciden).
 # A este pan ambos laterales de dobles caen en pantalla, asi que la

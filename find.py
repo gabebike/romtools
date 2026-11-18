@@ -25,7 +25,7 @@ MIN_RUN = 12
 SLOTS = {0x1D90, 0x1D92, 0x1D94, 0x1D96, 0x1D98, 0x1D9A, 0x1D9C, 0x1D9E}
 WORK = {0x0110, 0x0112, 0x0114, 0x0116}
 
-r = SNESRom(r"M:\win\Smash Tennis (Europe).sfc")
+r = SNESRom(r"R:\win\Smash Tennis (Europe).sfc")
 d = r.data
 
 # ------------------------------------------------------- filtro de relleno

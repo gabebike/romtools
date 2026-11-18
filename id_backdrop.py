@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FU = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
-CLON = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot"
+FU = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+CLON = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot"
             r"\assets\fondos")
 
 bufs = ["buf_4840", "buf_4896", "buf_5056", "buf_5808", "buf_6128",

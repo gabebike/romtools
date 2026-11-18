@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
 N0, N1 = 1000, 2400
 # region del overlay: el texto del marcador mide ~ col 12..100, filas 7..27
 OV = (slice(0, 32), slice(0, 110))

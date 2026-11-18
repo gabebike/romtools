@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FU = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
-TEX = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot"
+FU = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+TEX = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot"
            r"\assets\fondos\banda_estadio.png")
 
 

@@ -4,7 +4,7 @@
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-FL15 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+FL15 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
 CAP = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 OUT = CAP / "compara_llam_NET_OUT.png"
 X0, X1, Y0, Y1 = 96, 160, 100, 141

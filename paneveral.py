@@ -1,6 +1,6 @@
 ﻿import os, sys
 os.environ.setdefault('SDL_VIDEODRIVER','dummy')
-sys.path.insert(0, r'K:\Documents\Proyecto predeterminado\smash-tennis-py')
+sys.path.insert(0, r'R:\Documents\Proyecto predeterminado\smash-tennis-py')
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 import numpy as np
 from src.render.camera import Camera

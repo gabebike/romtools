@@ -84,10 +84,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-RUTA_PISTAS = Path(r"K:\Documents\Mesen2\LuaScriptData\spc_pistas")
-RUTA_DEMO = Path(r"K:\Documents\Mesen2\LuaScriptData\spc_demo")
+RUTA_PISTAS = Path(r"R:\Documents\Mesen2\LuaScriptData\spc_pistas")
+RUTA_DEMO = Path(r"R:\Documents\Mesen2\LuaScriptData\spc_demo")
 RUTA_SALIDA = Path(
-    r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos")
+    r"R:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos")
 
 ## k del volcado de spc_pistas -> clave de backdrop de court.gd
 MAPEO = {

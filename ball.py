@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from snes import SNESRom  # noqa: E402
 from disasm import disasm_one, LEN, O  # noqa: E402
 
-r = SNESRom(r"M:\win\Smash Tennis (Europe).sfc")
+r = SNESRom(r"R:\win\Smash Tennis (Europe).sfc")
 d = r.data
 
 # Modos que tocan una direccion de 2 bytes (16-bit). Si el byte alto es 0x1D

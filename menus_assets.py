@@ -32,8 +32,8 @@ import sys
 import cv2
 import numpy as np
 
-ROM = r"K:\Documents\Mesen2\LuaScriptData"
-PROY = r"K:\Documents\Proyecto predeterminado\smash-tennis-godot"
+ROM = r"R:\Documents\Mesen2\LuaScriptData"
+PROY = r"R:\Documents\Proyecto predeterminado\smash-tennis-godot"
 SALIDA = os.path.join(PROY, "assets", "menu")
 TEMP = r"C:\Users\gab3\AppData\Local\Temp\opencode\gameplay"
 

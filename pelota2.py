@@ -20,8 +20,8 @@ from scipy import ndimage
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
-ROMTOOLS = Path(r'K:\Documents\Proyecto predeterminado\romtools')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
+ROMTOOLS = Path(r'R:\Documents\Proyecto predeterminado\romtools')
 
 # region de la pista en la captura (256x224). Ajuste amplio.
 PISTA = (10, 245, 55, 205)      # xmin, xmax, ymin, ymax

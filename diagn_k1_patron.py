@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from pathlib import Path
 
-d = Path(r'K:\Documents\Mesen2\LuaScriptData\spc_pistas')
+d = Path(r'R:\Documents\Mesen2\LuaScriptData\spc_pistas')
 a = np.asarray(Image.open(d / 'comp_k1.png').convert('RGB')).astype(int)
 
 # los cuatro colores base y sus dos variantes claras

@@ -82,7 +82,7 @@
 -- QUIETA, y lo que se vuelca es exactamente esa cancha.  No hace falta que
 -- nadie saque.
 --
--- QUE DEJA (K:\Documents\Mesen2\LuaScriptData\spc_pistas\)
+-- QUE DEJA (R:\Documents\Mesen2\LuaScriptData\spc_pistas\)
 -- =======================================================
 --   pista.txt              entrada: el numero de pista elegida (0..8)
 --   diario.txt             una linea por evento

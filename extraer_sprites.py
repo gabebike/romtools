@@ -33,8 +33,8 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import sprites_rom as SR   # noqa: E402
 
-DATOS = Path(r'K:\Documents\Mesen2\LuaScriptData\Example')
-GODOT = Path(r'K:\Documents\Proyecto predeterminado\smash-tennis-godot'
+DATOS = Path(r'R:\Documents\Mesen2\LuaScriptData\Example')
+GODOT = Path(r'R:\Documents\Proyecto predeterminado\smash-tennis-godot'
              r'\assets\sprites')
 PALBASE = 128
 

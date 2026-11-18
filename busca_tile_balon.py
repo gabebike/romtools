@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-CARP = Path(r"K:\Documents\Mesen2\LuaScriptData\vram_diff")
+CARP = Path(r"R:\Documents\Mesen2\LuaScriptData\vram_diff")
 
 
 def color15(c):

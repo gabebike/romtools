@@ -19,7 +19,7 @@ import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SALIDA = os.path.join(BASE, "salida")
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
 
 
 def leer_scroll() -> dict[int, dict[str, float]]:

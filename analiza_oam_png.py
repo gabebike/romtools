@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-CARP = Path(r"K:\Documents\Mesen2\LuaScriptData\fisica")
+CARP = Path(r"R:\Documents\Mesen2\LuaScriptData\fisica")
 datos = (CARP / "oam.bin").read_bytes()
 paso = 4 + 544
 n = len(datos) // paso

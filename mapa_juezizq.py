@@ -10,7 +10,7 @@ Fija el recorte del sprite: x8..34, y92..128, una clase por pixel:
 import numpy as np
 from PIL import Image
 
-FU = (r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png"
+FU = (r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png"
       r"\buf_6128.png")
 SUELO = ((165, 115, 90), (173, 140, 115), (173, 107, 66), (165, 132, 107))
 

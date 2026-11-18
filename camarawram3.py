@@ -41,7 +41,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-BASE = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
+BASE = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
 DIRS: list[int] = []
 CANDIDATOS = [0x00A2, 0x00A6, 0x00AE, 0x00A1, 0x00A5, 0x00AB, 0x00AA]
 

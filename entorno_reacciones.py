@@ -29,7 +29,7 @@ import anim_exporta as AE  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-CAP = Path(r"K:\Documents\Mesen2\LuaScriptData\anim_jug")
+CAP = Path(r"R:\Documents\Mesen2\LuaScriptData\anim_jug")
 AQUI = Path(__file__).parent
 F_MIN, F_MAX = 2150, 32149
 

@@ -27,7 +27,7 @@
 -- INDICE k: 0,1,2,4,5,6,... (SE SALTA EL 3) porque pista_reconstruye.py
 -- aplica la banda HDMA modelada solo cuando k==3.
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\spc_demo2\)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\spc_demo2\)
 --   diario.txt              deteccion + una linea por vuelco (con vs0)
 --   k<k>_01_fNNNN.png       captura
 --   cgram_k<k>_fNNNN.bin    512 bytes

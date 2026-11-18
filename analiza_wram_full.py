@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-CARP = Path(r"K:\Documents\Mesen2\LuaScriptData\wram_full")
+CARP = Path(r"R:\Documents\Mesen2\LuaScriptData\wram_full")
 FR = [2746, 2747, 2748, 2749, 2750]
 W = {f: np.frombuffer((CARP / f"wram_f{f:05d}.bin").read_bytes(), dtype=np.uint8) for f in FR}
 

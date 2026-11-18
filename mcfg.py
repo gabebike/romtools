@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-CFG = Path(r'K:\Documents\Mesen2\settings.json')
+CFG = Path(r'R:\Documents\Mesen2\settings.json')
 
 
 def leer() -> dict:

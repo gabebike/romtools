@@ -31,7 +31,7 @@ Al final, un resumen que separa "silencio del juego" de "estado raro".
 USO
 ===
     python spc_inspecciona.py [carpeta] [desde] [hasta]
-por defecto: K:\\Documents\\Mesen2\\LuaScriptData\\spc_saca, todos
+por defecto: R:\\Documents\\Mesen2\\LuaScriptData\\spc_saca, todos
 """
 
 import sys
@@ -143,7 +143,7 @@ def imprime(r: dict) -> None:
 
 def main() -> int:
     carpeta = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-        r"K:\Documents\Mesen2\LuaScriptData\spc_saca")
+        r"R:\Documents\Mesen2\LuaScriptData\spc_saca")
     desde = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     hasta = int(sys.argv[3]) if len(sys.argv) > 3 else 9999
 

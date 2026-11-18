@@ -52,11 +52,11 @@ from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, r"K:\Documents\Proyecto predeterminado\smash-tennis-py")
+sys.path.insert(0, r"R:\Documents\Proyecto predeterminado\smash-tennis-py")
 from src.render.camera import Camera  # noqa: E402
 from src.sim import court as C  # noqa: E402
 
-ORIG = Path(r"K:\Documents\Proyecto predeterminado\romtools\orig400.png")
+ORIG = Path(r"R:\Documents\Proyecto predeterminado\romtools\orig400.png")
 
 TRA = {(66, 82, 99), (74, 90, 107)}
 CES = {(49, 82, 123), (57, 90, 132)}

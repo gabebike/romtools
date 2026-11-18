@@ -43,7 +43,7 @@ def cambios_verticales(im: Image.Image, x: int, y0: int, y1: int) -> list:
 
 def main() -> None:
     orig = Image.open(
-        Path(r"K:\Documents\Proyecto predeterminado\romtools\orig400.png")
+        Path(r"R:\Documents\Proyecto predeterminado\romtools\orig400.png")
     ).convert("RGB")
     clon = Image.open(Path(sys.argv[1])).convert("RGB")
 

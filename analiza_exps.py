@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 
-DFT = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam3")
+DFT = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam3")
 
 
 def cargar(f):

@@ -32,7 +32,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 
 # banda de filas: entre la red y la linea de servicio cercana, donde los
 # laterales estan limpios

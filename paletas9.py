@@ -60,7 +60,7 @@ from __future__ import annotations
 from pathlib import Path
 from collections import Counter
 
-ROM = Path(r"M:\win\Smash Tennis (Europe).sfc")
+ROM = Path(r"R:\win\Smash Tennis (Europe).sfc")
 
 DESDE, HASTA = 0x0D0B00, 0x0D1600
 

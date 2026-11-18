@@ -140,10 +140,10 @@ from pathlib import Path
 
 from PIL import Image
 
-ORIG = Path(r"K:\Documents\Proyecto predeterminado\romtools\orig400.png")
-PROY = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot")
-M7 = Path(r"K:\Documents\Mesen2\LuaScriptData\m7probe")
-PANOS = Path(r"K:\Documents\Proyecto predeterminado\romtools\salida\panos.csv")
+ORIG = Path(r"R:\Documents\Proyecto predeterminado\romtools\orig400.png")
+PROY = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot")
+M7 = Path(r"R:\Documents\Mesen2\LuaScriptData\m7probe")
+PANOS = Path(r"R:\Documents\Proyecto predeterminado\romtools\salida\panos.csv")
 CUNA = PROY / "assets" / "fondos" / "cuna_noche.png"
 
 TRAMADO_LEJOS = (66, 82, 99)

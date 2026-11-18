@@ -38,7 +38,7 @@ from pathlib import Path
 
 from PIL import Image
 
-ORIG = Path(r"K:\Documents\Proyecto predeterminado\romtools\orig400.png")
+ORIG = Path(r"R:\Documents\Proyecto predeterminado\romtools\orig400.png")
 
 # Los colores que ya se saben: la pista, las lineas y la red.
 PISTA = {

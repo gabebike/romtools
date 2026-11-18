@@ -5,8 +5,8 @@
 from pathlib import Path
 import numpy as np
 
-c = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
-sal = Path(r"K:\Documents\Proyecto predeterminado\romtools\salidas")
+c = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+sal = Path(r"R:\Documents\Proyecto predeterminado\romtools\salidas")
 sal.mkdir(exist_ok=True)
 
 llam = np.frombuffer((c / "vram_llam.bin").read_bytes(), dtype=np.uint8)

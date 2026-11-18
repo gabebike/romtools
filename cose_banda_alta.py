@@ -27,10 +27,10 @@ import numpy as np
 from PIL import Image
 
 K = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-CARP = r"K:\Documents\Mesen2\LuaScriptData\spc_band_alta"
+CARP = r"R:\Documents\Mesen2\LuaScriptData\spc_band_alta"
 BACKDROP = {0: "resort", 1: "estadio", 2: "templo", 3: "playa", 4: "montana",
             5: "cesped", 6: "dura", 7: "tierra", 8: "noche"}
-SALIDA = r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
+SALIDA = r"R:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
 TEMP = r"C:\Users\gab3\AppData\Local\Temp\opencode"
 
 BANDA_MIN, BANDA_MAX = -42, -1      # filas de mundo de la banda (como la noche)

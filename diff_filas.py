@@ -34,7 +34,7 @@ from pathlib import Path
 
 from PIL import Image
 
-ORIG = Path(r"K:\Documents\Proyecto predeterminado\romtools\orig400.png")
+ORIG = Path(r"R:\Documents\Proyecto predeterminado\romtools\orig400.png")
 
 C_LARGO = (49, 82, 123)
 C_CERCA = (57, 90, 132)

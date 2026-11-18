@@ -56,9 +56,9 @@ from collections import Counter
 import numpy as np
 from PIL import Image
 
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
-PANOS_CSV = r"K:\Documents\Proyecto predeterminado\romtools\salida\panos.csv"
-SALIDA = r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
+PANOS_CSV = r"R:\Documents\Proyecto predeterminado\romtools\salida\panos.csv"
+SALIDA = r"R:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
 
 # ventana de la textura, en MUNDO
 X0, X1 = 288, 383      # [288, 383)

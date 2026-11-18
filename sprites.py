@@ -27,8 +27,8 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
-SALIDA = Path(r'K:\Documents\Proyecto predeterminado\romtools\salida')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
+SALIDA = Path(r'R:\Documents\Proyecto predeterminado\romtools\salida')
 
 VERDE_PISTA = [
     (90, 132, 115), (107, 156, 132), (156, 198, 181), (140, 181, 165),

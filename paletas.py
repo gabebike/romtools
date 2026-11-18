@@ -17,8 +17,8 @@ LO QUE HACE
 Mide el color dominante dentro y fuera de la pista en varios frames de las dos
 pistas que hay guardadas:
 
-    azul    K:\Documents\Mesen2\LuaScriptData\captura  (el frame t00400)
-    verde   K:\Documents\Mesen2\LuaScriptData\captura  (f3000, f3500, ...)
+    azul    R:\Documents\Mesen2\LuaScriptData\captura  (el frame t00400)
+    verde   R:\Documents\Mesen2\LuaScriptData\captura  (f3000, f3500, ...)
 
 Y las compara con la paleta del clon para decir cual de las ocho claves
 corresponde a cada una.
@@ -43,8 +43,8 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-CAPTURA = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
-PROBE = Path(r'K:\Documents\Mesen2\LuaScriptData\m7probe')
+CAPTURA = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
+PROBE = Path(r'R:\Documents\Mesen2\LuaScriptData\m7probe')
 AQUI = Path(__file__).resolve().parent
 
 

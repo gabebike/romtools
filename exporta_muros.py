@@ -26,8 +26,8 @@
 import os, re, sys
 from collections import Counter, defaultdict
 
-DEMO = r"K:\Documents\Mesen2\LuaScriptData\spc_demo3"
-SALIDA = r"K:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
+DEMO = r"R:\Documents\Mesen2\LuaScriptData\spc_demo3"
+SALIDA = r"R:\Documents\Proyecto predeterminado\smash-tennis-godot\assets\fondos"
 
 MUNDO_MIN, MUNDO_MAX = 206, 382          # filas de mundo de la tira
 COL_MIN, COL_MAX = 128, 384              # columnas de mapa visibles a paneo 0

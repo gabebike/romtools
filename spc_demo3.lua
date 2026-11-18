@@ -38,7 +38,7 @@
 -- determinista: los dos sondeos anteriores detectaron el primer partido en
 -- el frame 456/457).
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\spc_demo3\)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\spc_demo3\)
 --   diario.txt              una linea por sondeo + eventos de partido nuevo
 --   parte_k<k>_fNNNNNN.png  captura identificadora del partido k
 --   cgram_k<k>_fNNNNNN.bin  512 bytes, la CGRAM de esa captura

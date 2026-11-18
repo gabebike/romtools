@@ -56,7 +56,7 @@ vuelcos.txt, que es la prueba de que no se ha tocado nada de los registros.
 USO
 ===
     python spc_arregla_cabecera.py [carpeta]
-por defecto: K:\\Documents\\Mesen2\\LuaScriptData\\spc_saca
+por defecto: R:\\Documents\\Mesen2\\LuaScriptData\\spc_saca
 """
 
 import re
@@ -118,7 +118,7 @@ def arreglar(fichero: Path, pcs: dict) -> bool:
 
 def main() -> int:
     carpeta = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-        r"K:\Documents\Mesen2\LuaScriptData\spc_saca")
+        r"R:\Documents\Mesen2\LuaScriptData\spc_saca")
 
     if not carpeta.is_dir():
         print(f"no existe la carpeta {carpeta}")

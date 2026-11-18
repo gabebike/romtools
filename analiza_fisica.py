@@ -1,7 +1,7 @@
 """Analisis exploratorio del volcado fisica (wram/oam/cgram/ppu por frame).
 
 Uso:  python analiza_fisica.py
-Lee  K:\\Documents\\Mesen2\\LuaScriptData\\fisica
+Lee  R:\\Documents\\Mesen2\\LuaScriptData\\fisica
 """
 import struct
 import sys
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-CARP = Path(r"K:\Documents\Mesen2\LuaScriptData\fisica")
+CARP = Path(r"R:\Documents\Mesen2\LuaScriptData\fisica")
 
 
 def lee_bin(nombre, tam):

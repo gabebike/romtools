@@ -13,7 +13,7 @@ TODOS = BASES | NIV1 | NIV2
 # VERDES del oscuro (la cancha de LODGE no tiene (0,156,41) en su moteado,
 # solo el tono claro (90,132,115), asi que contar verdes separa la banda).
 a = np.asarray(Image.open(
-    Path(r'K:\Documents\Mesen2\LuaScriptData\spc_demo3')
+    Path(r'R:\Documents\Mesen2\LuaScriptData\spc_demo3')
     / 'parte_k4_f001559.png').convert('RGB')).astype(int)
 verdes = np.zeros((224, 256), bool)
 for c in {(0, 156, 41), (49, 206, 90), (66, 222, 107)}:
@@ -36,7 +36,7 @@ print('px aclarados demo:', len(patron_demo))
 
 # --- la comp, paneo 0 (x0 = 10)
 b = np.asarray(Image.open(
-    Path(r'K:\Documents\Mesen2\LuaScriptData\spc_pistas')
+    Path(r'R:\Documents\Mesen2\LuaScriptData\spc_pistas')
     / 'comp_k1.png').convert('RGB')).astype(int)
 patron_comp = {}
 for y in range(104, 119):

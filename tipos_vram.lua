@@ -9,7 +9,7 @@
 -- vuelcan los cuatro en el MISMO frame y se cuentan los bytes que difieren
 -- entre ellos, asi no se supone nada.
 --
--- SALIDA (K:\Documents\Mesen2\LuaScriptData\tipos_vram\)
+-- SALIDA (R:\Documents\Mesen2\LuaScriptData\tipos_vram\)
 --   v1.bin v17.bin v20.bin v21.bin   65536 bytes cada uno
 --   cgram.bin oam.bin                para cotejo
 --   cap.png                          captura del frame

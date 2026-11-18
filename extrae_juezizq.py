@@ -14,14 +14,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FU = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png"
+FU = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png"
           r"\buf_6128.png")
 # el recorte crudo queda en salida/ para compararlo; el asset final es el
 # marco de juez_izq_<backdrop> (90x207 anclado en mundo (-73,0), como la
 # noche): el oficial ocupa el mundo (-7..5, 94..121) -> casillas (66,94)
-CROP = Path(r"K:\Documents\Proyecto predeterminado\romtools\salida"
+CROP = Path(r"R:\Documents\Proyecto predeterminado\romtools\salida"
             r"\juez_izq_demo_crop.png")
-SAL = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot"
+SAL = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot"
            r"\assets\sprites\juez_izq_estadio.png")
 MUNDO_X, MUNDO_Y = -73, 0      # ancla del marco (igual que juez_izq_noche)
 ANCLA_X, ANCLA_Y = -7, 94      # ancla de MI contenido (mundo, dx+20 dy+2)

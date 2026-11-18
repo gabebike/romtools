@@ -9,7 +9,7 @@
 from pathlib import Path
 import numpy as np
 
-c = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+c = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 
 llam = np.frombuffer((c / "vram_llam.bin").read_bytes(), dtype=np.uint8)
 raw = (c / "scr_llam.bin").read_bytes()

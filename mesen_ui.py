@@ -55,7 +55,7 @@ gdi32 = ctypes.windll.gdi32
 
 TMP = Path(r"C:\Users\gab3\AppData\Local\Temp\opencode")
 EXE = Path(r"C:\Users\gab3\AppData\Local\Programs\Mesen2\Mesen.exe")
-ROM = Path(r"M:\win\Smash Tennis (Europe).sfc")
+ROM = Path(r"R:\win\Smash Tennis (Europe).sfc")
 
 LD, LU = 0x0002, 0x0004
 INPUT_MOUSE = 0

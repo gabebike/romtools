@@ -41,8 +41,8 @@ from PIL import Image
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SALIDA = os.path.join(BASE, "salida")
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
-CAP = r"K:\Documents\Mesen2\LuaScriptData\captura"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
+CAP = r"R:\Documents\Mesen2\LuaScriptData\captura"
 
 BUSCA = 44
 # bandas horizontales (y0, y1, x0, x1) y verticales (y0, y1, x0, x1)

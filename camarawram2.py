@@ -36,7 +36,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-BASE = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
+BASE = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
 X_CENTRO, Y_FAR_CENTRADO = 127.5, 48.0
 DIRS: list[int] = []
 

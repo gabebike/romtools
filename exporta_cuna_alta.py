@@ -45,10 +45,10 @@ from pathlib import Path
 
 from PIL import Image
 
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
-SALIDA = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
+SALIDA = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot"
               r"\assets\fondos\cuna_alta_noche.png")
-PANOS = Path(r"K:\Documents\Proyecto predeterminado\romtools\salida\panos.csv")
+PANOS = Path(r"R:\Documents\Proyecto predeterminado\romtools\salida\panos.csv")
 
 X0, X1 = 256, 383        # [256, 383): a la derecha del plano
 W0, W1 = 0, 146          # [0, 146):  la 146+ es de cuna/muro

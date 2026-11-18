@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from snes import SNESRom  # noqa: E402
 from disasm import disasm_one  # noqa: E402
 
-r = SNESMem = SNESRom(r"M:\win\Smash Tennis (Europe).sfc")
+r = SNESMem = SNESRom(r"R:\win\Smash Tennis (Europe).sfc")
 d = r.data
 
 CODE_BANKS = (0x01, 0x02, 0x03, 0x06, 0x07)

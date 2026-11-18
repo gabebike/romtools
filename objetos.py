@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\todo')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\todo')
 RE = re.compile(r'\b([0-9A-F]{5})=([0-9A-F]{2})')
 
 GRUPOS = [0x0540, 0x0580, 0x0640, 0x0680]
@@ -118,7 +118,7 @@ def main():
         print('      Y: ' + ' '.join(f'{v:3d}' for v in f['ys'][:60]))
 
     # CSV con las 8 mejores para graficar
-    out = Path(r'K:\Documents\Proyecto predeterminado\romtools\objetos.csv')
+    out = Path(r'R:\Documents\Proyecto predeterminado\romtools\objetos.csv')
     cols = filas[:8]
     with out.open('w', encoding='utf-8') as fh:
         fh.write('frame,' + ','.join(

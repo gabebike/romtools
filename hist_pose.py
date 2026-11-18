@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-ANIM = Path(r"K:\Documents\Proyecto predeterminado\romtools"
+ANIM = Path(r"R:\Documents\Proyecto predeterminado\romtools"
             r"\salida\anim")
 
 doc = json.loads((ANIM / "anim.json").read_text(encoding="utf-8"))

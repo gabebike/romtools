@@ -42,8 +42,8 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
-AMBOS = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
+AMBOS = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
 
 
 def lineas_horizontales(blanco, W, H):

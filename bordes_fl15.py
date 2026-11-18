@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-FU = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+FU = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
 SAL = Path(sys.argv[1]) if len(sys.argv) > 1 else \
     Path(r"C:\Users\gab3\AppData\Local\Temp\opencode\bordes_fl15.png")
 ESC = 4

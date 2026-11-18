@@ -130,14 +130,14 @@ def ventanas(proc: str = "Mesen") -> list:
 
 # --------------------------------------------------------------- el guion ---
 EXE = Path(r"C:\Users\gab3\AppData\Local\Programs\Mesen2\Mesen.exe")
-ROM = Path(r"M:\win\Smash Tennis (Europe).sfc")
-DATOS = Path(r"K:\Documents\Mesen2\LuaScriptData")
+ROM = Path(r"R:\win\Smash Tennis (Europe).sfc")
+DATOS = Path(r"R:\Documents\Mesen2\LuaScriptData")
 
 
 def prueba_carga(script: str = "prueba.lua") -> Path | None:
     """Arranca Mesen con la sonda apuntada y espera a que aparezca un fichero."""
     # apuntar la sonda
-    s = Path(r"K:\Documents\Mesen2\settings.json")
+    s = Path(r"R:\Documents\Mesen2\settings.json")
     raw = s.read_text(encoding="utf-8")
     import re
     nuevo = (r'"RecentScripts": [ "' +

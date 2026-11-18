@@ -10,7 +10,7 @@
 # base/activo/idle para barerlos en la fase 2.
 from pathlib import Path
 
-D = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam1")
+D = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam1")
 
 
 def cargar(nom):

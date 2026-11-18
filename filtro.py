@@ -17,7 +17,7 @@ from scipy import ndimage
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 PISTA = (6, 250, 44, 214)
 
 
@@ -115,7 +115,7 @@ def main():
         for m in muestras[:60]:
             print(f'{m[0]:6d} {m[1]:6.1f} {m[2]:6.1f} {m[3]:4d} {m[4]:4d}')
 
-    with Path(r'K:\Documents\Proyecto predeterminado\romtools\muestras.csv').open(
+    with Path(r'R:\Documents\Proyecto predeterminado\romtools\muestras.csv').open(
             'w', encoding='utf-8') as fh:
         fh.write('frame,x,y,dx,dy\n')
         for m in muestras:

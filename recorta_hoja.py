@@ -4,8 +4,8 @@
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-HOJA = Path(r"K:\Documents\Proyecto predeterminado\romtools\salidas\font_2bpp_paleta0.png")
-OUT = Path(r"K:\Documents\Proyecto predeterminado\romtools\salidas")
+HOJA = Path(r"R:\Documents\Proyecto predeterminado\romtools\salidas\font_2bpp_paleta0.png")
+OUT = Path(r"R:\Documents\Proyecto predeterminado\romtools\salidas")
 
 
 def recorta(t0, t1, fila_h=8, esc=3, nombre=None):

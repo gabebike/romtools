@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from snes import SNESRom  # noqa: E402
 from disasm import disasm_one  # noqa: E402
 
-rom = SNESRom(r"M:\win\Smash Tennis (Europe).sfc")
+rom = SNESRom(r"R:\win\Smash Tennis (Europe).sfc")
 d = rom.data
 
 BANCOS = [int(a, 16) for a in (sys.argv[1:] or ['02'])]

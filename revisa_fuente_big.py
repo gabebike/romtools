@@ -10,10 +10,10 @@
 from pathlib import Path
 import numpy as np
 
-fl12 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl12_antes")
-fl13 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
-fl15 = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
-llam = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+fl12 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl12_antes")
+fl13 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+fl15 = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+llam = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 
 PARES = [(t, t + 18) for t in range(57, 70)]  # 57..69 top, 75..87 bottom
 

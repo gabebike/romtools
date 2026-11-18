@@ -1,7 +1,7 @@
 """
 analiza.py - Analizar el volcado de WRAM de Mesen2 para encontrar la pelota.
 
-Entrada:  K:\\Documents\\Mesen2\\LuaScriptData\\vuelco\\vuelco.txt
+Entrada:  R:\\Documents\\Mesen2\\LuaScriptData\\vuelco\\vuelco.txt
 Formato:  F<frame> c=<cambios> w=<escrituras> | $AAAA=v $AAAA=v ...
 
 Idea: la posicion de la pelota es una palabra de 16 bits que
@@ -17,7 +17,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-RUTA = Path(r'K:\Documents\Mesen2\LuaScriptData\vuelco\vuelco.txt')
+RUTA = Path(r'R:\Documents\Mesen2\LuaScriptData\vuelco\vuelco.txt')
 
 RE = re.compile(r'^F(\d+)\s+c=(\d+)\s+w=(\d+)\s*\|(.*)$')
 
@@ -85,7 +85,7 @@ def main():
     print('  (ver vuelco.txt: columna w = total de escrituras acumuladas)')
 
     # Volcar las 12 mejores candidatas a CSV para poder graficarlas
-    out = Path(r'K:\Documents\Proyecto predeterminado\romtools\series.csv')
+    out = Path(r'R:\Documents\Proyecto predeterminado\romtools\series.csv')
     with out.open('w', encoding='utf-8') as fh:
         fh.write('frame,' + ','.join(f'${a:04X}' for a, *_ in filas[:12]) + '\n')
         por_frame = defaultdict(dict)

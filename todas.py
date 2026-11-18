@@ -49,7 +49,7 @@ from PIL import Image
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-BASE = Path(r'K:\Documents\Mesen2\LuaScriptData\m7probe')
+BASE = Path(r'R:\Documents\Mesen2\LuaScriptData\m7probe')
 REF_Y = 47.0
 R2_MIN = 0.90
 RMSE_MAX = 2.0

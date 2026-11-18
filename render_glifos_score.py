@@ -4,7 +4,7 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
 
 PARES = [
     (58, 76), (59, 77), (0, 74), (57, 75), (60, 78), (61, 79), (62, 80), (63, 81),

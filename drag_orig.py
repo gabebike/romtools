@@ -37,7 +37,7 @@ from pelota9 import (detecta, pistas_de, z_de_y, px_por_m, X_CENTRO,
                      FPS, U_RED, C_VERT, Y_H)
 from PIL import Image
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
 
 
 def recta(t, v):

@@ -35,7 +35,7 @@ from pathlib import Path
 
 from PIL import Image
 
-ORIG = Path(r"K:\Documents\Proyecto predeterminado\romtools\orig400.png")
+ORIG = Path(r"R:\Documents\Proyecto predeterminado\romtools\orig400.png")
 
 # Los colores medidos del cesped del original. Son la referencia, no el objetivo:
 # si el clon pone uno de estos y coincide, es que lo ha clavado.

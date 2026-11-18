@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\todo')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\todo')
 RE = re.compile(r'\b([0-9A-F]{5})=([0-9A-F]{2})')
 
 BASES = [0x1000, 0x1100, 0x1200, 0x1300]

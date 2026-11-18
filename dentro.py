@@ -20,8 +20,8 @@ from PIL import Image, ImageDraw
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\captura')
-SALIDA = Path(r'K:\Documents\Proyecto predeterminado\romtools\salida')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\captura')
+SALIDA = Path(r'R:\Documents\Proyecto predeterminado\romtools\salida')
 
 # laterales medidos fila a fila (mediana de 60 capturas)
 # y: (x_izq, x_der)

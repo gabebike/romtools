@@ -41,7 +41,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-ROM = Path(r"M:\win\Smash Tennis (Europe).sfc")
+ROM = Path(r"R:\win\Smash Tennis (Europe).sfc")
 
 # Los colores MEDIDOS del emulador para la pista azul
 MEDIDOS = {

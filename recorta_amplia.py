@@ -5,8 +5,8 @@
 from pathlib import Path
 from PIL import Image
 
-src = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
-dst = Path(r"K:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png\zoom")
+src = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png")
+dst = Path(r"R:\Documents\Mesen2\LuaScriptData\fl15_pantalla\png\zoom")
 dst.mkdir(exist_ok=True)
 
 ZONAS = {"top": (0, 40), "mid": (100, 145)}

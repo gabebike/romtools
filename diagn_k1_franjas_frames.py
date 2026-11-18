@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from pathlib import Path
 
-d = Path(r'K:\Documents\Mesen2\LuaScriptData\spc_demo3')
+d = Path(r'R:\Documents\Mesen2\LuaScriptData\spc_demo3')
 BASES = {(0, 156, 41), (90, 132, 115)}
 NIV1 = {(49, 206, 90), (140, 181, 165)}
 NIV2 = {(66, 222, 107), (156, 198, 181)}

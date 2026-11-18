@@ -178,7 +178,7 @@ class CFG:
 
 
 def construir() -> tuple[ROM, CFG]:
-    rom = ROM(r"M:\win\Smash Tennis (Europe).sfc")
+    rom = ROM(r"R:\win\Smash Tennis (Europe).sfc")
     cfg = CFG(rom)
     cfg.add(rom.r.reset_vector(), 1, 1)
     for vec in (0xFFF5, 0xFFF7, 0xFFFB, 0xFFFD):

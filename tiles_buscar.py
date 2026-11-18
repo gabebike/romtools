@@ -37,7 +37,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-VRAM = Path(r"K:\Documents\Proyecto predeterminado\romtools\m7vram\vram.bin")
+VRAM = Path(r"R:\Documents\Proyecto predeterminado\romtools\m7vram\vram.bin")
 
 # La densidad del tramado, MEDIDA con romtools/tramado_densidad.py
 DENSIDAD = 0.0743

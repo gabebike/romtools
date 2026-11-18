@@ -22,8 +22,8 @@ from scipy import ndimage
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-DIR = Path(r'K:\Documents\Mesen2\LuaScriptData\ambos')
-ROMTOOLS = Path(r'K:\Documents\Proyecto predeterminado\romtools')
+DIR = Path(r'R:\Documents\Mesen2\LuaScriptData\ambos')
+ROMTOOLS = Path(r'R:\Documents\Proyecto predeterminado\romtools')
 
 
 def leer_mem():
@@ -140,7 +140,7 @@ def main():
 
     # volcar las 3 mejores con su trayectoria completa
     if puntajes:
-        out = Path(r'K:\Documents\Proyecto predeterminado\romtools\cruzado.csv')
+        out = Path(r'R:\Documents\Proyecto predeterminado\romtools\cruzado.csv')
         mejores = [d for _, d in puntajes[:6]]
         with out.open('w', encoding='utf-8') as fh:
             fh.write('frame,xpant,ypant,' +

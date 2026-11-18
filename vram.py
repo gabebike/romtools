@@ -50,8 +50,8 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-VRAM = Path(r"K:\Documents\Mesen2\LuaScriptData\Example\vram.bin")
-PPU = Path(r"K:\Documents\Mesen2\LuaScriptData\Example\ppu.txt")
+VRAM = Path(r"R:\Documents\Mesen2\LuaScriptData\Example\vram.bin")
+PPU = Path(r"R:\Documents\Mesen2\LuaScriptData\Example\ppu.txt")
 
 
 def entradas_mapa(b: bytes, base: int, n: int):

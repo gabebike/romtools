@@ -23,8 +23,8 @@ import sys
 import numpy as np
 from PIL import Image
 
-M7 = r"K:\Documents\Mesen2\LuaScriptData\m7probe"
-CAP = r"K:\Documents\Mesen2\LuaScriptData\captura"
+M7 = r"R:\Documents\Mesen2\LuaScriptData\m7probe"
+CAP = r"R:\Documents\Mesen2\LuaScriptData\captura"
 
 BANDAS = {"publico": (0, 46), "pista": (60, 201), "suelo": (208, 224)}
 

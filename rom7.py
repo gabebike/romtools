@@ -39,7 +39,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-ROM = Path(r'M:\win\Smash Tennis (Europe).sfc')
+ROM = Path(r'R:\win\Smash Tennis (Europe).sfc')
 HIROM_BASE = 0xC0000000      # banco hi del espacio de 24 bits
 
 

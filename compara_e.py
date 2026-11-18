@@ -3,8 +3,8 @@
 from pathlib import Path
 import numpy as np
 
-c = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
+c = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl13_cosecha")
 
 
 def tile_m(V, idx):

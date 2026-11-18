@@ -16,9 +16,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-ANIM = Path(r"K:\Documents\Proyecto predeterminado\romtools"
+ANIM = Path(r"R:\Documents\Proyecto predeterminado\romtools"
             r"\salida\anim")
-FRAME = Path(r"K:\Documents\Proyecto predeterminado"
+FRAME = Path(r"R:\Documents\Proyecto predeterminado"
              r"\smash-tennis-godot\t_0000.png")
 CANDIDATAS = ("7e09ce42c314", "079446f592dc", "31028afacec3",
               "8750db399a1d")

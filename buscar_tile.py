@@ -31,7 +31,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import sprites_rom as SR   # noqa: E402
 
-DATOS = Path(r'K:\Documents\Mesen2\LuaScriptData\Example')
+DATOS = Path(r'R:\Documents\Mesen2\LuaScriptData\Example')
 PALBASE = 128
 
 # cajas de 8x8 a buscar: la esquina de cada fila de cada objeto, con el tile

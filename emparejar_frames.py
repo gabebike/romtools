@@ -35,7 +35,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import sprites_rom as SR   # noqa: E402
 
-DATOS = Path(r'K:\Documents\Mesen2\LuaScriptData\Example')
+DATOS = Path(r'R:\Documents\Mesen2\LuaScriptData\Example')
 PANTALLAS = [1, 4, 5, 8]
 OAMS = list(range(1, 9))
 Estricto = '--estricto' in sys.argv

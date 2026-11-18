@@ -4,8 +4,8 @@
 from pathlib import Path
 import numpy as np
 
-d = Path(r"K:\Documents\Mesen2\LuaScriptData\fl12_antes")
-c = Path(r"K:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
+d = Path(r"R:\Documents\Mesen2\LuaScriptData\fl12_antes")
+c = Path(r"R:\Documents\Mesen2\LuaScriptData\fuerza_llam9")
 
 Vf = np.frombuffer((c / "vram_llam.bin").read_bytes(), dtype=np.uint8)
 usados = [122, 124, 125, 159, 174, 176, 189, 194, 195, 196, 204, 205, 206, 207,

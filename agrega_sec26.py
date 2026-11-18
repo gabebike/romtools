@@ -8,7 +8,7 @@ sec26 = """
 
 ## 26. El modelo físico completo: tabla de los 24 golpes, arquitectura del motor y cálculo 3D
 
-Medido y desensamblado el 31 oct 2026 directamente del ROM (`M:\\win\\Smash Tennis (Europe).sfc`, bank 01 y bank 80/81) y validado contra WRAM completa (`wram_full\\wram_f02750.bin`) y la secuencia del Com vs Com. Resuelve de forma definitiva los cuatro pendientes de §25.6.
+Medido y desensamblado el 31 oct 2026 directamente del ROM (`R:\\win\\Smash Tennis (Europe).sfc`, bank 01 y bank 80/81) y validado contra WRAM completa (`wram_full\\wram_f02750.bin`) y la secuencia del Com vs Com. Resuelve de forma definitiva los cuatro pendientes de §25.6.
 
 ### 26.1 Arquitectura del bucle de física de la pelota
 
@@ -129,7 +129,7 @@ Cada entrada se compone de 4 bytes `[X+0]..[X+3]`:
    $$V_y = \\frac{Y_{\\text{dest}} - Y_{\\text{actual}}}{T}$$
 """
 
-path = r'K:\Documents\Proyecto predeterminado\romtools\HALLAZGOS.md'
+path = r'R:\Documents\Proyecto predeterminado\romtools\HALLAZGOS.md'
 with open(path, 'a', encoding='utf-8') as f:
     f.write(sec26)
 

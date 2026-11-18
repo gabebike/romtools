@@ -62,8 +62,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-ARR = Path(r"K:\Documents\Mesen2\LuaScriptData\Example\arranque.txt")
-GODOT = Path(r"K:\Documents\Proyecto predeterminado\smash-tennis-godot")
+ARR = Path(r"R:\Documents\Mesen2\LuaScriptData\Example\arranque.txt")
+GODOT = Path(r"R:\Documents\Proyecto predeterminado\smash-tennis-godot")
 
 
 def leer() -> list:

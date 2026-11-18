@@ -9,7 +9,7 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 sys.path.insert(0, str(Path(__file__).parent))
 from snes import SNESRom  # noqa: E402
 
-ROM = r"M:\win\Smash Tennis (Europe).sfc"
+ROM = r"R:\win\Smash Tennis (Europe).sfc"
 r = SNESRom(ROM)
 d = r.data
 

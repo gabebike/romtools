@@ -4,7 +4,7 @@
 import numpy as np
 from pathlib import Path
 
-d = Path(r'K:\Documents\Mesen2\LuaScriptData\spc_pistas')
+d = Path(r'R:\Documents\Mesen2\LuaScriptData\spc_pistas')
 cgram = np.fromfile(d / 'cgram_k1.bin', dtype=np.uint8)
 assert len(cgram) == 512, len(cgram)
 colores = []
