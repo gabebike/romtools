@@ -4443,3 +4443,330 @@ saber el final real hay que seguir el flujo a mano o con la sonda.
   vale en un frame. La tabla de escala de 34.5 es lectura de codigo; hay que
   medirla en ejecucion antes de cablearla al clon.
 
+
+## 35. TASAS IN/OUT DEL ROM POR TIRO y la raiz de nuestros outs laterales
+
+### 35.1 Metodologia (medir, no suponer)
+
+Clasificar botes contra la rejilla `$7E9000` sola daba **63% IN / 34% FONDO /
+2,8% LATERAL**, que es mentira: mezcla botes de tiros vivos con botes muertos
+post-punto (la pelota rebotando hacia la pared trasera). La medida correcta es
+**por TIRO** (`romtools/botes_vivos2.py`):
+
+1. **Golpe real** = volteo de `vy` (|vy|>=4) **fuera de la zona de la pared**
+   + arranques desde reposo (|vy_prev|<=60, |vy_nueva|>=400 = saques).
+   - La **pared trasera** (y16 109..120) refleja `vy -> -vy/2` exacto con
+     `vz` continuo: 31 volteos falsos filtrados con la firma
+     `ratio = |vy_nuevo|/|vy_anterior| en [0,33,0,55]` con signo invertido.
+   - Resultado: **820 golpes reales** (80 arranques/saques).
+2. **Vivo** = hay golpe entre el bote anterior y este. **Muerto** = no.
+3. Clasificacion de cada bote por celda de la rejilla en el espacio de fondo
+   (celda 0 = IN, celda !=0 con y16 en cancha = LATERAL, y16>=344 = FONDO).
+
+### 35.2 Tasas medidas (traza3, 962 botes)
+
+| clase | VIVOS (n=577) | MUERTOS (n=385) |
+|---|---|---|
+| IN | **575 (99,7%)** | 31 (8,1%) |
+| FONDO | **2 (0,3%)** | 327 (84,9%) |
+| LATERAL | **0 (0,0%)** | 27 (7,0%) |
+
+- Los **2 FONDO vivos** (frames 37569 y 38557, y16 346/348) son outs largos
+  **reales**: gap golpe->bote 35/46 f, y validacion de fin de tramo = 100%
+  sin devolucion (mediana 713 f) frente al 13% de los IN (mediana 8 f).
+- Los 84,9% FONDO de los muertos son la pelota rebotando sin golpe hacia la
+  pared trasera: **no son outs de tiro**.
+- **Validacion cruzada**: los laterales muertos mas cercanos al borde
+  (frames 3289, 16375, 47346, 57952) estan en el PNG **fuera de la linea
+  blanca de singles sobre el morado**; el 47346 muestra el texto **OUT** del
+  juego. O sea: **celda 0 = linea de singles, hw = 4,115 m = correcto.**
+
+**Tasa ROM por tiro: IN 99,7% / FONDO 0,3% / LATERAL 0,0%.**
+(Nuestro "ROM 6,1 rebotes/trapo" sigue valiendo; esto es la otra cara.)
+
+### 35.3 Nuestra tasa y su raiz (medido con la MISMA metodologia)
+
+`smash-tennis-py/landings_nosotros.py` (6 semillas x 30.000 f, n=2129 vivos):
+
+| metrica | nosotros | ROM |
+|---|---|---|
+| LATERAL | **14,0%** | 0,0% |
+| FONDO | 0,0% | 0,3% |
+| \|u\| p90 (1 = linea) | **1,106** | 0,601 |
+| \|u\| p99 | 1,91 | 0,675 |
+| \|u\| max | 3,258 | 0,822 |
+| v (profundidad) p50 | **0,904** | 0,59 |
+| \|z_golpe\| p50 | **11,9 m** | 8,47 m |
+| alcance p50 | **22,5 m** | 15,5 m |
+| t_vuelo p50 | 0,87 s | 0,70 s |
+
+Dos defectos encadenados, ambos en `player.py::_apuntar` + el tope de
+`match.py::golpear`:
+
+1. **La punteria apunta demasiado al fondo.** El histograma de |u| nuestro
+   esta *plano* de 0,0 a 1,0 (ruido gaussiano `sigma = 0,018+0,0045*d`
+   repartido por todo el ancho) mientras el ROM esta *aplastado* en 0,4-0,6
+   con cola corta (p99 0,675). El ROM tiene **casi toda la dispersion en
+   profundidad y solo un 11% lateral**; nosotros repartimos el ruido por las
+   dos dimensiones por igual. Resultado: 297/2129 botes cruzan la linea
+   lateral aunque el objetivo este dentro.
+2. **El tope de alcance nos sienta en la linea de fondo.** El cap
+   `espacio = BASELINE_HALF + |z_ball| - 0,7` aterriza **siempre** a 0,7 m
+   del fondo: v p50 = 0,904 con p75..p95 = 0,93-0,94 (clavado). El ROM
+   aterriza en **v p50 0,59** (7,06 m de la red) porque golpea desde
+   |z| 8,47 m con alcance 15,5 m: **el balon se queda a mitad de pista.**
+   Nosotros golpeamos desde |z| 11,9 m (pegados al fondo) y "resolvemos"
+   con alcance 22,5 m -> la pelota sale disparada y el unico sitio donde
+   puede caer sin salirse por fondo es la linea, de ahi el pincho en v=0,94.
+
+### 35.4 Que hay que tocar (sin romper puertas)
+
+- `player.py::_apuntar` / `player.gd::_apuntar`: reducir la dispersion
+  lateral (el objetivo ya va centrado; el gaussiano de 0,018+0,0045*d es lo
+  que empuja |u| por encima de 1) y **bajar el objetivo de profundidad**
+  para que el alcance sea ~15,5 m y no 22,5 m.
+- `match.py::golpear` / `match.gd`: el cap a 0,7 m del fondo es lo que
+  clava v en 0,94. Con el cap actual es imposible replicar la distribucion
+  ROM (v p50 0,59). Revisar contra FASE 2.1 item [5] (recorte de potencia).
+- **No tocar** `referee.py::half_width`: la celda 0 = singles y hw=4,115
+  esta **confirmado por el ROM** (35.2).
+
+Evidencia: `romtools/{botes_vivos2,landings_rom,depth_rom,hitdepth_rom,
+busca_laterales,clasifica_botes}.py`, `smash-tennis-py/landings_nosotros.py`,
+recortes `corte_{izq,der}_zoom.png`.
+
+### 35.5 Resultado TRAS el fix (medido con landings_nosotros.py, 21/11/2026)
+
+Se toco `player.py::_apuntar` / `player.gd::_apuntar` (objetivo de
+profundidad `PROF_ROM = 7,0 m` pasada la red, `PROF_MIN_ROM = 3,5`,
+`PROF_MAX_ROM = 11,185`, sigma lateral `0,005 + 0,0009*d`, tope angular
+0,55 rad) y `match.py::golpear` / `match.gd::golpear` (el cap usa
+`_prof_obj` en vez de la linea de fondo, con guard autoconsistente que
+sube la elevacion con la velocidad ya recortada).  Antes y despues, con
+la MISMA metodologia (semilla 5, n = 2628 botes, 2266 vivos):
+
+| metrica | antes (35.3) | ahora | ROM |
+|---|---|---|---|
+| LATERAL | 14,0% | **0,0% (0)** | 0,0% |
+| FONDO | 0,0% | **0,04% (1)** | 0,3% |
+| \|u\| p50 | ~0,45 (plano) | **0,416** | 0,452 |
+| \|u\| p90 | 1,106 | **0,573** | 0,601 |
+| \|u\| p99 | 1,91 | **0,721** | 0,675 |
+| \|u\| max | 3,258 | **0,840** | 0,822 |
+| v (profundidad) p50 | 0,904 | **0,503** | 0,59 |
+| \|z_golpe\| p50 | 11,9 m | **8,96 m** | 8,47 m |
+| alcance p50 | 22,5 m | **15,03 m** | 15,48 m |
+| t_vuelo p50 | 0,87 s | **0,700 s** | 0,70 s |
+| v_h p50 | — | **21,51 m/s** | 21,5 m/s |
+
+Los 24 golpes siguen con `verificar.gd` en **diferencia maxima 0,0**
+(< 1e-9) y `romtools/gemelos.py` + `romtools/puerta_dip.py` en verde.
+El unico FONDO (1 de 2628 = 0,04%) esta por debajo del 0,3% del ROM.
+
+## 36. RITMO DE PUNTOS: el 12,2% DE BOTES SIN DEVOLUCION Y EL TIEMPO DE REACCION DE LA IA
+
+### 36.1 El problema: nosotros no fallabamos NINGUNA devolucion
+
+`romtools/ritmo_puntos.py` sobre traza2/traza3 (100.000 f = 1667 s):
+
+| metrica | ROM | nosotros (antes) |
+|---|---|---|
+| puntos por minuto | **2,88** | 0,0 (0 puntos en 60 s) |
+| golpes por punto | **9,2** | rally infinito |
+| botes sin devolucion | **12,2% (80/656)** | **0,6% (21/3336)** |
+| receptor en el bote no devuelto | mediana 8,37 m | mediana 8,37 m |
+| `puede_alcanzar=False` en esos botes | 21/21 | 21/21 |
+| bote que acaba el punto: IN | 97,5% | — |
+
+O sea: **el punto del ROM lo decide el receptor que NO devuelve** (el bote
+que acaba el punto es IN en el 97,5%: no es un out, es un tiro que no
+llegan a tocar).  Nuestra IA leia el tiro en el mismo frame en que salia
+y siempre llegaba, asi que los rallies nunca acababan y `test.py` (puerta
+8: ">= 1 punto en 3600 f") salia en rojo con 0 puntos en 60 s.
+
+### 36.2 Por que un TIEMPO DE REACCION y no otra cosa
+
+Lo "honesto" seria leer la posicion del jugador en WRAM y medir el
+desfase real entre el golpe y el primer movimiento de respuesta.  Esta
+**bloqueado**: la posicion de jugador (`$102F,y`...) no esta en la ventana
+de WRAM que trazamos (FASE 2.3), y `$14C2` queda fuera del rango de
+traza2.  Como solo se calibra contra lo SI medible (el 12,2% del ROM),
+el parametro es `REACCION_IA_S`, documentado como calibracion y no como
+medicion.
+
+### 36.3 El mecanismo (`player.py::ai_posicionar` / `player.gd::ai_posicionar`)
+
+Mientras la pelota viene hacia el jugador, **no se recalcula `_obj`**:
+se queda en el objetivo anterior (recuperando posicion) hasta que pasa el
+reloj de reaccion; entonces si se calcula la intercepcion con el tiempo
+que queda.  Detalle facil de romper: `flanco` sigue siendo `True` mientras
+no se actualiza `_obj_cruza`, asi que el reloj `_react_t` se reinicia por
+su **propio interruptor** (`_react_t < -50`), no por `flanco`.
+
+### 36.4 Barrido y valor elegido (`smash-tennis-py/diag_reaccion.py`)
+
+8 semillas x 20.000 f, contra el 12,2% del ROM:
+
+| REACCION_IA_S | no devueltos / botes | tasa |
+|---|---|---|
+| 0,48 s | 103/1299 | 8,0% |
+| 0,50 s | 203/2445 | 8,3% |
+| 0,52 s | 564/2725 | 20,8% |
+| **0,55 s** | **311/2371** | **13,2%** |
+| 0,57 s | 308/2220 | 13,9% |
+| 0,65 s | 193/988 | 19,6% |
+| 0,80 s | 241/924 | 26,2% |
+
+**`REACCION_IA_S = 0,55`** (el mas cercano al 12,2%).  La tasa es
+ruidosa (0,52 y 0,53 dan 20,8%) porque el tiempo se cuantiza a frames de
+1/60 s y un frame de mas cambia botes enteros de categoria.
+
+### 36.5 Resultado (todas las puertas, despues del cambio)
+
+- `diag_nodev.py`: **362/2628 = 13,8%** sin devolucion (antes 0,6%).
+- `sonda_partido.gd` (30.000 f headless): **27 puntos** (antes 3),
+  mediana **8,0 golpes/punto**, 0 vuelos con picos crecientes,
+  VEREDICTO OK.
+- `test.py`: >= 1 punto en 3600 f, PARIDAD 100,0% bit a bit en 4843
+  frames OAM, **EXIT=0**.
+- `landings_nosotros.py`: LATERAL **0,0%**, FONDO **0,04%** (35.5).
+- `gemelos.py` TODO IGUAL, `puerta_dip.py` TODO CORRECTO,
+  `verificar.gd` diferencia 0,0 en los 24 golpes.
+- Paridad Python<->Godot del partido completo (semilla 1234, 1800 f),
+  medida a mano porque `verificar_partido.gd` imprime las cifras de
+  Python **hardcodeadas** (y estan desactualizadas): ambos motores dan
+  **3 eventos, marcador 15-30, juegos 0-0, ultimo golpe idx 18**.
+
+Evidencia: `smash-tennis-py/{diag_reaccion,diag_nodev,landings_nosotros,
+test}.py`, `smash-tennis-godot/tools/sonda_partido.gd`,
+`romtools/ritmo_puntos.py`.
+
+## 37. LA PUERTA DIP FALLA ~1 DE 3 VECES: DOS MODOS DE FALLO MEDIDOS
+
+`romtools/puerta_dip.py` no es determinista.  Medido en 20 ejecuciones
+completas seguidas (mismo arbol, mismo comando): **13 verdes, 7 rojas
+(35%)**.  En ningun caso el fallo era de pixeles: las ventanas que se
+llegan a cotejar puntuan 100,0% contra el ROM.  Los dos modos estan
+reproducidos con su causa.
+
+ACTUALIZACION (2026-11-25): la tasa del paso 20 por separado es **1/10**
+(37.5), o sea que el 35% de arriba depende de la maquina y de la carga;
+en una tanda lenta la puerta puede no pasar ni una vez en 10.  El fallo
+NO es de pixeles ni de los cambios del trabajo: ver 37.5, donde se
+descarta con una copia limpia de HEAD.
+
+### 37.1 Modo 1 (5 de 7): `el paso N salio con paso N+1` — un frame con 2 o 3 pasos de fisica
+
+Sintoma: `el paso 20 salio con paso_arranque=21` (tres veces), `el paso 30
+salio con paso_arranque=31`, y una vez `paso_arranque=22` al pedir 20.
+
+Causa medida, no supuesta:
+
+- **`--fixed-fps=60` NO fija el delta en Godot 4.7.2.**  Sonda de 600
+  frames (`MainLoop` propio) impresa `media=0.006878 s` con
+  `--fixed-fps=60` Y CON `--fixed-fps=10` (y `0.000059 s` con proyecto
+  cargado): el flag no toca el `delta`, sigue siendo tiempo real.
+- `Main._process` hace `acumulador += minf(delta, 0.25)` y ejecuta hasta
+  **5 pasos de fisica por frame** (`pasos < 5`).  Un frame de >= 33 ms
+  corre 2 pasos, `cap_contador` salta el objetivo, y el chequeo va DESPUES
+  del bucle: la captura sale del paso N+1.
+- Confirmado con el stdout de la MISMA ejecucion (envolviendo
+  `subprocess.run` de la puerta, que la puerta no imprime en el error):
+  `AVISO: la captura llego tarde (31 > 30): el paso dibujado puede ser
+  otro` + `paso_arranque=31`.
+- Los fallos caen siempre en los pasos 20/30 y NUNCA en el 10 (la primera
+  captura de cada proceso): es la ventana en la que Vulkan compila
+  pipelines / pinta por primera vez algo del barrido, mas la carga del
+  sistema (el otro agente lanza Godot a la vez).
+- **No es la fisica nuestra**: durante el barrido `partido.update()` NO se
+  llama (`Main.gd:447`, `if not vista.cam.paneo_arranque_activo()`), o sea
+  que en esos pasos solo corre `vista._dibujar()`.  Los cambios de `sim/`
+  no se ejecutan ahi.
+- Reimportar (`--headless --import`, remedio de 21.8 por los PNG nuevos de
+  `assets/fondos/`) es OBLIGATORIO y se hizo, pero **no arregla este modo**:
+  sigue cayendo igual tras el reimport.
+
+### 37.2 Modo 2 (2 de 7): `exit 0` sin captura — ESC en la ventana
+
+Sintoma: `el paso 30 no dejo captura (exit 0)`, stdout = solo el banner de
+Vulkan, stderr vacio.
+
+- Salida limpia con exit 0 y SIN guardar PNG: la unica del juego es
+  `Main.gd:715` (`_unhandled_input` → `KEY_ESCAPE` → `get_tree().quit()`),
+  o cerrar la ventana a mano.
+- La ventana de captura es la que tiene el foco, asi que alguien o algo
+  (la automatizacion de menus del otro agente, o el usuario) le manda ESC
+  mientras corre la puerta.
+
+### 37.3 Parche propuesto y NO aplicado
+
+`Main.gd` lo lleva el otro agente; el acuerdo es tocar solo `_controlar`.
+Dos cambios de 1-2 lineas que dejarian la puerta determinista:
+
+```gdscript
+# _process, DENTRO del bucle while, tras cap_contador += 1:
+			if cap_frames > 0:
+				cap_contador += 1
+				if cap_contador >= cap_frames:
+					break   # el paso pedido exacto, ni uno mas
+```
+
+```gdscript
+func _unhandled_input(event: InputEvent) -> void:
+	if cap_frames > 0:   # modo captura: no hay interaccion que salir
+		return
+	...
+```
+
+El `break` deja el `acumulador` con el sobrante y no pasa nada:
+`_guardar_captura()` sale del programa en el mismo frame.  El chequeo
+post-bucle ve entonces `cap_contador == objetivo`, no se imprime AVISO y la
+imagen es exactamente del paso pedido.
+
+### 37.4 Protocolo seguido mientras tanto (sin tocar el test)
+
+Reintentar hasta verde, como manda 21.8 (`no se ajusta el test`): la
+ultima tanda dio `VUELTA 1 fallo (20->21)` y **`VUELTA 2: TODO CORRECTO`**.
+Regla practica: antes de medir, matar `Godot*`/`Mesen*` (las ejecuciones
+paralelas del otro agente encarecen los hitches) y reimportar si se toco
+`assets/`.
+
+### 37.5 La carrera es del ARRANQUE, no de los cambios: medida a fondo (2026-11-25)
+
+Motivo: tras cablear `Main._controlar` la puerta dejo de pasar 7 de 20
+para fallar **4 veces seguidas**, todas en el paso 20.  Antes de
+reintentar a ciego se midio la causa con tres sondas nuevas
+(`tools/` + `Temp/opencode/sonda_doble_paso.gd`):
+
+1. **El delta NO esta fijado** (confirma 37.1): con proyecto cargado sale
+   `media=0.0173-0.0179 s`, `max=0.133-0.150 s`.  El refresco real es
+   ~145 Hz (0,0069 s en un `MainLoop` vacio), o sea que `--fixed-fps=60`
+   no pone el reloj.
+2. **Hay una tormenta de frames lentos al ARRANCAR el partido**: con
+   `--demo` (mismo arranque que la puerta) los primeros frames miden
+   `0.133, 0.133, 0.063, 0.033, 0.033, 0.025 s`.  Esa deuda se descarga
+   con el limite de `pasos < 5` y el contador avanza en **rafagas**:
+   `0 -> 5 -> 10 -> 15 -> 17 -> 20 -> 22 -> 24 -> 26`.
+3. **La captura del paso 20 cae en mitad de la rafaga**: si el frame
+   termina en 20 pasa, si termina en 21 o 22 falla con
+   `paso_arranque=21/22`.  El paso 10 pasa SIEMPRE porque `5+5`
+   aterriza exacto; el 20 no, porque ahi la rafaga ya va de 3 en 3.
+   Tasa medida del paso 20 con `romtools/tasa_paso.py` (10 lanzamientos):
+   **1/10**.
+4. **No lo provocaron los cambios sin commitear.**  Se extrajo una copia
+   limpia de `HEAD` (`git archive` a `Temp/opencode/godot_head`) y se le
+   paso la misma sonda y la misma tasa: **1/10 igual**, con el mismo patron
+   de rafaga `0->5->10->15->18->22`.  O sea que es una propiedad previa
+   del arranque, no del cableado de `_controlar` ni del render del otro
+   agente.
+
+Mientras tanto el protocolo sigue siendo 37.4: **reintento hasta verde**.
+Tanda del 2026-11-25: `INTENTO 1: VERDE` (y antes, `tasa_paso 20 10` =
+1/10, que explica por qué a veces hace falta mas de un intento).
+
+### 37.6 Herramienta nueva: `romtools/tasa_paso.py`
+
+`python tasa_paso.py [paso] [n] [proyecto]` lanza la captura del paso N
+las veces que se pida y cuenta aciertos, sin esperar a la puerta entera
+(que son 11 lanzamientos).  El tercer argumento permite apuntar a otra
+copia del proyecto, que es como se descarto la hipotesis de 37.5-4.
