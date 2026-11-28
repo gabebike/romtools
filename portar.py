@@ -166,6 +166,89 @@ static func net_top_at(x: float) -> float:
 	var t := (absf(x) / hw) * (absf(x) / hw)
 	return NET_HEIGHT + (NET_POST_H - NET_HEIGHT) * t
 ''')
+    s.append('# --- mapas de colision 64x64 del ROM ($7E:9000, $80:F685..F6E2) -------------')
+    s.append(f'const TERRAIN_RLE_RESORT := "{C.TERRAIN_RLE_RESORT}"')
+    s.append(f'const TERRAIN_RLE_ESTADIO := "{C.TERRAIN_RLE_ESTADIO}"')
+    s.append(f'const TERRAIN_RLE_TEMPLO := "{C.TERRAIN_RLE_TEMPLO}"')
+    s.append(f'const TERRAIN_RLE_PLAYA := "{C.TERRAIN_RLE_PLAYA}"')
+    s.append(f'const TERRAIN_RLE_MONTANA := "{C.TERRAIN_RLE_MONTANA}"')
+    s.append(f'const TERRAIN_RLE_STD := "{C.TERRAIN_RLE_STD}"')
+    s.append('''
+static var _terrain_cache: Dictionary = {}
+
+
+static func _clave_mapa_terreno(court_key: String) -> String:
+	match court_key:
+		"resort":
+			return "resort"
+		"stadium", "estadio":
+			return "estadio"
+		"temple", "templo":
+			return "templo"
+		"beach", "playa":
+			return "playa"
+		"mountain", "montana":
+			return "montana"
+		"hard", "clay", "grass", "night", "dura", "tierra", "cesped", "noche":
+			return "std"
+		_:
+			return ""
+
+
+static func _mapa_terreno(court_key: String) -> PackedByteArray:
+	var mk := _clave_mapa_terreno(court_key)
+	if mk == "":
+		return PackedByteArray()
+	if _terrain_cache.has(mk):
+		return _terrain_cache[mk]
+	var rle := ""
+	match mk:
+		"resort": rle = TERRAIN_RLE_RESORT
+		"estadio": rle = TERRAIN_RLE_ESTADIO
+		"templo": rle = TERRAIN_RLE_TEMPLO
+		"playa": rle = TERRAIN_RLE_PLAYA
+		"montana": rle = TERRAIN_RLE_MONTANA
+		"std": rle = TERRAIN_RLE_STD
+	var buf := PackedByteArray()
+	buf.resize(4096)
+	var pos := 0
+	for i in range(0, rle.length(), 4):
+		var cnt := rle.substr(i, 2).hex_to_int()
+		var tid := rle.substr(i + 2, 2).hex_to_int()
+		for _k in cnt:
+			if pos < 4096:
+				buf[pos] = tid
+				pos += 1
+	_terrain_cache[mk] = buf
+	return buf
+
+
+static func mundo_512_desde_xzy(x: float, y: float, z: float) -> Vector4:
+	var denom := maxf(20.0, 111.23 - z)
+	var y_ref := -613.8 + 81344.0 / denom
+	var sep := 181.2 + 0.2078 * y_ref
+	var wx := 254.5 + x * (sep / 8.23)
+	var wy := y_ref + 129.0
+	var k_v := (y_ref + 613.8) / ((81344.0 / 111.23) / (15.0 / 0.914))
+	var scr_wy := wy - y * k_v
+	return Vector4(wx, wy, scr_wy, k_v)
+
+
+static func terreno_en_512(court_key: String, wx: float, wy: float) -> int:
+	var m := _mapa_terreno(court_key)
+	if m.is_empty():
+		return 0
+	if wx < 0.0 or wx >= 512.0 or wy < 0.0 or wy >= 512.0:
+		return 0x11
+	var tx := int(wx) >> 3
+	var ty := int(wy) >> 3
+	return int(m[(ty << 6) | tx])
+
+
+static func terreno_en_xz(court_key: String, x: float, z: float) -> int:
+	var w := mundo_512_desde_xzy(x, 0.0, z)
+	return terreno_en_512(court_key, w.x, w.y)
+''')
     return '\n'.join(s) + '\n'
 
 

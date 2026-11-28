@@ -4770,3 +4770,77 @@ Tanda del 2026-11-25: `INTENTO 1: VERDE` (y antes, `tasa_paso 20 10` =
 las veces que se pida y cuenta aciertos, sin esperar a la puerta entera
 (que son 11 lanzamientos).  El tercer argumento permite apuntar a otra
 copia del proyecto, que es como se descarto la hipotesis de 37.5-4.
+
+## 38. HITBOX DEL GOLPE: HUECO VISUAL, BUCeo PREMATURO Y NO-DEVUELTOS (2026-11-26)
+
+Motivo: queja del usuario -- "a veces pega sin tocar la raqueta... el
+personaje se tira cuando la pelota esta a cierta distancia donde no
+llega bien solo corriendo; no siempre la salva; hay que ser mas preciso
+en ese hitbox".
+
+### 38.1 Estado ANTES (medido con diag_hitbox.py, 30000 f x 6 semillas)
+
+* 15,2% de los contactos de pie con y > 1,45 (max 2,15) teniendo la
+  raqueta a 1,05 -> hueco vertical de hasta 1,10 m: "pega sin tocar".
+* gap 3D pie p95 1,005 m (mismo sintoma).
+* 548 estiradas de buceo SIN contacto: la rama falsa "d <= alcance_max
+  + 0,50" buceaba entre 2,55 y 3,05 m, mas alla del alcance medido.
+* 63,9% de los golpes eran buceos (ROM: 1 de 11) y el disparo era
+  prematuro: en el PRIMER frame con la pelota a 1,51-1,62 m.
+* no devueltos 13,8% (linea base).
+
+### 38.2 Cambios aplicados (espejo player.py <-> player.gd, ambos parsean)
+
+* (a) h_max de pie 2,15 -> 1,45 en fondo; saque/red (|bz| < 3,5)
+  conservan 3,10.  Ventana de altura del ROM: sus 11 golpes tocan entre
+  0,41 y 1,32 m (HALLAZGOS 8.8, romtools/salida/hitbox.csv).
+* (b) ventana de intercepcion 1,75 -> 1,45.
+* (c) ramas de buceo de intentar_golpe: exigen fallo de ALCANCE de pie
+  (d > 1,50), 1,50 < d <= 2,55 y 0,20 <= y <= 1,45; la rama falsa
+  2,55-3,05 se elimino (0 estiradas inutiles desde entonces).
+* El "reloj de aproximacion" del buceo (gate d_ahora >= _d_ref) se
+  anadio y se QUITO tras medir: con el gate, 24,4% de no devueltos
+  (505/2072) porque bloqueaba 85 de 241 vuelos salvables (la pelota
+  solo esta en la ventana MIENTRAS se acerca).  La variante
+  "b.vy > 0 or not aprox" dio 14,1% frente a 13,2% sin gate y no
+  cambio la mezcla de contactos -> tambien quitada.  La rama de buceo
+  dispara en cuanto la pelota entra en la ventana.
+
+### 38.3 Estado FINAL medido
+
+diag_nodev.py: 330/2504 = **13,2% no devueltos** (ROM 12,2%, 80/656;
+linea base 13,8%).  330/330 con puede_alcanzar=False, 0 con swing
+ocupado, 42 en 2. bote.
+
+diag_hitbox.py (30000 f x 6 semillas):
+* Contactos de pie n=338: y 0,55..1,45, **0% > 1,45** (antes 15,2%);
+  gap 3D p95 0,529, max 0,584, **0 gap > 0,60** (antes p95 1,005);
+  d p50 0,79 (ROM 1,33); 0 contactos con d > 1,52.
+* Contactos en buceo n=1546: **1546/1546 conectados, 0 estiradas
+  inutiles** (antes 548); d p50 1,552; gap p50 0,521 (41,9% > 0,60).
+  El hueco visual del buceo sigue ABIERTO: depende de la pose del clip
+  en render (court_view.gd, otro agente), no de pos_raqueta().
+* Intentos 5271: 0 rechazos con d <= 1,50 (los que el ROM de pie
+  golpea); 3080 rechazos con d > 2,55 (inalcanzables de todo alcance).
+* Vuelos perdidos 288, salvables (dmin <= 2,55) 101: sin ventana 39,
+  buceo viejo (d <= 3,05) 29, techo 1,45 de buceo 26, ventana de buceo
+  sin contacto 5 (las 5 con la pelota a 0,11-0,28 m en dmin, por
+  debajo del liston 0,55), techo 1,45 de pie **2** (antes 62).
+* El techo de pie NO se sube: con 1,45 solo se pierden 2 vuelos y el
+  hueco visual no vuelve.
+
+### 38.4 Herramienta
+
+diag_hitbox.py reescrito con atribucion de puertas por vuelo perdido:
+ventanas por frame (pie/buceo/techo/alto/viejo + si la pelota aun se
+acercaba), instante mas cercano (dmin, y, viene, sw_ok), contadores
+intento/buceo/last por segmento y exclusion del ultimo golpeador al
+contar vuelos perdidos.  Dos bugs de medicion corregidos: el intento se
+registraba en el segmento NUEVO creado por el propio golpe, y se
+contaba el segmento del ultimo golpeador (la pelota sale de su raqueta
+y cruza las ventanas).
+
+### 38.5 Puertas (las 6, en verde tras el cambio)
+
+gemelos.py, test.py, puerta_dip.py (1 intento), verificar.gd,
+sonda_partido.gd, landings_nosotros.py.

@@ -1,56 +1,73 @@
 {
   "frame": 2749,
+  "descriptors_rom": "0x01:9FC4..0x01:A060",
+  "dispatch_table_rom": "0x01:9F8C",
+  "descriptor_format": {
+    "num_tiles": "uint16 (bytes 0-1)",
+    "offset_x": "int16 (bytes 2-3)",
+    "offset_y": "int16 (bytes 4-5)",
+    "flags": "uint16 (bytes 6-7)",
+    "tile_id": "uint8 (byte 8, base 0x0400)",
+    "attr": "uint8 (byte 9, priority/palette)"
+  },
   "balon": {
-    "tile_vram": "0x482",
+    "rom_descriptor": "0x01:9FC4",
+    "tile_vram": "0x0482",
     "tile_oam": 130,
-    "paleta": 8,
-    "color": 14,
+    "paleta_cgram": 8,
+    "offset_x": -4,
+    "offset_y": -4,
+    "attr": "0x20",
     "forma": [
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        1,
-        1,
-        1
-      ],
-      [
-        1,
-        1,
-        1,
-        1
-      ],
-      [
-        1,
-        1,
-        1,
-        1
-      ],
-      [
-        1,
-        1,
-        1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        0
-      ]
+      [0, 0], [0, 0],
+      [1, 1, 1, 1], [1, 1, 1, 1],
+      [1, 1, 1, 1], [1, 1, 1, 1],
+      [0, 0], [0, 0]
     ]
   },
   "sombra": {
-    "tile_vram": "0x483",
+    "rom_descriptor": "0x01:9FE2",
+    "tile_vram": "0x0483",
     "tile_oam": 131,
-    "paleta": 8
+    "paleta_cgram": 9,
+    "offset_x": -4,
+    "offset_y": -4,
+    "attr": "0x28"
+  },
+  "efecto_impacto": {
+    "rom_descriptor": "0x01:A000",
+    "tile_vram": "0x048B",
+    "paleta_cgram": 9,
+    "offset_x": -4,
+    "offset_y": -4,
+    "attr": "0x28",
+    "duracion_frames": 4
+  },
+  "efecto_sudor_brote": {
+    "rom_descriptor": "0x01:9FEC",
+    "tile_vram": "0x0489",
+    "paleta_cgram": 9,
+    "offset_x": -4,
+    "offset_y": -4,
+    "attr": "0x28",
+    "duracion_frames": 6
+  },
+  "efecto_sudor_salpica": {
+    "rom_descriptor": "0x01:9FF6",
+    "tile_vram": "0x048A",
+    "paleta_cgram": 9,
+    "offset_x": -4,
+    "offset_y": -4,
+    "attr": "0x28",
+    "duracion_frames": 6
+  },
+  "efecto_chispa": {
+    "rom_descriptor": "0x01:9FD8",
+    "tile_vram": "0x0488",
+    "paleta_cgram": 8,
+    "offset_x": -4,
+    "offset_y": -4,
+    "attr": "0x20",
+    "duracion_frames": 4
   }
 }

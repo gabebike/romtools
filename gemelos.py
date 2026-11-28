@@ -264,7 +264,7 @@ def limpiar(v) -> str | None:
 
 def leer_gd(path: str) -> dict:
     out = {}
-    for linea in open(path, encoding="utf-8"):
+    for linea in open(path, encoding="utf-8-sig"):
         m = RE_GD.match(linea.rstrip("\n"))
         if m:
             out[m.group(1)] = limpiar(m.group(2))
@@ -278,7 +278,7 @@ def leer_py(path: str) -> dict:
     asignacion multiple (`A, B = 1.0, 2.0`) ni los atributos de clase, que es
     exactamente donde camera.py guarda el paneo medido.
     """
-    src = open(path, encoding="utf-8").read()
+    src = open(path, encoding="utf-8-sig").read()
     try:
         arbol = ast.parse(src)
     except SyntaxError:
