@@ -1,0 +1,5 @@
+chr=0x0000
+map=0x3000
+ancho=32
+hs=0
+vs=128

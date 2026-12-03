@@ -8,9 +8,9 @@
 #       powershell -File volcar_pistas.ps1           (las que falten)
 
 $ErrorActionPreference = "Stop"
-$carp = "K:\Documents\Mesen2\LuaScriptData\spc_pistas"
+$carp = "R:\Documents\Mesen2\LuaScriptData\spc_pistas"
 $mesen = "C:\Users\gab3\AppData\Local\Programs\Mesen2\Mesen.exe"
-$script = "K:\Documents\Proyecto predeterminado\romtools\spc_pistas.lua"
+$script = "R:\Documents\Proyecto predeterminado\romtools\spc_pistas.lua"
 $rom = "C:\Users\gab3\AppData\Local\Temp\opencode\smash.sfc"
 
 if ($args.Count -gt 0) { $kases = $args | ForEach-Object { [int]$_ } }

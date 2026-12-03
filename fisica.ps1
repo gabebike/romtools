@@ -4,9 +4,9 @@
 # Salida: progreso; termina al ver listo.txt o al agotar el timeout.
 
 $ErrorActionPreference = "Stop"
-$carp = "K:\Documents\Mesen2\LuaScriptData\fisica"
+$carp = "R:\Documents\Mesen2\LuaScriptData\fisica"
 $mesen = "C:\Users\gab3\AppData\Local\Programs\Mesen2\Mesen.exe"
-$script = "K:\Documents\Proyecto predeterminado\romtools\fisica.lua"
+$script = "R:\Documents\Proyecto predeterminado\romtools\fisica.lua"
 $rom = "C:\Users\gab3\AppData\Local\Temp\opencode\smash.sfc"
 $timeout = 1200
 

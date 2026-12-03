@@ -8,15 +8,15 @@
 # Salida: progreso cada 5 s; termina al ver listo.txt o al agotar el timeout.
 
 $ErrorActionPreference = "Stop"
-$carp = "K:\Documents\Mesen2\LuaScriptData\anim_jug"
+$carp = "R:\Documents\Mesen2\LuaScriptData\anim_jug"
 $mesen = "C:\Users\gab3\AppData\Local\Programs\Mesen2\Mesen.exe"
-$script = "K:\Documents\Proyecto predeterminado\romtools\anim_jug.lua"
+$script = "R:\Documents\Proyecto predeterminado\romtools\anim_jug.lua"
 $rom = "C:\Users\gab3\AppData\Local\Temp\opencode\smash.sfc"
 $timeout = 1100
 
 # la corrida anterior se CONSERVA como anim_jug_v1 (volcaba tipo 1: sirve para
 # medir si testrunner es determinista entre corridas comparando PNGs)
-$v1 = "K:\Documents\Mesen2\LuaScriptData\anim_jug_v1"
+$v1 = "R:\Documents\Mesen2\LuaScriptData\anim_jug_v1"
 if (Test-Path $carp) {
     if (Test-Path $v1) { Remove-Item $v1 -Recurse -Force }
     Move-Item $carp $v1 -Force

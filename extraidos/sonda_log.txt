@@ -1,0 +1,67 @@
+Sonda iniciada. Grabando en R:\Documents\Proyecto predeterminado\romtools\extraidos\sonda_impactos_oam.jsonl
+Frame 500 alcanzado (adaptado=false, eventos=0)
+PULSA start frame=700 motivo=titulo -> menu
+PULSA start frame=950 motivo=Exhibition
+Frame 1000 alcanzado (adaptado=false, eventos=0)
+PULSA down frame=1150 motivo=GAME SELECT: bajar 1
+PULSA down frame=1180 motivo=GAME SELECT: bajar 2 -> Com vs Com
+adaptativo frame=1250 tam=22984 (menu) -> aprieta (1)
+PULSA start frame=1251 motivo=adaptativo menu
+adaptativo frame=1400 tam=23681 (menu) -> aprieta (2)
+PULSA start frame=1401 motivo=adaptativo menu
+Frame 1500 alcanzado (adaptado=false, eventos=0)
+adaptativo frame=1550 tam=23716 (menu) -> aprieta (3)
+PULSA start frame=1551 motivo=adaptativo menu
+adaptativo frame=1700 tam=24137 (menu) -> aprieta (4)
+PULSA start frame=1701 motivo=adaptativo menu
+adaptativo frame=1850 tam=21592 (menu) -> aprieta (5)
+PULSA start frame=1851 motivo=adaptativo menu
+Frame 2000 alcanzado (adaptado=false, eventos=0)
+adaptativo frame=2150 tam=6547 (pantalla de juego) -> navegacion terminada
+Frame 2500 alcanzado (adaptado=true, eventos=0)
+EVENTO COURT_BOUNCE frame=2709 z=1 y24=87040 dy=0 (total_rec=1)
+EVENTO COURT_BOUNCE frame=2757 z=1 y24=88608 dy=0 (total_rec=2)
+EVENTO COURT_BOUNCE frame=2857 z=1 y24=77632 dy=0 (total_rec=3)
+EVENTO COURT_BOUNCE frame=2939 z=1 y24=74720 dy=0 (total_rec=4)
+EVENTO COURT_BOUNCE frame=2993 z=1 y24=74944 dy=0 (total_rec=5)
+Frame 3000 alcanzado (adaptado=true, eventos=5)
+EVENTO COURT_BOUNCE frame=3042 z=1 y24=83008 dy=0 (total_rec=6)
+EVENTO COURT_BOUNCE frame=3170 z=1 y24=73376 dy=-224 (total_rec=7)
+EVENTO COURT_BOUNCE frame=3253 z=1 y24=72032 dy=-224 (total_rec=8)
+EVENTO COURT_BOUNCE frame=3290 z=0 y24=68896 dy=0 (total_rec=9)
+EVENTO COURT_BOUNCE frame=3315 z=0 y24=68896 dy=0 (total_rec=10)
+EVENTO COURT_BOUNCE frame=3332 z=0 y24=68896 dy=0 (total_rec=11)
+EVENTO COURT_BOUNCE frame=3343 z=0 y24=68896 dy=0 (total_rec=12)
+EVENTO COURT_BOUNCE frame=3350 z=0 y24=68896 dy=0 (total_rec=13)
+EVENTO COURT_BOUNCE frame=3354 z=0 y24=68896 dy=0 (total_rec=14)
+Frame 3500 alcanzado (adaptado=true, eventos=14)
+EVENTO COURT_BOUNCE frame=3556 z=1 y24=87040 dy=0 (total_rec=15)
+EVENTO COURT_BOUNCE frame=3604 z=1 y24=85248 dy=0 (total_rec=16)
+EVENTO COURT_BOUNCE frame=3663 z=1 y24=78528 dy=-224 (total_rec=17)
+EVENTO COURT_BOUNCE frame=3760 z=1 y24=80768 dy=0 (total_rec=18)
+EVENTO COURT_BOUNCE frame=3828 z=1 y24=84352 dy=0 (total_rec=19)
+EVENTO COURT_BOUNCE frame=3877 z=1 y24=80768 dy=0 (total_rec=20)
+EVENTO COURT_BOUNCE frame=3922 z=1 y24=80768 dy=0 (total_rec=21)
+EVENTO COURT_BOUNCE frame=3974 z=1 y24=74944 dy=-224 (total_rec=22)
+Frame 4000 alcanzado (adaptado=true, eventos=22)
+EVENTO COURT_BOUNCE frame=4061 z=1 y24=73376 dy=0 (total_rec=23)
+EVENTO COURT_BOUNCE frame=4108 z=2 y24=76512 dy=0 (total_rec=24)
+EVENTO COURT_BOUNCE frame=4145 z=1 y24=76512 dy=0 (total_rec=25)
+EVENTO COURT_BOUNCE frame=4170 z=0 y24=76512 dy=0 (total_rec=26)
+EVENTO COURT_BOUNCE frame=4411 z=1 y24=87040 dy=0 (total_rec=27)
+EVENTO COURT_BOUNCE frame=4467 z=1 y24=87264 dy=0 (total_rec=28)
+Frame 4500 alcanzado (adaptado=true, eventos=28)
+EVENTO COURT_BOUNCE frame=4557 z=1 y24=80992 dy=0 (total_rec=29)
+EVENTO COURT_BOUNCE frame=4648 z=1 y24=82560 dy=0 (total_rec=30)
+EVENTO COURT_BOUNCE frame=4685 z=0 y24=82560 dy=0 (total_rec=31)
+EVENTO COURT_BOUNCE frame=4962 z=2 y24=84576 dy=-224 (total_rec=32)
+Frame 5000 alcanzado (adaptado=true, eventos=32)
+EVENTO COURT_BOUNCE frame=5009 z=2 y24=78304 dy=0 (total_rec=33)
+EVENTO COURT_BOUNCE frame=5046 z=1 y24=78080 dy=0 (total_rec=34)
+EVENTO COURT_BOUNCE frame=5071 z=1 y24=78080 dy=0 (total_rec=35)
+EVENTO COURT_BOUNCE frame=5312 z=1 y24=87040 dy=0 (total_rec=36)
+EVENTO COURT_BOUNCE frame=5368 z=1 y24=87712 dy=0 (total_rec=37)
+EVENTO COURT_BOUNCE frame=5413 z=1 y24=82784 dy=-224 (total_rec=38)
+EVENTO COURT_BOUNCE frame=5461 z=1 y24=82112 dy=0 (total_rec=39)
+Frame 5500 alcanzado (adaptado=true, eventos=39)
+Finalizando sonda: frames=5500, total_rec=39

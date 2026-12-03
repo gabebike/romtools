@@ -9,7 +9,7 @@ emu.addEventCallback(function()
             local b = emu.read(a, emu.memType.snesWorkRam)
             table.insert(dump, string.format('%02X', b))
         end
-        local out = io.open('K:/Documents/Mesen2/LuaScriptData/dump_8600.txt', 'w')
+        local out = io.open('R:/Documents/Mesen2/LuaScriptData/dump_8600.txt', 'w')
         for i = 1, #dump, 16 do
             local row = {}
             for j = 0, 15 do

@@ -10,9 +10,9 @@
 # La extraccion de los PNG la hace romtools/exporta_jueces_pistas.py.
 
 $ErrorActionPreference = "Stop"
-$carp = "K:\Documents\Mesen2\LuaScriptData\spc_oficiales"
+$carp = "R:\Documents\Mesen2\LuaScriptData\spc_oficiales"
 $mesen = "C:\Users\gab3\AppData\Local\Programs\Mesen2\Mesen.exe"
-$script = "K:\Documents\Proyecto predeterminado\romtools\spc_oficiales.lua"
+$script = "R:\Documents\Proyecto predeterminado\romtools\spc_oficiales.lua"
 $rom = "C:\Users\gab3\AppData\Local\Temp\opencode\smash.sfc"
 New-Item -ItemType Directory -Path $carp -Force | Out-Null
 

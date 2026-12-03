@@ -5,12 +5,11 @@
 -- Compatible con: Mesen 2, BizHawk y Snes9x
 -- ============================================================================
 
--- Detección de ruta base (soporta unidades R:, K: o directorio actual)
+-- Detección de ruta base (unidad R: o directorio actual)
 local function resolver_directorio_salida()
     local rutas = {
         "R:/Documents/Proyecto predeterminado/romtools/",
-        "K:/Documents/Proyecto predeterminado/romtools/",
-        "M:/win/antigravity/romtools/",
+        "R:/win/antigravity/romtools/",
         "./romtools/",
         "./"
     }

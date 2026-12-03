@@ -30,7 +30,7 @@ O: dict[int, tuple[str, str]] = {
     0x16: ('ASL', 'd,x'), 0x17: ('ORA', '[d],y'), 0x18: ('CLC', 'imp'),
     0x19: ('ORA', 'm,y'), 0x1A: ('INC', 'acc'), 0x1B: ('TCS', 'imp'),
     0x1C: ('TRB', 'm'),   0x1D: ('ORA', 'm,x'), 0x1E: ('ASL', 'm,x'),
-    0x1F: ('ORA', 'l'),
+    0x1F: ('ORA', 'l,x'),
 
     0x20: ('JSR', 'm'),   0x21: ('AND', '(d,x)'), 0x22: ('JSL', 'l'),
     0x23: ('AND', 'd,s'), 0x24: ('BIT', 'd'),    0x25: ('AND', 'd'),
@@ -44,7 +44,7 @@ O: dict[int, tuple[str, str]] = {
     0x36: ('ROL', 'd,x'), 0x37: ('AND', '[d],y'), 0x38: ('SEC', 'imp'),
     0x39: ('AND', 'm,y'), 0x3A: ('DEC', 'acc'), 0x3B: ('TSC', 'imp'),
     0x3C: ('BIT', 'm,x'), 0x3D: ('AND', 'm,x'), 0x3E: ('ROL', 'm,x'),
-    0x3F: ('AND', 'l'),
+    0x3F: ('AND', 'l,x'),
 
     0x40: ('RTI', 'imp'), 0x41: ('EOR', '(d,x)'), 0x42: ('WDM', 'wdm'),
     0x43: ('EOR', 'd,s'), 0x44: ('MVP', 'blk'),  0x45: ('EOR', 'd'),
@@ -54,31 +54,31 @@ O: dict[int, tuple[str, str]] = {
     0x4F: ('EOR', 'l'),
 
     0x50: ('BVC', 'rel8'), 0x51: ('EOR', '(d),y'), 0x52: ('EOR', '(d)'),
-    0x53: ('EOR', '(d,s),y'), 0x54: ('MVL', 'blk'), 0x55: ('EOR', 'd,x'),
+    0x53: ('EOR', '(d,s),y'), 0x54: ('MVN', 'blk'), 0x55: ('EOR', 'd,x'),
     0x56: ('LSR', 'd,x'), 0x57: ('EOR', '[d],y'), 0x58: ('CLI', 'imp'),
     0x59: ('EOR', 'm,y'), 0x5A: ('PHY', 'imp'), 0x5B: ('TCD', 'imp'),
     0x5C: ('JML', 'l'),   0x5D: ('EOR', 'm,x'), 0x5E: ('LSR', 'm,x'),
-    0x5F: ('EOR', 'l'),
+    0x5F: ('EOR', 'l,x'),
 
     0x60: ('RTS', 'imp'), 0x61: ('ADC', '(d,x)'), 0x62: ('PER', 'rel16'),
-    0x63: ('CMP', 'd,s'), 0x64: ('ADC', 'd'),    0x65: ('ADC', 'd,x'),
+    0x63: ('ADC', 'd,s'), 0x64: ('STZ', 'd'),    0x65: ('ADC', 'd'),
     0x66: ('ROR', 'd'),   0x67: ('ADC', '[d]'),  0x68: ('PLA', 'imp'),
     0x69: ('ADC', 'imm'), 0x6A: ('ROR', 'acc'), 0x6B: ('RTL', 'imp'),
     0x6C: ('JMP', '(m)'), 0x6D: ('ADC', 'm'),   0x6E: ('ROR', 'm'),
     0x6F: ('ADC', 'l'),
 
     0x70: ('BVS', 'rel8'), 0x71: ('ADC', '(d),y'), 0x72: ('ADC', '(d)'),
-    0x73: ('ADC', '(d,s),y'), 0x74: ('ADC', 'd,x'), 0x75: ('ADC', 'd,x'),
+    0x73: ('ADC', '(d,s),y'), 0x74: ('STZ', 'd,x'), 0x75: ('ADC', 'd,x'),
     # OJO columna x6: 0x66/0x76 son ROR dp / ROR dp,X (no INC).
     # Y la columna x8 del 65816 conserva el layout clasico del 65C02:
     # 0x78 = SEI y el ADC abs,Y vive en 0x79, no al reves.
     0x76: ('ROR', 'd,x'), 0x77: ('ADC', '[d],y'), 0x78: ('SEI', 'imp'),
-    0x79: ('ADC', 'm,y'), 0x7A: ('TAY', 'imp'), 0x7B: ('TDC', 'imp'),
+    0x79: ('ADC', 'm,y'), 0x7A: ('PLY', 'imp'), 0x7B: ('TDC', 'imp'),
     0x7C: ('JMP', '(m,x)'), 0x7D: ('ADC', 'm,x'), 0x7E: ('ROR', 'm,x'),
-    0x7F: ('ADC', 'l'),
+    0x7F: ('ADC', 'l,x'),
 
     0x80: ('BRA', 'rel8'), 0x81: ('STA', '(d,x)'), 0x82: ('BRL', 'rel16'),
-    0x83: ('BCC', 'sig'), 0x84: ('STY', 'd'),    0x85: ('STA', 'd'),
+    0x83: ('STA', 'd,s'), 0x84: ('STY', 'd'),    0x85: ('STA', 'd'),
     0x86: ('STX', 'd'),   0x87: ('STA', '[d]'),  0x88: ('DEY', 'imp'),
     0x89: ('BIT', 'imm'), 0x8A: ('TXA', 'imp'), 0x8B: ('PHB', 'imp'),
     0x8C: ('STY', 'm'),   0x8D: ('STA', 'm'),    0x8E: ('STX', 'm'),
@@ -89,10 +89,10 @@ O: dict[int, tuple[str, str]] = {
     0x96: ('STX', 'd,y'), 0x97: ('STA', '[d],y'), 0x98: ('TYA', 'imp'),
     0x99: ('STA', 'm,y'), 0x9A: ('TXS', 'imp'), 0x9B: ('TXY', 'imp'),
     0x9C: ('STZ', 'm'),   0x9D: ('STA', 'm,x'), 0x9E: ('STZ', 'm,x'),
-    0x9F: ('STA', 'l'),
+    0x9F: ('STA', 'l,x'),
 
     0xA0: ('LDY', 'imm'), 0xA1: ('LDA', '(d,x)'), 0xA2: ('LDX', 'imm'),
-    0xA3: ('LDP', 'sig'), 0xA4: ('LDY', 'd'),    0xA5: ('LDA', 'd'),
+    0xA3: ('LDA', 'd,s'), 0xA4: ('LDY', 'd'),    0xA5: ('LDA', 'd'),
     0xA6: ('LDX', 'd'),   0xA7: ('LDA', '[d]'),  0xA8: ('TAY', 'imp'),
     0xA9: ('LDA', 'imm'), 0xAA: ('TAX', 'imp'), 0xAB: ('PLB', 'imp'),
     0xAC: ('LDY', 'm'),   0xAD: ('LDA', 'm'),   0xAE: ('LDX', 'm'),
@@ -103,7 +103,7 @@ O: dict[int, tuple[str, str]] = {
     0xB6: ('LDX', 'd,y'), 0xB7: ('LDA', '[d],y'), 0xB8: ('CLV', 'imp'),
     0xB9: ('LDA', 'm,y'), 0xBA: ('TSX', 'imp'), 0xBB: ('TYX', 'imp'),
     0xBC: ('LDY', 'm,x'), 0xBD: ('LDA', 'm,x'), 0xBE: ('LDX', 'm,y'),
-    0xBF: ('LDA', 'l'),
+    0xBF: ('LDA', 'l,x'),
 
     0xC0: ('CPY', 'imm'), 0xC1: ('CMP', '(d,x)'), 0xC2: ('REP', 'imm8'),
     0xC3: ('CMP', 'd,s'), 0xC4: ('CPY', 'd'),    0xC5: ('CMP', 'd'),
@@ -117,7 +117,7 @@ O: dict[int, tuple[str, str]] = {
     0xD6: ('DEC', 'd,x'), 0xD7: ('CMP', '[d],y'), 0xD8: ('CLD', 'imp'),
     0xD9: ('CMP', 'm,y'), 0xDA: ('PHX', 'imp'), 0xDB: ('STP', 'imp'),
     0xDC: ('JML', '[m]'), 0xDD: ('CMP', 'm,x'), 0xDE: ('DEC', 'm,x'),
-    0xDF: ('CMP', 'l'),
+    0xDF: ('CMP', 'l,x'),
 
     0xE0: ('CPX', 'imm'), 0xE1: ('SBC', '(d,x)'), 0xE2: ('SEP', 'imm8'),
     0xE3: ('SBC', 'd,s'), 0xE4: ('CPX', 'd'),    0xE5: ('SBC', 'd'),
@@ -131,7 +131,7 @@ O: dict[int, tuple[str, str]] = {
     0xF6: ('INC', 'd,x'), 0xF7: ('SBC', '[d],y'), 0xF8: ('SED', 'imp'),
     0xF9: ('SBC', 'm,y'), 0xFA: ('PLX', 'imp'), 0xFB: ('XCE', 'imp'),
     0xFC: ('JSR', '(m,x)'), 0xFD: ('SBC', 'm,x'), 0xFE: ('INC', 'm,x'),
-    0xFF: ('SBC', 'l'),
+    0xFF: ('SBC', 'l,x'),
 }
 
 # bits de P que activan M (bit 5 = 0x20) e I (bit 4 = 0x10)
@@ -142,8 +142,10 @@ LEN: dict[str, int] = {
     'imp': 0, 'acc': 0, 'wdm': 1, 'sig': 1, 'imm8': 1,
     'd': 1, 'd,x': 1, 'd,y': 1, '(d,x)': 1, '(d)': 1, '(d),y': 1,
     '[d]': 1, '[d],y': 1, 'd,s': 1,
-    '(d,s),y': 2, 'm': 2, 'm,x': 2, 'm,y': 2, 'rel16': 2, 'blk': 2,
-    'l': 3, '(m)': 3, '(m,x)': 3, '[m]': 3, 'rel8': 1,
+    # (d,s),Y es de 2 bytes TOTALES (opcode + 1 byte de offset sr):
+    #   B3 12  = LDA ($12,S),Y   <- 1 byte de operando, no 2.
+    '(d,s),y': 1, 'm': 2, 'm,x': 2, 'm,y': 2, 'rel16': 2, 'blk': 2,
+    'l': 3, 'l,x': 3, '(m)': 3, '(m,x)': 3, '[m]': 3, 'rel8': 1,
     'imm': -1,      # depende de M
 }
 
@@ -178,6 +180,10 @@ def _fmt(mnemo: str, mode: str, opnd: bytes, addr: int,
         v = u16(b, i)
         return v - 65536 if v & 0x8000 else v
 
+    # Los inmediatos de INDICE (LDY/LDX/CPY/CPX #) dependen del flag X,
+    # no de M.  Los de acumulador (LDA/ADC/CMP/...) dependen de M.
+    IMM_X = {'LDY', 'LDX', 'CPY', 'CPX'}
+
     if mode in ('imp', 'acc'):
         return mnemo
     if mode == 'wdm':
@@ -187,7 +193,8 @@ def _fmt(mnemo: str, mode: str, opnd: bytes, addr: int,
     if mode == 'imm8':
         return f"{mnemo} #$%02X" % u8(opnd)
     if mode == 'imm':
-        if m:
+        w16 = x if mnemo in IMM_X else m
+        if w16:
             return f"{mnemo} #$%04X" % u16(opnd)
         return f"{mnemo} #$%02X" % u8(opnd)
     if mode == 'd':
@@ -209,7 +216,7 @@ def _fmt(mnemo: str, mode: str, opnd: bytes, addr: int,
     if mode == 'd,s':
         return f"{mnemo} $%02X,S" % u8(opnd)
     if mode == '(d,s),y':
-        return f"{mnemo} ($%02X,S),Y #$%02X" % (u8(opnd), u8(opnd, 1))
+        return f"{mnemo} ($%02X,S),Y" % u8(opnd)
     if mode == 'm':
         return f"{mnemo} $%04X" % u16(opnd)
     if mode == 'm,x':
@@ -224,6 +231,8 @@ def _fmt(mnemo: str, mode: str, opnd: bytes, addr: int,
         return f"{mnemo} ${t:06X}"
     if mode == 'l':
         return f"{mnemo} $%02X%04X" % (u8(opnd, 2), u16(opnd))
+    if mode == 'l,x':
+        return f"{mnemo} $%02X%04X,X" % (u8(opnd, 2), u16(opnd))
     if mode == '[m]':
         return f"{mnemo} [$%04X]" % u16(opnd)
     if mode == '(m)':
@@ -247,7 +256,11 @@ def disasm_one(data: bytes, off: int, snes_addr: int,
     mnemo, mode = ent
     n = LEN[mode]
     if n == -1:
-        n = 2 if m else 1
+        # inmediato: LDY/LDX/CPY/CPX # siguen el flag X; el resto, M
+        if mnemo in ('LDY', 'LDX', 'CPY', 'CPX'):
+            n = 2 if x else 1
+        else:
+            n = 2 if m else 1
     size = 1 + n
     if off + size > len(data):
         return None
