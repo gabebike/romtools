@@ -5171,3 +5171,196 @@ el desensamblador (y se re-verifico contra el NMI y `$018D4A`):
 
 Las 6 puertas + `test_input2.gd` estaban en verde al empezar esta
 fase y no se tocaron tests para acomodar resultados. §38.5 lista las 6.
+
+## 40. TIEMPO DE VUELO T Y APUNTADO HORIZONTAL: RECONSTRUCCION EXACTA (2026-12-04)
+
+### 40.1 Metodo
+
+La traza `traza2.bin` no contiene `$0128/$012A` (empieza en `$1000`), asi
+que la validacion anterior contra ella leia por error campos del jugador 2
+(`w+0x128` = `$1128`): el "14/179" de §26 no significaba nada.  Ahora se
+instrumento el emulador con `--testrunner`:
+
+- `romtools/scratch/sonda_b553.lua`: 400 llamadas reales a `$B553` con
+  `Vz, z, G1, G2`, el `T` devuelto y la division del apuntado.
+- `romtools/scratch/sonda_b553_int.lua`: intermedios internos de `$B553`
+  (`$20`, `$30`, `$32`, `$34..$37`, A en cada punto).
+- `romtools/scratch/valida_b553_exacto.py`: reproduce los 396 `T`
+  completos (385 positivos + 11 negativos) **396/396 = 100%**.
+- `romtools/scratch/analiza_y_target.py`: 194/194 divisiones de apuntado.
+
+### 40.2 Formula exacta de `$B553`
+
+`G1 = $0128`, `G2 = $012A` (byte bajo; el alto es 0 en todos los casos
+medidos).  `Vz = $1426` (16 bits con signo), `z = $1432`.
+
+Rama positiva (`Vz > 0`):
+
+    T1 = redondeo_hw(Vz, G1)          # $808CDF
+    a  = (T1 - 1) & 0xFF
+    P1 = a * ((Vz >> 1) & 0xFF)       # 8x8 -> 16 bits
+    A  = P1 & 0xFF00                  # byte B del acumulador, ver 40.3
+    w  = (z + A) & 0xFFFF
+    n  = w * (G2 << 3) + G2*G2        # 32 bits
+    s  = isqrt((n >> 8) & 0xFFFF) + 1 # $808D73
+    v  = ((((s << 4) & 0xFFFF) - G2 - 1) & 0xFFFF) >> 1
+    q  = redondeo_hw(v, G2)
+    T  = T1 + q
+
+Rama negativa (`Vz < 0`, `$B5C5`):
+
+    n  = z * (G1 << 3) + x*x
+    x  = ((|Vz| << 1) + G1 + carry_del_ASL) & 0xFFFF
+    s  = isqrt((n >> 8) & 0xFFFF) + 1
+    v  = ((((s << 4) & 0xFFFF) - x - 1) & 0xFFFF) >> 1
+    T  = redondeo_hw(v, G1)
+
+`redondeo_hw(n, d)` = `$808CDF`: cociente y resto de `n/d` (divisor de 8
+bits); suma 1 si `resto >= (d >> 1)` (comparacion `CMP`, no `2*resto >= d`).
+
+### 40.3 Los dos detalles que faltaban
+
+1. **`$808B65` no devuelve el producto completo.**  Trabaja en 8 bits:
+   multiplica `a` por el byte bajo de `Vz>>1`, y el byte alto B del
+   acumulador queda con el byte alto de ese producto parcial.  El `LDA
+   $36` final (8 bits) conserva B, asi que el valor que se suma a `z` es
+   `(a * ((Vz>>1) & 0xFF)) & 0xFF00`, no `(a*(Vz>>1)) & 0xFF00`.  Con
+   `Vz<=511` ambos coinciden; con `Vz` mayor solo vale el parcial.
+2. **El `SBC $012A` resta uno de mas.**  El acarreo que llega al `SBC` es
+   el del ultimo `ASL` de `s`, que siempre es 0 (s <= 256), luego
+   `SBC` resta `G2 + 1`.  Igual en la rama negativa con `x + 1`.
+
+### 40.4 Apuntado horizontal (`$B35F..$B535`)
+
+    dx = $10D0,Y - $142B          # 16 bits: target del jugador - pelota
+    si dx >= 0:  divisor = T,      signo = +1, $141F = 0
+    si dx <  0:  divisor = T,      signo = -1, $141F = $FFFF
+    Vx = floor(|dx| * 256 / T)    # $808D0D
+    si $14B8 (id de golpe) en [0x10,0x28): clamp a +-0x300
+    si $10D2,Y < 0x1000:
+        Vx = (Vx * ($10D2,Y >> 4)) >> 8                # $808B9C
+    $141E = Vx con signo
+
+`Y` toma 4 valores medidos (`0x000/0x100/0x200/0x300`): hay 4 slots de
+jugador; el target es `$10D0+Y` (16 bits en pixeles) y `$10D2+Y` es el
+factor lateral que la propia rutina guarda desde `$B277`.
+
+Medido con la sonda: `dx = |target - pelota|` en 148/148 casos y
+`Vx = floor(|dx|*256/T)` en 194/194.
+
+### 40.5 Correccion de etiquetas
+
+§25.4/§26.5 llamaban "velocidad lateral" a `$1422`.  No lo es: `$1422`
+es la velocidad de **profundidad** (eje Y de pista), calculada en
+`$B35F..$B438` con `$B2A7` (MODY por posicion) y `$B277` (factor por
+distancia al target).  `$141E` es la lateral y sale de la division de
+apuntado, no de `Spd`.
+
+### 40.6 Pendiente
+
+- `Spd` (byte 0 del puntero de golpe en `$7E0000+X`) y el mapeo
+  situacion -> puntero: en curso con `sonda_tabla_golpes.lua`.
+- El significado fisico exacto de `T` (no es el vuelo completo hasta
+  z=0; con 3612 da 42 y el bote real tarda mas).  La ROM lo usa como
+  "frames hasta el objetivo horizontal"; la formula cuadra, la
+  interpretacion queda abierta.
+
+## 41. DESPACHO REAL DE GOLPES Y TABLA ROM COMPLETA (2026-12-04)
+
+Cierra el "en curso" de §40.6 con la sonda de 98 impactos vivos
+(`sonda_tabla_golpes.lua`) y el volcado byte a byte de
+`$01:806B..$01:86B0`.
+
+### 41.1 La tabla `$B061` tiene 34 destinos, no 24
+
+`JMP ($B061,X)` usa `X = $10B8,Y` como **offset de byte**; el indice de
+tabla es `X/2`.  Los 34 destinos verificados:
+
+| idx | destino | puntero que devuelve |
+|---|---|---|
+| 0..3 | `$B0ED/$B0F5/$B0FD/$B105` | `$1074,Y + $17/$1B/$1F/$23` (bloque del jugador) |
+| 4..7 | `$B0DD/$B0E1/$B0E5/$B0E9` | `$8601/$8605/$8609/$860D` |
+| 8,10,12,14,16,18 | `$B0A9/$B0BB` | `$8631 + $107A,Y` |
+| 9,13,17 | `$B0AE` | `$1433 >= $0E` ? `$8645+$107A` : `$8611+$1078` |
+| 11,15,19 | `$B0C0` | `$1433 >= $0E` ? `$8645+$107A` : `$8621+$1078` |
+| 20,21 | `$B11C` | `$102F,Y` en `[$CC,$12C)` ? `$8605` : `bloque+$1B` |
+| 22,23 | `$B13A` | `$102F,Y` en `[$CC,$12C)` ? `$860D` : `bloque+$23` |
+| 24,26 | `$B149` | `$8659` |
+| 25,27 | `$B14D` | `$865D` |
+| 28 | `$B151` | `$8661 + $107C,Y` |
+| 29 | `$B156` | `$8671 + $107C,Y` |
+| 30 | `$B15E` | `$1088,Y-8 < 4` ? `$86A1+$1080` : `$8681+$107E` |
+| 31 | `$B172` | `$8691 + $107E,Y` |
+| 32 | `$B189` | `bloque + $0F` |
+| 33 | `$B193` | `bloque + $13` |
+
+Validacion viva (98 impactos, `valida_despacho_98.py`):
+
+- 98/98 registros de 4 bytes leidos por su direccion real coinciden con
+  `spd/b1/g1/g2` de la sonda;
+- 10/10 punteros deterministas (ids 4..7, ventanas 20..23, 24..28, 31);
+- 88/88 handlers con el estado minimo inferido del propio puntero.
+
+### 41.2 Correccion a §26.5: sus 24 registros NO son el despacho por id
+
+La tabla de §26.5 se construyo ordenando 24 slots de `$8601..$86B0`, pero
+el despacho real no los usa asi.  En particular:
+
+- **ids 8..19** no son 12 registros distintos: son 4 handlers que suman
+  `$1078/$107A` (offset por jugador) a `$8611/$8621/$8631/$8645`.  Las
+  etiquetas VOLLEY(L)/L-VOLLEY/H-VOLLEY de la tabla de nombres no cambian
+  el registro.
+- **ids 20..23** no usan `$8685/$868D/$86A5/$86AD`.  Usan `$8605/$860D`
+  (ventana de `$102F`) o el bloque del personaje `+$1B/+$23`.  Los cuatro
+  registros de §26.5 son slots de `$8681/$8691/$86A1` alcanzados por los
+  destinos 30/31 con offsets, no por 20..23.
+- **ids 0..3** usan el bloque del personaje (`$1074,Y + $17..$23`), no
+  `$8601..$860D`.
+
+`GRAVEDADES_ROM` del clon sigue siendo la tabla calibrada de §26.5 y no se
+toca en este paso; la fuente ROM exacta es la nueva `ROM_TABLA_HEX`.
+
+### 41.3 Bloque por jugador y offsets
+
+`$1074,Y` sale de `$8000[2*$0110[2*$1070,Y]]`.  En la sonda, el **mismo
+Y** aparece con bloques distintos en impactos distintos (p. ej. Y=000 con
+`$81EC` y `$82C8`; Y=100 con `$81B5` y `$836D`).  Luego `$1074,Y` no es
+fijo por jugador durante el punto: `$00EF00` reescribe `$0110` (4 valores
+aleatorios 0..19) y el bloque cambia.  El clon puede elegir bloque estable
+por personaje o randomizarlo por punto; queda como decision de juego.
+
+Los offsets por jugador son multiplos de 4 y se dedujeron de los punteros
+vivos: `$1078` en {0,8}, `$107A` en {0,4,8}, `$107C` en {0,4}, `$107E` en
+{0,8}.  No son constantes del golpe: son del jugador/estilo.
+
+### 41.4 Tabla ROM embebida y funciones exactas
+
+`shots.py`/`shots.gd` llevan ahora:
+
+- `ROM_TABLA_HEX`: volcado literal de `$01:806B..$01:86B0` (1606 bytes;
+  26 bloques de `$37` + 44 slots fijos de 4).  Comprobado byte a byte
+  contra la ROM.
+- `rom_byte`, `rom_registro`: lectura de cualquier registro por direccion.
+- `rom_puntero`: reproduce el despacho de §41.1 con el estado del jugador.
+- `rom_params`: `(Spd, Vz, G1, G2)` reales del golpe.
+- `rom_t`: formula exacta de `$B553` (§40.2), 396/396.
+- `rom_vx`: apuntado `floor(|dx|*256/T)`, clamp `$14B8` y escala `$10D2`,
+  396/396.
+
+Paridad Python/GDScript: 1800/1800 casos deterministas (500 `T`, 500
+`Vx`, 500 `rom_puntero`, 300 `rom_registro`) con
+`tools/sonda_rom.gd`; ademas `gemelos.py` compara `ROM_TABLA_BASE` y
+`ROM_TABLA_HEX` entre las dos mitades.
+
+### 41.5 Pendiente
+
+- Integrar `rom_puntero`/`rom_params`/`rom_t`/`rom_vx` en `golpear()`:
+  hoy la fisica del clon sigue siendo la calibrada de §26.5.
+- Decidir bloque por personaje (o random por punto) para ids 0..3 y
+  8..23.
+- `speed_mul` por cancha sigue sin fuente ROM; no se toca.
+- `test_input2.gd` seccion C falla por el estado imposible que crea
+  `_rally()` (tras 30 frames el punto ya esta en PUNTO y el jugador no se
+  mueve); es el artefacto ya diagnosticado, no un cambio de juego.  No se
+  toca el test.
+
