@@ -122,6 +122,23 @@ for h in hits:
 print(f"handlers con estado inferido: {ok}/{ok + mal}")
 fallos += mal
 
+# 3b) bloque de personaje: 20 bloques jugables y fallback estable
+ok = 0
+for i in range(20):
+    esperado = 0x806B + 0x37 * i
+    if shots.rom_bloque_para_personaje(i) == esperado:
+        ok += 1
+    else:
+        print(f"  FALLA bloque personaje {i}")
+print(f"bloques jugables: {ok}/20")
+fallos += 20 - ok
+if shots.rom_bloque_para_personaje(20) != 0x806B:
+    print("  FALLA el bloque 20 debe volver al 0")
+    fallos += 1
+if shots.rom_puntero(0) != 0x8082:
+    print("  FALLA rom_puntero(0) por defecto debe ser bloque 0 + $17")
+    fallos += 1
+
 # 4) rom_t contra los 396 T reales
 LOG = Path(r"R:\Documents\Mesen2\LuaScriptData\sonda_b553\b553.log")
 pat2 = re.compile(

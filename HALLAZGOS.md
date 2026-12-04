@@ -5347,8 +5347,8 @@ vivos: `$1078` en {0,8}, `$107A` en {0,4,8}, `$107C` en {0,4}, `$107E` en
 - `rom_vx`: apuntado `floor(|dx|*256/T)`, clamp `$14B8` y escala `$10D2`,
   396/396.
 
-Paridad Python/GDScript: 1800/1800 casos deterministas (500 `T`, 500
-`Vx`, 500 `rom_puntero`, 300 `rom_registro`) con
+Paridad Python/GDScript: 1900/1900 casos deterministas (500 `T`, 500
+`Vx`, 500 `rom_puntero`, 300 `rom_registro`, 100 bloques) con
 `tools/sonda_rom.gd`; ademas `gemelos.py` compara `ROM_TABLA_BASE` y
 `ROM_TABLA_HEX` entre las dos mitades.
 
@@ -5356,9 +5356,15 @@ Paridad Python/GDScript: 1800/1800 casos deterministas (500 `T`, 500
 
 - Integrar `rom_puntero`/`rom_params`/`rom_t`/`rom_vx` en `golpear()`:
   hoy la fisica del clon sigue siendo la calibrada de §26.5.
-- Decidir bloque por personaje (o random por punto) para ids 0..3 y
-  8..23.
-- `speed_mul` por cancha sigue sin fuente ROM; no se toca.
+- Bloque por personaje: el ROM **sortea** un bloque 0..19 por jugador y
+  punto (`$0110`), no lo fija por personaje.  El clon usa un fallback
+  estable y reproducible, `rom_bloque_para_personaje(char_idx)` =
+  `$806B + $37*(char_idx % 20)`; los 20 primeros bloques son los
+  jugables.  No se ha demostrado que el bloque coincida con el personaje:
+  es una eleccion de juego hasta mapear `$0110`.
+- `speed_mul` por cancha sigue sin fuente ROM; no se toca (test.py exige
+  que dura sea 1.0 y tierra menor; las tablas ROM de superficie solo
+  cambian rebote/friccion).
 - `test_input2.gd` seccion C falla por el estado imposible que crea
   `_rally()` (tras 30 frames el punto ya esta en PUNTO y el jugador no se
   mueve); es el artefacto ya diagnosticado, no un cambio de juego.  No se

@@ -44,6 +44,11 @@ for _ in range(500):
     lineas.append(f"P {idx} {altura} {py} {bloque} "
                   + " ".join(str(x) for x in offs) + f" {flag} {p}")
 
+# Bloques de personaje: 100 personajes 0..19 y fuera de rango
+for _ in range(100):
+    char = rng.randint(-3, 24)
+    lineas.append(f"B {char} {shots.rom_bloque_para_personaje(char)}")
+
 # Registros: 300 direcciones reales del volcado
 for _ in range(300):
     addr = rng.choice([0x8601 + 4 * k for k in range(44)]
