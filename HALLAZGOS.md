@@ -5370,3 +5370,142 @@ Paridad Python/GDScript: 1900/1900 casos deterministas (500 `T`, 500
   mueve); es el artefacto ya diagnosticado, no un cambio de juego.  No se
   toca el test.
 
+## 42. BOLA MUERTA: `$D2`, LAS CUATRO RAMAS DE `DEC $014E` Y TIEMPOS (2026-12-05)
+
+Cierra el "en curso" de §41.5.  Fuentes: `sonda_doble_pique.lua` (32 000
+frames de Com vs Com), `eventos.log` (cada escritura con PC y valor),
+`estado_v1.log` (estado por frame) y el desensamblado de
+`$01:94EC..$01:9740` y `$02:CF20..$02:E080`.
+
+### 42.1 `$D2` es el contador de contactos con el suelo
+
+La rutina de rebote vertical (`$01:92FE..$01:93E5`) integra la altura de
+24 bits (`$1432/$1434`) con la velocidad (`$1426/$1428`) y, cuando la
+altura se hace negativa, ejecuta:
+
+```
+$01:93E1  DEC $D4
+$01:93E3  INC $D2        ; cada contacto con el suelo
+$01:B059  STZ $D2
+$01:B05B  STZ $0148      ; al golpear el jugador ($B059, JSR $B9A6)
+```
+
+Los dos despachadores de contacto comprueban el contador:
+
+```
+$01:953C  LDX $D2 / DEX / BEQ +   ; solo D2==1 sigue vivo
+          JMP $95F3               ; cualquier otro valor -> punto
+$01:9694  LDA $D2 / BEQ +         ; D2==0: otro camino
+$01:9698  LDA $D2 / DEC / BEQ +   ; D2==1 sigue
+          JMP $95F3               ; D2!=1 -> punto
+```
+
+`$D4` se decrementa en cada contacto; si llega a 0 tambien se toma la rama
+de punto (`$96A0`).  Los handlers de fuera de pista lo recargan
+(`$FFFF` en `$19725`, `$11` en `$198DC`).
+
+**Consecuencia:** el segundo bote cierra el punto porque `$D2` vale 2, no
+porque se arbitre la linea del segundo bote.  El clon ya lo espeja con
+`ball.bounces` (se incrementa en cada contacto, se pone a 0 en
+`golpear()`/`preparar_saque()`) y `_al_rebotar()` termina en
+`b.bounces >= 2`.
+
+### 42.2 Las cuatro ramas de `DEC $014E`
+
+| instruccion | PC que registra el callback | tipo `$06` | condicion | veces en 32k |
+|---|---|---|---|---|
+| `$01:9572 DEC $014E` | `$9575` | 6 | `$0148 != 0` (fondo profundo) | 0 |
+| `$01:9592 DEC $014E` | `$9595` | 0 | `$0150 < 0` o `$D0 != 0`; tambien `$14B8 >= $40` | 0 |
+| `$01:95E0 DEC $014E` | `$95E3` | 4 | falla el chequeo de lado/zona de `$95A9` | 8 |
+| `$01:95F7 DEC $014E` | `$95FA` | 2 | `$D2 != 1` o `$D4 == 0` (segundo contacto) | 14 |
+| `$01:CB50 STZ $014E` | `$CB50` | reset | repone a 0 | 26 |
+
+En la traza completa hay 22 puntos: 14 por tipo 2 y 8 por tipo 4; las
+ramas tipo 0 y tipo 6 no se ejecutaron ni una vez.  Los puntos tipo 2
+incluyen los dos casos de bola alta/fuera (f=27978 y f=31414), donde el
+contacto ocurre en el aire: el mismo `$95F3` sirve para "bola muerta",
+no solo para el segundo pique.
+
+Los 8 tipo 4 de `estado_v1.log`: f=4835, 5592, 7263, 13754, 15051 y 15469
+(los otros dos caen fuera de la ventana 1999..31999).  Son aterrizajes
+invalidos: fondo (4835: y=255), lateral (5592: x=232), campo propio
+(7263) y proyeccion fuera de las lineas (13754/15051/15469).
+
+### 42.3 El primer contacto en el campo propio cierra el punto
+
+Caso medido f=7207 -> f=7208 -> f=7263:
+
+```
+f=7207  x=58.94  y=250.81  h=15.25  v=(794,-420,-186)
+f=7208  x=61.72  y=250.34  h=15.22  v=(397,-210, 195)  $0148=1
+f=7263  x=135.25 y=211.29  h=0      v=(328,-174, 207)  $014E=-1 ($95E3, tipo 4)
+```
+
+El cambio de f=7208 es un golpe blando desde el fondo: la velocidad
+horizontal se reduce a la mitad y `$1426` se invierte; `$0148` se activa
+ese mismo frame porque la profundidad supera 245/249.  El primer contacto
+posterior (f=7263) cae en el campo del que golpeo, sin cruzar la red, y
+el ROM lo cierra en ese primer bote (tipo 4).
+
+El clon devolvia `None` desde `ref.arbitrar()` cuando `not cruzo_red` y
+esperaba al segundo bote.  Corregido en `match.py`/`match.gd`
+(`_al_rebotar`): si el primer contacto no cruzo la red, `_falla` en ese
+mismo frame.  El ganador no cambia; cambia el momento del cierre.
+
+### 42.4 `$0148` es la linea de fondo profunda, no el segundo bote
+
+`$01:97B2..$97CE`:
+
+```
+si (y > 249, o > 245 si $1423 >= 0) y (y > $143C):
+    si $0148 == 0: $0148 = 1
+    si $0148 != 0: JMP $988B      ; ya estaba marcado
+```
+
+Se borra al golpear (`$B05B`) y en la rama de aterrizaje `$95D2`.  Sus
+umbrales son pixeles de pantalla del eje de profundidad, no metros.
+En los 32k se activo solo 6 veces (f=3107, 4807, 7208, 11644, 22591,
+34276) y 4 de esos puntos acabaron en tipo 4/2 con delta 28..255 frames.
+
+### 42.5 `$014A`, `$014C` y `$0150`
+
+- `$014A` se incrementa en `$958F` (rama tipo 0).
+- `$014C` se decrementa en `$95CF` (rama tipo 4) y se lee en `$D00A`
+  para elegir los punteros del marcador (`$6B40`/`$6AA0`).
+- `$0150` lo fija la rutina de zona `$98A7..$9949` con -1/0/+1 segun el
+  tile (`$7E9000`/`$80C33E`) y la x; `-1` desvia a `$958F`.
+- La semantica completa de estos tres contadores sigue abierta; no se
+  usan en el clon.
+
+### 42.6 Tiempos medidos alrededor del punto (60 fps)
+
+Desde el frame de `$014E = -1`:
+
+| evento | delta medido | notas |
+|---|---|---|
+| marcador visible `$0130/$0132` | +59 | siempre, tambien en el punto de juego |
+| `$014E` vuelve a 0 (`STZ $CB50`) | +150/+151 | el 0 de `$1402` entra en +150 |
+| `$1402` 8 -> 0 | +150 | inicio del reset |
+| `$1402` 0 -> 2 | +152 | |
+| `$1402` 2 -> 6 | +202 | |
+| `$1402` 6 -> 8 | +239 (5 primeros puntos) / +244 (desde f=10804) | dos regimenes |
+| primera altura > 20 px (toss) | +204 | |
+| punto de juego: reset del marcador | +59 | el 4 nunca se muestra |
+| punto de juego: `$014E` a 0 | +442..454 | ~446 |
+| punto de juego: `$1402` 0 -> 2 -> 0 | +446 / +448 / +479 | se queda en 0 |
+| punto de juego: reset de `$0180/$0182` | +1579..1596 | cambio de juego |
+
+El clon sigue usando `dur_punto` = 2,6/3,4/3,8 s (156/204/228 frames) y
+no se toco en este paso: el mapeo entre esos estados y `$1402` no esta
+medido.  El +59 del marcador visible tampoco se implementa (el HUD lee
+`puntos_set` directamente); queda anotado para cuando se toque el render.
+
+### 42.7 Pendiente
+
+- Semantica de `$0150` (-1/0/+1) y de los tiles `$7E9000`/`$80C33E`.
+- Por que f=13754/15051/15469 son tipo 4: hay que proyectar la pantalla
+  a la cancha con la tabla de perspectiva; a simple vista caen dentro.
+- Valor inicial y recargas exactas de `$D4`.
+- Decidir si el +239/+244 se implementa en el flujo de saque del clon.
+
+
