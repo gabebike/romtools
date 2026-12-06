@@ -5508,4 +5508,239 @@ medido.  El +59 del marcador visible tampoco se implementa (el HUD lee
 - Valor inicial y recargas exactas de `$D4`.
 - Decidir si el +239/+244 se implementa en el flujo de saque del clon.
 
+## 43. RESTITUCION VERTICAL: ARITMETICA EXACTA, 307 BOTES Y PRESION 12-14 PSI (2026-12-05)
+
+Cierra el "en curso" de §27.2 y §42.7.  Fuentes: `sonda_doble_pique.lua`
+(32 000 frames de Com vs Com), `estado_v1.log`, el desensamblado de
+`$01:9356..$940D` y las tablas de inicializacion de pista
+`$02:C3D7..$C84F`.  La tabla de §27.2 queda completada por §43.3; sus
+cuatro filas fueron las primeras medidas y siguen siendo validas.
+
+### 43.1 La aritmetica exacta de `$01:9356..$940D`
+
+La rutina no trabaja con un `float` ni con metros: trabaja con la
+velocidad vertical de 24 bits (`$1426` palabra baja + `$1428` byte alto)
+y con el coeficiente de 8 bits `$0168`.
+
+```
+$01937A  LDA $1426        ; velocidad vertical, palabra baja
+$01937D  EOR #$FFFF
+$019380  INC
+$019381  STA $1426        ; niega los 16 bits bajos
+$019384  CMP #$0001
+$019387  SEP #$20
+$019389  LDA $1428
+$01938C  ADC #$00
+$01938E  EOR #$FF
+$019390  INC
+$019391  STA $1428        ; completa la negacion a 24 bits
+$019394  REP #$20
+$019396  LDA $0168
+$019399  STA $30          ; factor de restitucion
+$01939B  LDA $1426
+$01939E  LDX $14C2
+$0193A1  BEQ $0193A9
+$0193A3  STZ $14C2        ; consume el flag de saque/picado
+$0193A6  LDA #$0200       ; override: 512 subpx/frame
+$0193A9  STA $32
+$0193AB  JSL $808B65      ; multiplicacion 16 x 8 -> 24 bits
+$0193AF  LDA $35          ; byte medio = floor(producto / 256)
+$0193B1  STA $1426
+```
+
+Consecuencias, todas verificables en el codigo:
+
+- La multiplicacion usa **solo los 16 bits bajos** de la velocidad.  El
+  byte alto `$1428` no entra en el producto; para las velocidades normales
+  del juego vale 0 y no cambia el resultado.
+- `$35` es el byte medio del producto de 24 bits, o sea
+  `floor(|v_in| * $0168 / 256)`.  No es redondeo: es truncamiento.
+- `$14C2 != 0` sustituye la entrada por `0x0200` (512 subpx/frame) antes de
+  multiplicar.  Es el override del primer bote de saque/picado ya descrito
+  en §29.3.
+- La rutina se ejecuta **despues** de integrar la gravedad del frame de
+  contacto.  Por eso, al reconstruir desde la linea anterior del log, la
+  velocidad de entrada no es `|vz_anterior|` sino
+  `|vz_anterior| + g2` (`g2 = $012A`).  Sin ese sumando, el primer bote de
+  la traza daba `308/466 = 0,6609`, que no es ninguna constante de la ROM;
+  con `476 = 466 + 10` da `floor(476 * 166 / 256) = 308`, exacto.
+
+Formula de trabajo:
+
+```
+v_out = (|v_in| * $0168) >> 8          (enteros, truncamiento)
+```
+
+El clon usa `restitution = $0168 / 256` en `ball.py`/`ball.gd`; la
+aritmetica entera de la ROM queda documentada aqui para que cualquier
+diferencia de ±1 se juzgue contra el byte medio, no contra un `round()`.
+
+### 43.2 Verificacion empirica: 307 botes, 224 exactos
+
+`romtools/scratch/restitucion_exacta.py` detecta un bote cuando la altura
+pasa de `> 0` a `0`, la velocidad vertical pasa de negativa a positiva y
+la linea siguiente existe.  Para cada bote reconstruye
+`v_in = -vz_anterior + g2` y compara con `floor(v_in * e / 256)` para las
+constantes de la ROM.
+
+| `$0168` | factor | botes limpios (ventana ±0,75) | exactos | diferencia |
+|---|---|---|---|---|
+| `0x80` | 128/256 = 0,500 | 75 | 75/75 | 0 |
+| `0xA6` | 166/256 = 0,648 | 60 | 60/60 | 0 |
+| `0xAB` | 171/256 = 0,668 | 42 | 36/42 | +1 subpx en 6 |
+| `0xC0` | 192/256 = 0,750 | 42 | 42/42 | 0 |
+| total | | 219 | 213/219 (97,3 %) | |
+
+Al ampliar la ventana a todas las constantes conocidas (incluidas 153 y
+179) hay **231 botes, 224 exactos (97,0 %)**; los 7 restantes difieren
+exactamente en **+1 subpx/frame**, ninguno en mas de 1.  Ejemplos:
+f=6088 (153,6), f=15088/15112/15127 y f=15506/15530/15545 (171,0..171,4).
+La explicacion mas probable es un subpixel de diferencia en la entrada de
+24 bits del frame de contacto (la traza no guarda `$1427/$1428`); no se
+ajusta la formula para "cuadrar" esos 7.
+
+Los otros 76 botes de la traza no caen en la ventana de ninguna constante:
+son contactos posteriores al primero, botes con `$14C2`, o pistas cuyo
+`$0168` no es una de las cuatro constantes dominantes.  Sin `$D2` en el
+log no se pueden separar todavia; queda como pendiente (§43.6).
+
+### 43.3 Las diez parejas de la ROM y los cuatro tramos medidos
+
+La tabla de despacho `$02:C3A2` tiene **diez** punteros, no cuatro.  Cada
+handler carga su fondo y termina fijando `$0166` (friccion) y `$0168`
+(restitucion).  Direcciones reales del codigo (no offsets de fichero):
+
+| handler | inicio | `$0166` | `$0168` | factor | pareja |
+|---|---|---|---|---|---|
+| H1 | `$02:C3D7` | `$CF` 207 | `$B3` 179 | 0,699 | 207/179 |
+| H2 | `$02:C481` | `$D4` 212 | `$A6` 166 | 0,648 | 212/166 |
+| H3 | `$02:C577` | `$CC` 204 | `$AB` 171 | 0,668 | 204/171 |
+| H4 | `$02:C621` | `$B3` 179 | `$80` 128 | 0,500 | 179/128 |
+| H5 | `$02:C6E3` | `$E6` 230 | `$C0` 192 | 0,750 | 230/192 |
+| H6 | `$02:C78D` | `$D9` 217 | `$99` 153 | 0,598 | 217/153 |
+| H7 | `$02:C7B5` | `$D9` 217 | `$99` 153 | 0,598 | 217/153 |
+| H8 | `$02:C7DC` | `$D4` 212 | `$AB` 171 | 0,668 | 212/171 |
+| H9 | `$02:C803` | `$D4` 212 | `$AB` 171 | 0,668 | 212/171 |
+| H10 | `$02:C82A` | `$CC` 204 | `$A6` 166 | 0,648 | 204/166 |
+
+La tabla de §27.2 solo nombraba cuatro; las otras seis se midieron en el
+mismo bloque.  Ojo: **la pareja de constantes no identifica la pista**.
+H2, H8 y H9 comparten `$0168=0xAB` o `$0166=0xD4`, pero no son la misma
+pista; H8/H9 tienen friccion de tierra y restitucion de dura, que no es
+ninguna de las tres superficies reales.
+
+En `estado_v1.log` se ven cuatro tramos, separados por los cambios de set
+(marcador visible a 0-0 en f=8063, 15528 y 25489; los internos
+`$0180/$0182` siguen 4-2, 2-4, 4-2):
+
+| tramo | frames | `$0168` | handler | interpretacion |
+|---|---|---|---|---|
+| set 1 | 2059..7966 | 166 | H2 | tierra (Namco Clay) |
+| set 2 | 10381..15554 | 171 | H3 | dura (Namco Hard) |
+| set 3 | 17741..25392 | 128 | H4 | pista con gag (resort/playa en §27.2) |
+| set 4 | 27804..31970 | 192 | H5 | pista con gag |
+
+El orden H2 -> H3 -> H4 -> H5 es el del ciclo `$02:DD68`: `$012E` avanza
+de dos en dos y vuelve a 0 al llegar a 10.  En el modo de la traza ese
+ciclo se dispara en el cambio de set, no solo al terminar el partido:
+**la pista cambia en cada set de este modo**.  La traza empieza en H2
+porque el modo/menu arranco en esa pista; no se ha medido todavia si el
+orden completo es H1..H5, si el modo elige la pista inicial al azar, ni
+si otro modo (Exhibition puro, torneo) hace lo mismo.
+
+No se ponen nombres a H4/H5/H6..H10 en `court.py`: la unica identificacion
+medida es la pareja de constantes y el tramo de la traza.  El texto
+"Resort / Playa" de §27.2 para H4 es una hipotesis de trabajo, no una
+medicion de nombre.
+
+### 43.4 Presion 12-14 psi: verifica la magnitud, no sustituye a `$0168`
+
+La pelota reglamentaria lleva **12-14 psi por encima de la atmosfera**
+(ITF, Apendice I).  La literatura de impacto da la curva que el ROM no
+modela:
+
+- ITF: caida de 100 in (2,54 m) sobre hormigon -> rebote de 53-58 in.
+  Con `v = sqrt(2 g h) = 7,05 m/s`, eso es
+  `e = sqrt(53/100) .. sqrt(58/100) = 0,728 .. 0,762`.
+- Cross (2000) y Dignall (2004): para una pelota presurizada, `e` baja
+  con la velocidad de impacto; aproximadamente **0,80 a 3 m/s** y
+  **0,60 a 20 m/s**.  Una pelota despressurizada o pinchada rebota menos
+  a alta velocidad.
+- La presion de 12-14 psi es el extremo alto de la horquilla de Cross
+  (6-12 psi tipicos), o sea la parte rigida y de mayor `e`.
+
+Una banda lineal que pasa por los dos extremos de Dignall,
+
+```
+e_ball(v) ~= 0,80 - 0,01176 * (v - 3)
+```
+
+da `e(7,05) = 0,752`, dentro de la especificacion ITF, y `e = 0,65..0,70`
+entre 12 y 16 m/s.  Invirtiendo la banda, las constantes reales del ROM
+corresponden a:
+
+| `$0168` | `e` | velocidad equivalente |
+|---|---|---|
+| `0xB3` 179 | 0,699 | ~11,6 m/s (cesped) |
+| `0xAB` 171 | 0,668 | ~14,2 m/s (dura) |
+| `0xA6` 166 | 0,648 | ~15,9 m/s (tierra) |
+| `0x80` 128 | 0,500 | ~28,5 m/s (gag) |
+| `0xC0` 192 | 0,750 | ~7,3 m/s (gag) |
+
+Para contrastarlo con la traza se convirtio la velocidad vertical de cada
+bote a m/s con la escala vertical de la camara en la fila del bote
+(`z_de_y` + derivada de la perspectiva; 3,5-13 px/m segun la fila).  Es un
+puente, no una medida directa del ROM en metros:
+
+| grupo | botes | `v_impacto` mediana | p10..p90 |
+|---|---|---|---|
+| 128 | 75 | 16,7 m/s | 10,2..31,2 |
+| 166 | 63 | 14,4 m/s | 7,0..26,9 |
+| 171 | 50 | 13,7 m/s | 8,7..23,8 |
+| 192 | 42 | 13,7 m/s | 5,8..24,6 |
+| todos | 307 | 12,4 m/s | 2,6..27,2 |
+
+Las pistas reales caen en **13,7-14,4 m/s**, justo donde la banda de una
+pelota de 12-14 psi da `e ~= 0,65-0,70`.  Las constantes 0,648 (tierra),
+0,668 (dura) y 0,699 (cesped) son coherentes con la presion y la velocidad
+medidas; las constantes 0,500 y 0,750 quedan fuera de la banda de una
+pelota real, lo que confirma que son gags de pista y no fisica de pelota.
+
+**Decision:** la simulacion sigue usando `e = $0168/256` constante por
+pista.  La presion no es una variable del ROM y no se introduce un
+`e(v)` en `ball.py`/`ball.gd`: la ROM manda y un `e` dependiente de la
+velocidad romperia la paridad 1:1 que ya verifican las puertas.  La
+presion 12-14 psi se usa como **control de coherencia** de la magnitud,
+que es lo que se ha medido aqui; si algun dia se anade un modo fisico
+opcional, tendra que ir fuera del modo ROM y con su propia puerta.
+
+### 43.5 Decision sobre las pistas con gag y el cambio por set
+
+- `court.py`/`court.gd` siguen con tres superficies reales y mapean las
+  seis pistas con gag a la mas cercana.  Es una **divergencia consciente**
+  y ahora esta cuantificada: H4 usa 0,500 y H5 0,750, no 0,699.
+- La traza demuestra que, en el modo medido, la pista cambia en cada set.
+  El clon todavia fija una sola pista por partido.  No se cambia en este paso:
+  falta medir el orden completo de los cinco handlers y el nombre de cada
+  uno en el COURT SELECT; hacerlo a ojo seria violar "medir, no suponer".
+- Siguiente medicion limpia: forzar cada entrada del COURT SELECT (k0..k7),
+  registrar `$012E`, `$0166` y `$0168` al empezar el punto, y capturar un
+  bote por pista.  Con esa tabla se pueden anadir las seis superficies
+  restantes, el cambio por set y el espejo Godot, actualizando `test.py`
+  con la evidencia nueva (no aflojando el test).
+
+### 43.6 Pendiente
+
+- Anadir `$D2` y `$1427/$1428` al log para separar los 76 botes que no
+  caen en la ventana y explicar los 7 `+1` sin tocar la formula.
+- Medir el orden completo de los diez handlers y el nombre de cada pista
+  en el COURT SELECT; hoy solo H2/H3/H4/H5 estan atados a un tramo.
+- Decidir si el cambio de pista por set se implementa en `match.py` y
+  `match.gd`; afecta a `sonda_partido.gd` y a las pruebas de superficie.
+- La pareja H8/H9 (friccion de tierra, restitucion de dura) no es ninguna
+  de las tres superficies de `court.py`; no mapearla a "dura" sin medir.
+- El override `$14C2` se aplica antes de la multiplicacion; ya esta en
+  `resolver_rebote_rom`, pero la traza no lo distingue de un bote normal
+  si el flag se consume en el mismo frame.
+
 
