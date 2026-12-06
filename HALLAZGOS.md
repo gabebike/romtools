@@ -5508,7 +5508,7 @@ medido.  El +59 del marcador visible tampoco se implementa (el HUD lee
 - Valor inicial y recargas exactas de `$D4`.
 - Decidir si el +239/+244 se implementa en el flujo de saque del clon.
 
-## 43. RESTITUCION VERTICAL: ARITMETICA EXACTA, 307 BOTES Y PRESION 12-14 PSI (2026-12-05)
+## 43. RESTITUCION VERTICAL: ARITMETICA EXACTA, 307 CONTACTOS Y PRESION 12-14 PSI (2026-12-05)
 
 Cierra el "en curso" de §27.2 y §42.7.  Fuentes: `sonda_doble_pique.lua`
 (32 000 frames de Com vs Com), `estado_v1.log`, el desensamblado de
@@ -5561,9 +5561,11 @@ Consecuencias, todas verificables en el codigo:
 - La rutina se ejecuta **despues** de integrar la gravedad del frame de
   contacto.  Por eso, al reconstruir desde la linea anterior del log, la
   velocidad de entrada no es `|vz_anterior|` sino
-  `|vz_anterior| + g2` (`g2 = $012A`).  Sin ese sumando, el primer bote de
-  la traza daba `308/466 = 0,6609`, que no es ninguna constante de la ROM;
-  con `476 = 466 + 10` da `floor(476 * 166 / 256) = 308`, exacto.
+  `|vz_anterior| + $0126`, donde `$0126` es la gravedad **activa** de ese
+  frame (no `$012A`, que es solo la gravedad objetivo del ultimo golpe).
+  Sin ese sumando, el primer bote de la traza daba `308/466 = 0,6609`, que
+  no es ninguna constante de la ROM; con `476 = 466 + 10` y `$0126 = 10`
+  da `floor(476 * 166 / 256) = 308`, exacto.
 
 Formula de trabajo:
 
@@ -5575,34 +5577,99 @@ El clon usa `restitution = $0168 / 256` en `ball.py`/`ball.gd`; la
 aritmetica entera de la ROM queda documentada aqui para que cualquier
 diferencia de ±1 se juzgue contra el byte medio, no contra un `round()`.
 
-### 43.2 Verificacion empirica: 307 botes, 224 exactos
+### 43.2 Verificacion empirica: 321/321 contactos exactos (100 %)
 
-`romtools/scratch/restitucion_exacta.py` detecta un bote cuando la altura
-pasa de `> 0` a `0`, la velocidad vertical pasa de negativa a positiva y
-la linea siguiente existe.  Para cada bote reconstruye
-`v_in = -vz_anterior + g2` y compara con `floor(v_in * e / 256)` para las
-constantes de la ROM.
+Hay dos medidas independientes y las dos dan cero excepciones:
 
-| `$0168` | factor | botes limpios (ventana ±0,75) | exactos | diferencia |
+1. **Traza por frame** (`estado_v1.log`, frames 1999..31999): el detector
+   de `restitucion_exacta.py` ve **307 contactos**.  La primera version
+   usaba `v_in = -vz_anterior + $012A` y dejaba 76 sin clasificar y 7 con
+   +1; `valida_rebote_307.py` mide la gravedad **activa** `$0126` con
+   `vz(t-1) - vz(t)` y explica **307/307**.
+2. **Sonda directa** (`sonda_rebote_v2.lua`, enganchada a
+   `$81:937A..$93E5`): mide **321 contactos** en la misma ventana
+   (0..31999), incluidos los que el detector por frame no puede ver, y
+   explica **321/321** con el valor de entrada real.
+
+La formula directa no necesita reconstruir nada: en `ENT` ya esta la
+velocidad del frame de contacto (con la gravedad integrada), y
+
+```
+RES.vz = floor(|ENT.vz| * $0168 / 256)        ($14C2 == 0)
+RES.vz = floor(512 * $0168 / 256)             ($14C2 != 0)
+```
+
+| `$0168` | factor | contactos | exactos | modo |
 |---|---|---|---|---|
-| `0x80` | 128/256 = 0,500 | 75 | 75/75 | 0 |
-| `0xA6` | 166/256 = 0,648 | 60 | 60/60 | 0 |
-| `0xAB` | 171/256 = 0,668 | 42 | 36/42 | +1 subpx en 6 |
-| `0xC0` | 192/256 = 0,750 | 42 | 42/42 | 0 |
-| total | | 219 | 213/219 (97,3 %) | |
+| `0x80` | 128/256 = 0,500 | 100 | 100/100 | 100 normal + 0 override |
+| `0xA6` | 166/256 = 0,648 | 97 | 97/97 | 96 normal + 1 override |
+| `0xAB` | 171/256 = 0,668 | 79 | 79/79 | 73 normal + 6 override |
+| `0xC0` | 192/256 = 0,750 | 45 | 45/45 | 42 normal + 3 override |
+| total | | **321** | **321/321 (100 %)** | 311 normal + 10 override |
 
-Al ampliar la ventana a todas las constantes conocidas (incluidas 153 y
-179) hay **231 botes, 224 exactos (97,0 %)**; los 7 restantes difieren
-exactamente en **+1 subpx/frame**, ninguno en mas de 1.  Ejemplos:
-f=6088 (153,6), f=15088/15112/15127 y f=15506/15530/15545 (171,0..171,4).
-La explicacion mas probable es un subpixel de diferencia en la entrada de
-24 bits del frame de contacto (la traza no guarda `$1427/$1428`); no se
-ajusta la formula para "cuadrar" esos 7.
+Los 307 de la traza por frame son un subconjunto exacto de los 321.  Los
+14 que solo ve la sonda son:
 
-Los otros 76 botes de la traza no caen en la ventana de ninguna constante:
-son contactos posteriores al primero, botes con `$14C2`, o pistas cuyo
-`$0168` no es una de las cuatro constantes dominantes.  Sin `$D2` en el
-log no se pueden separar todavia; queda como pendiente (§43.6).
+- **f=1982**, el bote del saque anterior a la primera linea de estado
+  (1999);
+- **f=3759, 21693, 23245, 25430**, botes vivos con `bz=0` ya en la linea
+  anterior (patron de 3 frames: `bz>0`, `bz=0` con `vz<0`, `bz=0` con
+  `vz>0`), que el detector por frame no ve;
+- **f=4916, 5285, 6096, 7351, 8059, 10859, 13380, 15143, 15561**,
+  asentamientos de pelota muerta con `|vz|` entre 9 y 216 subpx/frame.
+
+Los 10 `override` reales son 1 de `0xA6`, 6 de `0xAB` y 3 de `0xC0`; la
+entrada se sustituye por `0x0200` y el resultado es 332, 342 o 384
+subpx/frame.  El clasificador viejo inferia 11 porque f=24736, un bote
+**normal** con `|vz| = 512` y `coef = 128`, da 256, el mismo valor que el
+override de `0x80`; la sonda muestra `c14c2 = 0` y `GRF.g126 = 14` (la
+gravedad derivada normal), asi que no hay ningun override de `0x80`.
+
+Reparto por `$014E` al **entrar** en la rutina: **243 vivos / 78 muertos**
+en los 321 (incluido f=1982, anterior a la ventana de estado); en los 307
+de la traza, **238 / 69**.  El viejo 222/85 es el reparto al **final** del
+frame: 238 - 16 = 222 vivos y 69 + 16 = 85 muertos.  Los 16 son
+precisamente los contactos que cierran el punto en ese mismo bote
+(f=4835, 5234, 5592, 6053, 7263, 8004, 10804, 11836, 13325, 13754,
+15051, 15469, 20573, 21181, 22846, 24389).  La formula es la misma para
+vivos y muertos; separarlos solo sirve para interpretar los no devueltos.
+
+Los antiguos 7 `+1` eran contactos con `$0126 != $012A`: por ejemplo,
+f=15088/15112/15127 y f=15506/15530/15545 usan `$0126 = 19` frente a
+`$012A = 18`.  Los 76 sin clasificar eran botes posteriores al primero
+(gravedad derivada `((0xE0 * v_out) >> 8) >> 4`), overrides y contactos de
+pelota muerta.  No hay ningun error de `floor`.
+
+### 43.2.1 La medida directa dentro de `$81:937A..$93E5`
+
+`romtools/scratch/sonda_rebote_v2.lua` engancha seis puntos de la rutina y
+`romtools/scratch/valida_rebote_v2.py` comprueba, sin inferir nada:
+
+| Comprobacion | Resultado |
+|---|---|
+| `RES.vz == floor(\|ENT.vz\| * coef / 256)` | 321/321 |
+| producto de 24 bits `$34`, `$35`, `$36` | 321/321 |
+| `$35 == (producto >> 8) & 0xFF` | 321/321 |
+| `GRA == 0xE0 * RES.vz` (solo `$D2 == 0`) | 231/231 |
+| `$0126 == ((GRA >> 8) >> 4)` (solo `$D2 == 0`) | 231/231 |
+| `FIN.d2 == ENT.d2 + 1` y `FIN.vz == RES.vz` | 321/321 |
+
+Los otros 90 contactos tienen `$D2 != 0` y saltan por `BNE $0193E1`
+directamente a `DEC $D4`/`INC $D2`: no reescriben `$0126`, que persiste
+del primer bote.  Ejemplo completo, f=1982:
+
+```
+ENT vz=-1086 coef=166 c14c2=0
+MUL $34/$35/$36 = 0x02C034   ($35 = 0xC0)
+RES vz=704                   (1086*166 >> 8 = 704)
+GRA 0x026800                  (0xE0*704)
+GRF $0126 = 38                ((0xE0*704 >> 8) >> 4)
+```
+
+La sonda sigue grabando despues de `listo.txt` hasta que Mesen termina;
+`valida_rebote_v2.py` corta en `f <= 31999` para comparar con
+`estado_v1.log`.  `cruza_rebote.py` produce el cruce de los 307/321 y la
+lista de los 16 contactos que mueren en el propio bote.
 
 ### 43.3 Las diez parejas de la ROM y los cuatro tramos medidos
 
@@ -5692,13 +5759,13 @@ bote a m/s con la escala vertical de la camara en la fila del bote
 (`z_de_y` + derivada de la perspectiva; 3,5-13 px/m segun la fila).  Es un
 puente, no una medida directa del ROM en metros:
 
-| grupo | botes | `v_impacto` mediana | p10..p90 |
+| grupo | contactos en ventana ±0,75 | `v_impacto` mediana | p10..p90 |
 |---|---|---|---|
 | 128 | 75 | 16,7 m/s | 10,2..31,2 |
 | 166 | 63 | 14,4 m/s | 7,0..26,9 |
 | 171 | 50 | 13,7 m/s | 8,7..23,8 |
 | 192 | 42 | 13,7 m/s | 5,8..24,6 |
-| todos | 307 | 12,4 m/s | 2,6..27,2 |
+| todos (sin ventana) | 307 | 12,4 m/s | 2,6..27,2 |
 
 Las pistas reales caen en **13,7-14,4 m/s**, justo donde la banda de una
 pelota de 12-14 psi da `e ~= 0,65-0,70`.  Las constantes 0,648 (tierra),
@@ -5731,8 +5798,13 @@ opcional, tendra que ir fuera del modo ROM y con su propia puerta.
 
 ### 43.6 Pendiente
 
-- Anadir `$D2` y `$1427/$1428` al log para separar los 76 botes que no
-  caen en la ventana y explicar los 7 `+1` sin tocar la formula.
+- Quitar el clamp `max(g2, derivada)` de `resolver_rebote_rom` si se
+  quiere que la gravedad post-bote sea exactamente
+  `((0xE0 * v_out) >> 8) >> 4`; el ROM ya esta medido y no lo necesita.
+- Separar los 78 contactos con `$014E != 0` al entrar (asentamientos de
+  pelota muerta) del analisis de no devueltos: no son botes vivos y no
+  deben contar como fallo de devolucion.  El subconjunto dentro de pista
+  sigue en 8,2 %, pendiente de comparar con el 12,2 % del ROM.
 - Medir el orden completo de los diez handlers y el nombre de cada pista
   en el COURT SELECT; hoy solo H2/H3/H4/H5 estan atados a un tramo.
 - Decidir si el cambio de pista por set se implementa en `match.py` y

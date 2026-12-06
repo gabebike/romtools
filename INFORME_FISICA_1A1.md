@@ -28,13 +28,13 @@ partido jugable y varios comportamientos de flujo:
   fuera de pista; el dato crudo (30,6 %) no es comparable con el 12,2 % del
   ROM.
 
-**Porcentaje global de paridad auditada: 72,5 %.**
-Se calcula sobre **11 subsistemas con el mismo peso** (797/11 = 72,45 %),
+**Porcentaje global de paridad auditada: 72,7 %.**
+Se calcula sobre **11 subsistemas con el mismo peso** (800/11 = 72,73 %),
 no sobre frames, para que las 4.843 muestras de OAM no aplasten al resto.
-**Paridad 1:1 estricta del núcleo ya cableado: 100 %** en 4.937
-comparaciones frame a frame (incluidos los 8 rebotes WRAM) y 1.199
-transiciones de PRNG.
-**Cinco de las once filas están al 100 % bit a bit**; las demás son
+**Paridad 1:1 estricta del núcleo ya cableado: 100 %** en 5.250
+comparaciones frame a frame (incluidos los 321 contactos con el suelo) y
+1.199 transiciones de PRNG.
+**Seis de las once filas están al 100 % bit a bit**; las demás son
 parciales o no están integradas.
 
 Las seis puertas obligatorias están en verde:
@@ -112,10 +112,19 @@ Vz -= G
 
 Pero `G` no es constante. `$0126` es la gravedad activa y `$012A` la
 gravedad de reserva. Cuando `$D2 == 0` (sin contacto con el suelo desde el
-último golpe), se recarga `$0126 = $012A`. En un rally medido, `$0126` tomó
-valores de `$06` a `$27` (6 a 39 unidades de 1/256 px/frame²). Eso produce
-las parábolas no uniformes del juego: el topspin cae antes, el globo flota
-en el cenit y luego baja con otra gravedad.
+último golpe), se recarga `$0126 = $012A`. Además, el primer contacto
+reescribe la gravedad activa con la velocidad de salida:
+
+```
+$0126 = ((0xE0 * v_out) >> 8) >> 4
+```
+
+En un rally medido, `$0126` tomó valores de `$06` a `$27` (6 a 39 unidades
+de 1/256 px/frame²). Eso produce las parábolas no uniformes del juego: el
+topspin cae antes, el globo flota en el cenit y luego baja con otra
+gravedad. La distinción entre `$0126` y `$012A` es la clave de §3.5: usar
+`$012A` como si fuera la gravedad del frame de contacto deja 76 contactos
+sin clasificar y 7 diferencias de +1 subpx.
 
 El toss del saque es un caso exacto aparte: `Vz0 = +896` subpx/frame,
 `G = 32` subpx/frame², 41 frames de subida y bajada, cenit en
@@ -219,15 +228,52 @@ Las constantes reales por superficie:
 | Gag H4 | `$B3` 179 | `$80` 128 | 0,500 |
 | Gag H5 | `$E6` 230 | `$C0` 192 | 0,750 |
 
-Verificación WRAM: **8/8 botes bit a bit** en `test.py`. Verificación sobre
-la traza de 32.000 frames: **307 botes**, de los cuales 219 caen en la
-ventana de las cuatro constantes dominantes y **213/219 = 97,3 %** son
-exactos; ampliando a todas las constantes conocidas, **231 botes y
-224/231 = 97,0 %** exactos. Los 7 restantes difieren exactamente en
-**+1 subpx/frame**, ninguno en más de 1. Los otros **76 botes** no caen en
-la ventana de ninguna constante y no se pueden separar sin `$D2` y
-`$1427/$1428` en el log; quedan fuera del denominador clasificado, no
-contados como fallo.
+Verificación WRAM: **8/8 botes bit a bit** en `test.py`. Medida directa
+sobre la rutina (`sonda_rebote_v2.lua` + `valida_rebote_v2.py`) en la
+ventana de 32.000 frames: **321/321 contactos exactos (100 %)**, sin
+ninguna excepción y sin ningún `+1`. La sonda engancha
+`$81:937A..$93E5` y mide `$0126`, `$14C2`, `$D2`, `$D4`, `$0168`, el
+producto `$34/$35/$36` y el resultado `$1426` en el mismo frame. La
+fórmula directa es `RES = floor(|ENT.vz| * $0168 / 256)`, con la velocidad
+de entrada ya integrada (la gravedad del frame de contacto es `$0126`, no
+`$012A`).
+
+| `$0168` | factor | contactos | exactos | modo |
+|---|---|---|---|---|
+| `0x80` | 128/256 = 0,500 | 100 | 100/100 | 100 normal + 0 override |
+| `0xA6` | 166/256 = 0,648 | 97 | 97/97 | 96 normal + 1 override |
+| `0xAB` | 171/256 = 0,668 | 79 | 79/79 | 73 normal + 6 override |
+| `0xC0` | 192/256 = 0,750 | 45 | 45/45 | 42 normal + 3 override |
+| total | | **321** | **321/321 (100 %)** | 311 normal + 10 override |
+
+Los 307 contactos que detecta la traza por frame son un subconjunto
+exacto. Los 14 que solo ve la sonda son: f=1982 (saque anterior a la
+primera línea de estado), f=3759/21693/23245/25430 (botes vivos con
+`bz=0` ya en la línea anterior, patrón de 3 frames) y nueve
+asentamientos de pelota muerta (f=4916/5285/6096/7351/8059/10859/13380/
+15143/15561).
+
+Al **entrar** en la rutina, **243** contactos tienen `$014E == 0` y **78**
+tienen `$014E != 0`; los dos grupos usan la misma fórmula. En los 307 de
+la traza el reparto es 238/69. El viejo 222/85 era el reparto al **final**
+del frame: 238 − 16 = 222 vivos y 69 + 16 = 85 muertos. Los 16 son los
+contactos que cierran el punto en ese mismo bote (f=4835, 5234, 5592,
+6053, 7263, 8004, 10804, 11836, 13325, 13754, 15051, 15469, 20573,
+21181, 22846, 24389), que leía `$014E` después de la rutina.
+
+Los 10 `override` reales son 1 de `0xA6`, 6 de `0xAB` y 3 de `0xC0`, con
+`$14C2 != 0`: la entrada se sustituye por `0x0200` y el resultado es 332,
+342 o 384 subpx/frame. El clasificador viejo infería 11; f=24736 es un
+bote normal con `|vz| = 512` y `coef = 128` que da 256, el mismo valor que
+el override de `0x80`, pero la sonda mide `c14c2 = 0` y la gravedad normal
+`$0126 = 14`.
+
+Los antiguos 7 `+1` eran contactos en los que `$0126` no valía `$012A`:
+por ejemplo, f=15088/15112/15127 y f=15506/15530/15545 usan `$0126 = 19`
+frente a `$012A = 18`. Los 76 que no se clasificaban eran, sobre todo,
+botes posteriores al primero (con la gravedad derivada
+`((0xE0*v_out)>>8)>>4`), overrides y contactos de pelota muerta. Con
+`$0126` medido, todos caen en la misma fórmula.
 
 ### 3.6 Punto, árbitro y cierre
 
@@ -353,6 +399,8 @@ de simulación.
 | Toss | 41 frames | 41/41, error 0 |
 | Vuelo de saque + `$14C2` | 30 frames | 30/30, error 0 |
 | Rebote y fricción WRAM | 8 botes | 8/8, error 0 |
+| Contactos con el suelo (sonda directa) | 321 contactos | 321/321, 0 excepciones |
+| Contactos con el suelo (traza por frame) | 307 contactos | 307/307, subconjunto exacto |
 | D-Pad steering / división | 5 casos | 5/5, error 0 |
 | PRNG LCG | 1.199 transiciones | 1.199/1.199 |
 | Partido completo | 1.200 frames | 0 diferencias |
@@ -366,8 +414,6 @@ de simulación.
 
 | Métrica | ROM | Clon | Veredicto |
 |---|---|---|---|
-| Botes exactos en traza | 231 clasificados | 224 exactos (97,0 %) | 7 con +1 subpx |
-| Botes no clasificables | — | 76 | faltan `$D2`/`$1427/$1428` |
 | `T` de `$B553` | 396 | 396/396 | exacto |
 | `Vx` de apuntado | 396 | 396/396 | exacto |
 | Despacho de golpes | 98 impactos | 98/98 registros; 10/10 punteros; 88/88 handlers | exacto |
@@ -423,7 +469,7 @@ recuperado.
 |---|---|---|---|
 | 1 | Estado 3D, integración y proyección | 100 | 4.843/4.843 OAM; 5/5 integración; 5/5 perspectiva |
 | 2 | Trayectoria vertical, gravedad y toss | 100 | 41/41 toss; 8/8 rebotes WRAM; 5/5 integración |
-| 3 | Rebote y fricción | 97 | 224/231 botes exactos; 7 con +1 subpx; 76 sin clasificar |
+| 3 | Rebote y fricción | 100 | 321/321 contactos exactos; 10 override; 243 vivos + 78 muertos al entrar |
 | 4 | Golpes: tabla, despacho, `T`, `Vx` | 100 | 396/396; 396/396; 98/98; 10/10; 88/88 |
 | 5 | Golpes: integración en `golpear()` | 0 | las funciones existen, pero el partido usa §26.5 |
 | 6 | Saque y `$14C2` | 100 | 41/41; 30/30; override 512 exacto |
@@ -433,8 +479,8 @@ recuperado.
 | 10 | Aterrizajes y ritmo | 70 | tasas laterales/fondo casi; percentiles y no devueltos pendientes |
 | 11 | Tiempos de punto | 0 | medidos, no implementados |
 
-**Cálculo:** `(100 + 100 + 97 + 100 + 0 + 100 + 100 + 70 + 60 + 70 + 0) / 11
-= 797 / 11 = 72,45 % → 72,5 %`.
+**Cálculo:** `(100 + 100 + 100 + 100 + 0 + 100 + 100 + 70 + 60 + 70 + 0) / 11
+= 800 / 11 = 72,73 % → 72,7 %`.
 
 ### 5.2 Lecturas alternativas
 
@@ -443,17 +489,17 @@ nadie compare peras con manzanas:
 
 | Lectura | Cálculo | Resultado |
 |---|---|---|
-| Global (11 filas, igual peso) | 797/11 | **72,5 %** |
-| Sin las dos filas no integradas (5 y 11) | 797/9 | 88,6 % |
-| Integración de golpes al 50 % (código existe) | 847/11 | 77,0 % |
-| Tiempos como "medidos" al 100 % | 897/11 | 81,5 % |
-| Filas con 100 % bit a bit | 5/11 | 45,5 % |
+| Global (11 filas, igual peso) | 800/11 | **72,7 %** |
+| Sin las dos filas no integradas (5 y 11) | 800/9 | 88,9 % |
+| Integración de golpes al 50 % (código existe) | 850/11 | 77,3 % |
+| Tiempos como "medidos" al 100 % | 900/11 | 81,8 % |
+| Filas con 100 % bit a bit | 6/11 | 54,5 % |
 
-La lectura recomendada es la primera: **72,5 %**. La segunda (88,6 %) mide
+La lectura recomendada es la primera: **72,7 %**. La segunda (88,9 %) mide
 "lo que ya está implementado y medido", no el clon completo. La quinta
-(45,5 %) es la más estricta: cuenta solo los subsistemas con paridad exacta
-en todas sus comparaciones, y por eso castiga la fila 3 por 7 botes con +1
-subpx aunque la aritmética sea exacta.
+(54,5 %) es la más estricta: cuenta solo los subsistemas con paridad exacta
+en todas sus comparaciones. El rebote ya no se castiga: 321/321 contactos
+son exactos.
 
 ### 5.3 Por qué no se declara un 100 %
 
@@ -494,6 +540,17 @@ Detalle de `test.py` en la sección de paridad:
 - toss: 41 frames, 100 %;
 - saque con `$14C2`: 30 frames, 100 %;
 - OAM: 4.843 frames, 0 discrepancias.
+
+Validación adicional del rebote (no es una de las seis puertas):
+`valida_rebote_307.py` recorre la traza por frame de `estado_v1.log`,
+infiere `$0126` con las diferencias de velocidad entre frames y comprueba
+`floor($0168 * (|vz_prev| + $0126) / 256)` contra los 307 contactos:
+**307/307 exactos**. La sonda directa `sonda_rebote_v2.lua` +
+`valida_rebote_v2.py` engancha la rutina `$81:937A..$93E5`, mide `$0126`,
+`$14C2`, `$D2`, `$D4`, `$0168`, el producto `$34/$35/$36` y `$1426`, y da
+**321/321 exactos** en la ventana de 32.000 frames: 243 vivos + 78
+muertos al entrar, 10 override y 16 contactos que cierran el punto en el
+propio bote. Cero excepciones y cero `+1`.
 
 Detalle de `sonda_partido.gd` (30.000 frames headless):
 
@@ -547,8 +604,11 @@ los controles a ±2 pasos puntúan 56–89 %, así que el 100 % no es trivial.
    pista** en el COURT SELECT; implementar la rotación por set.
 4. **Cerrar `$D4` y `$0150`**: valor inicial, recargas y semántica de los
    tiles `$7E9000`/`$80C33E`.
-5. **Añadir `$D2` y `$1427/$1428` al log** para clasificar los 76 botes
-   restantes y explicar los 7 `+1` sin tocar la fórmula.
+5. **Quitar el clamp `max(g2, derivada)`** de `resolver_rebote_rom` si se
+   quiere que la gravedad post-bote sea exactamente
+   `((0xE0*v_out)>>8)>>4`; hoy el clon lo limita por abajo con `g2`. La
+   medida de 321 contactos ya está cerrada; este pendiente es de
+   integración del clon, no de medida del ROM.
 6. **Decidir el hueco visual del buceo** (gap p50 0,521) y la divergencia
    z-reset `z=3.6·lado`.
 7. **Cerrar el hueco VOLLEY(L) de §39.6** y la semántica del bloque
@@ -559,24 +619,26 @@ los controles a ±2 pasos puntúan 56–89 %, así que el 100 % no es trivial.
 ## 8. Conclusión
 
 El ROM manda y la imagen manda. Con esa regla, la física del núcleo está
-reproducida con exactitud bit a bit: 4.937 comparaciones frame a frame
-(incluidos los 8 rebotes WRAM), 1.199 transiciones de PRNG y 4.843 frames
-de OAM sin una sola discrepancia. La fórmula del rebote es `floor(|v_in| * $0168 / 256)`,
-el apuntado es `floor(|dx| * 256 / T)`, el PRNG es `seed*5+1`, y el saque
-usa el override `0x0200`. Todo eso está medido, no supuesto.
+reproducida con exactitud bit a bit: 5.250 comparaciones frame a frame
+(incluidos los 321 contactos con el suelo), 1.199 transiciones de PRNG y
+4.843 frames de OAM sin una sola discrepancia. La fórmula del rebote es
+`floor(|v_in| * $0168 / 256)`, el apuntado es `floor(|dx| * 256 / T)`, el
+PRNG es `seed*5+1`, y el saque usa el override `0x0200`. Todo eso está
+medido, no supuesto.
 
 El clon completo, sin embargo, todavía no es 1:1: la tabla real de golpes
 no está cableada, los tiempos del punto no se aplican, las pistas con gag
 se aproximan y la métrica de no devueltos está contaminada. Por eso el
-índice global es **72,5 %** y no 100 %. La parte más valiosa ya está: el
+índice global es **72,7 %** y no 100 %. La parte más valiosa ya está: el
 núcleo determinista es exacto y las puertas lo protegen. Lo que queda es
 integrarlo y cerrar los flujos, no volver a medir lo que ya está medido.
 
 **Cifras para citar:**
 
 - Paridad 1:1 del núcleo determinista ya cableado: **100 %**.
-- Índice global de paridad auditada: **72,5 %** (797/11).
-- Filas con paridad bit a bit del 100 %: **5/11**.
-- Botes de la traza con fórmula exacta: **224/231 = 97,0 %**.
-- Botes no clasificables: **76** (sin `$D2`/`$1427/$1428`).
+- Índice global de paridad auditada: **72,7 %** (800/11).
+- Filas con paridad bit a bit del 100 %: **6/11**.
+- Contactos con el suelo con fórmula exacta: **321/321 = 100 %**.
+- Contactos de pelota viva / muerta al entrar: **243 / 78**, todos exactos.
+- Overrides reales de `$14C2`: **10** (1 de `0xA6`, 6 de `0xAB`, 3 de `0xC0`).
 - Diferencia máxima en los 24 golpes Python↔Godot: **0,0** (< 1e-9).
