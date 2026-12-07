@@ -565,6 +565,15 @@ el paso profundo 48; la histórica 400 sigue en 97,7 %. La puerta es
 intermitente por una carrera de arranque de Godot (§37), no por píxeles:
 los controles a ±2 pasos puntúan 56–89 %, así que el 100 % no es trivial.
 
+### Velocidad general al 90 %
+
+El reloj de presentación va al 90 % (`VELOCIDAD_JUEGO = 0.9`): el juego
+ejecuta 54 pasos de 1/60 por segundo real, sin escalar `dt` ni ninguna
+magnitud física. Cada frame simulado sigue siendo el del ROM, y las seis
+puertas se volvieron a pasar después del cambio con los mismos resultados
+de la tabla. Medido en ventana: 1.200 pasos en 22,189 s = 54,08 pasos/s
+(descontando el arranque, 54,0). Detalle en HALLAZGOS §44.
+
 ### 6.1 Pruebas que no son puerta y siguen en rojo
 
 - `test_input.gd`: 3/13 fallos (M2 `en_saque` anula `dz`; S2 gate

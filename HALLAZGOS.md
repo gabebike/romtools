@@ -5815,4 +5815,59 @@ opcional, tendra que ir fuera del modo ROM y con su propia puerta.
   `resolver_rebote_rom`, pero la traza no lo distingue de un bote normal
   si el flag se consume en el mismo frame.
 
+## 44. VELOCIDAD GENERAL AL 90 %: RELOJ DE PRESENTACION, NO FISICA (2026-12-06)
+
+### 44.1 Que se pidio y que se hizo
+
+Pedido: bajar la velocidad general del juego un 10 %.  La condicion del
+proyecto es no romper la fisica 1:1 por frame del ROM.  Por eso NO se
+escala `dt` ni ninguna magnitud de `ball`/`player`: cada `Partido.update()`
+sigue avanzando exactamente un frame del ROM (1/60).  Lo que baja es el
+numero de pasos por segundo de reloj real: 60 -> 54.
+
+Implementacion:
+
+- `sim/match.py::VELOCIDAD_JUEGO = 0.9` y `src/main.py::FPS_JUEGO =
+  round(FPS * VELOCIDAD_JUEGO) = 54`; el bucle de pygame dibuja a 54 y
+  sigue llamando `p.update(1/60)`.
+- `sim/match.gd::VELOCIDAD_JUEGO := 0.9`; `Partido._init()` fija
+  `Engine.time_scale = 0.9`.  `Main.gd` acumula delta real contra
+  `DT = 1/60`, asi que el delta escalado (1/60 -> 0.015) produce 54 pasos
+  por segundo y cada paso sigue recibiendo `DT`.
+
+### 44.2 Verificacion del reloj
+
+- Sonda desechable con `--fixed-fps 60` (forma con espacio; con `=60`
+  Godot 4.7 NO lo parsea y usa delta real, hallazgo colateral): 600
+  frames -> 539 pasos, delta 0.015000000.  Son 9 pasos cada 10 frames.
+- Partida real en ventana con `--captura`: 600 pasos = 14.384 s y 1800
+  pasos = 36.573 s; la diferencia (1200 pasos) es 22.189 s = 54.08
+  pasos/s.  Descontando el arranque (~3.3 s) el ritmo es 54.0.
+
+### 44.3 Las seis puertas, despues del cambio
+
+| Puerta | Resultado |
+|---|---|
+| `gemelos.py` | TODO IGUAL; ademas compara `VELOCIDAD_JUEGO` 0.9 en las dos mitades |
+| `test.py` | TODO CORRECTO (paridad WRAM 100 %, 0 discrepancias OAM) |
+| `puerta_dip.py` | TODO CORRECTO (pasos 10..120 y 48 al 100,0 %; historica 400 al 97,7 %) |
+| `verificar.gd` | 24/24, diferencia maxima 0.0 |
+| `sonda_partido.gd` | 31 puntos, mediana 8.0 golpes, 0 picos, VEREDICTO OK |
+| `landings_nosotros.py` | 2213 vivos/3184, LATERAL 0.0 %, FONDO 0.1 % |
+
+La fisica por frame no cambia: `verificar.gd` sigue en 0.0 y la paridad
+WRAM de `test.py` sigue al 100 %.  Si en vez de ralentizar el reloj se
+hubieran escalado velocidades o `dt`, esas dos puertas habrian dejado de
+ser 1:1.
+
+### 44.4 Alcance y limite
+
+- El 10 % es de PRESENTACION: pelota, jugadores, animaciones y tiempos
+  tardan un 10 % mas en tiempo real; el frame simulado es el del ROM.
+- En Godot `Engine.time_scale` queda a 0.9 mientras viva el proceso
+  (tambien en los menus posteriores a un partido).  `src/ui/menu.gd` no se
+  ha tocado.  En pygame los menus siguen a 60 Hz porque su reloj es otro.
+- El modo fisico alternativo (escalar magnitudes) NO se implementa: iria
+  contra la paridad 1:1 ya verificada.
+
 
